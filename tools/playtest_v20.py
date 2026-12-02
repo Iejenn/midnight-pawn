@@ -135,18 +135,25 @@ try:
     if pg.query_selector('[data-act=fgive]'): act(pg, '[data-act=fgive]')
     shot(pg, 'landlord', full=True)
     pg.evaluate("__pawn.G.gold = 5000"); pg.evaluate("__pawn.act.menu(); __pawn.act.closemodal()")
-    act(pg, '[data-act=fpay]'); act(pg, '[data-act=afterrent]')
+    act(pg, '[data-act=ftalk]')  # v2.1: the talk
+    for _ in range(6):
+        if has(pg, '[data-act=fresp][data-how=concede]'): act(pg, '[data-act=fresp][data-how=concede]')
+    act(pg, '[data-act=fpay]'); act(pg, '[data-act=frenew][data-how=renew]'); act(pg, '[data-act=afterrent]')
     need(pg, 'The Long Lease is yours', 'lease ending'); need(pg, 'weeks survived', 'end summary')
     shot(pg, 'finale-end', full=True)
     act(pg, '[data-act=card]'); pg.wait_for_timeout(400); shot(pg, 'card')
     act(pg, '[data-act=closemodal]') if pg.query_selector('[data-act=closemodal]') else None
-    # ---- Death ----
+    # ---- Death (v2.1: a card duel) ----
     pg.goto(U + '?boss=death'); pg.wait_for_timeout(400)
     need(pg, 'Death', 'death panel'); need(pg, 'Hand back your curses', 'death curses')
     if pg.query_selector('[data-act=fgive]'): act(pg, '[data-act=fgive]')
     shot(pg, 'death', full=True)
-    act(pg, '[data-act=fdeck]'); pg.evaluate("__pawn.G.gold = 0; __pawn.G.inv = []"); pg.evaluate("__pawn.act.menu(); __pawn.act.closemodal()")
-    act(pg, '[data-act=fpay]'); act(pg, '[data-act=afterrent]'); need(pg, 'Taken by Death', 'death ending')
+    act(pg, '[data-act=fdeck]')
+    for _ in range(6):
+        if pg.evaluate("__pawn.G.finale.stage") != 'duel': break
+        act(pg, 'button.dcard.mine:not([disabled])')
+    act(pg, '[data-act=fpay]'); act(pg, '[data-act=afterrent]')
+    if not any(t in pg.inner_text('body') for t in ['Taken by Death', 'You beat Death at cards']): errs.append('death ending missing')
     shot(pg, 'death-end', full=True)
     # normal runs still fine
     pg.goto(U); pg.wait_for_timeout(300); act(pg, '[data-act=setup]'); act(pg, '[data-act=start]')

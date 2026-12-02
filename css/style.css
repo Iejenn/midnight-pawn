@@ -400,3 +400,29 @@ table.weeks{width:100%;max-width:560px;border-collapse:collapse;font-size:.9rem}
 table.weeks th,table.weeks td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 table.weeks tr.lost td{color:var(--red)}
 @media(max-width:520px){table.weeks{font-size:.78rem}table.weeks th:nth-child(2),table.weeks td:nth-child(2){display:none}}
+/* ---------- v2.1 Long Lease: real finales, sins, deliveries ---------- */
+.chip.sins.warn{border-color:var(--gold);color:var(--gold)}
+.lord-cards{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.lord-card{min-height:96px;padding:10px}.lord-card.used{opacity:.45}.lord-card.k-discount{border-color:#2f9e6b}.lord-card.k-block{border-color:#a07bff}.lord-card.k-round{border-color:#c79a2a}
+.lord-move{font-size:1.05rem}.lord-resp .btn{flex:1 1 200px}
+.renew-cards .perk{min-height:120px}.perk.locked{opacity:.55}
+.dcards{display:flex;flex-wrap:wrap;gap:8px}
+.dcard{display:flex;flex-direction:column;align-items:center;gap:2px;width:96px;min-height:118px;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(#2d2358,#160f31);text-align:center;font-size:.74rem;color:var(--txt)}
+.dcard b{font-family:var(--serif);font-size:2rem;line-height:1;color:var(--gold)}.dcard small{color:#d9a0ff;font-size:.68rem;line-height:1.2}
+.dcard.his{background:linear-gradient(#3a1530,#160f1d)}.dcard.his.sin{border-color:#b35cff}.dcard.his.soul{border-color:var(--red)}.dcard.his b{color:#ff8fa3}
+.dcard.played{opacity:.35;filter:grayscale(.6)}
+button.dcard{cursor:pointer}button.dcard:not([disabled]):hover{transform:translateY(-3px);border-color:var(--gold)}
+.duel-score b{font-size:1.6rem}.duel-log .l{font-size:.86rem}
+.atone{border-color:#6b4a8a}
+.sizeup-pick{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.slot-deliver{margin-top:6px;width:100%;font-size:.78rem}
+.req-here{margin-top:6px}
+.qchip.wanted{border-color:#ff7eb6}
+.vex-wants{margin:0}
+.relic-boss{margin-top:auto;font-size:.72rem}
+.audit-proj{border-left-color:var(--gold)}
+.collector-tease{border-left-color:var(--gold)}
+.timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.timeline .tl{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border:1px solid var(--line);border-radius:12px;text-align:center;font-size:.8rem}
+.timeline .tl .ico{font-size:1.6rem}.timeline .tl.ok{border-color:var(--green)}.timeline .tl.lost{border-color:var(--red)}.timeline .tl.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+@media(max-width:520px){.dcard{width:calc(33% - 6px);min-height:104px}.dcard b{font-size:1.6rem}.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.lord-cards{grid-template-columns:1fr}}

@@ -1,7 +1,7 @@
 /* Midnight Pawn — static data */
 (function () {
   const P = (globalThis.PAWN = globalThis.PAWN || {});
-  P.VERSION = '2.0';
+  P.VERSION = '2.1';
 
   P.CATS = {
     jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },

@@ -242,7 +242,7 @@
     const C = s.campaign, out = [], sold = Object.assign({}, C.sold); for (const k in s.catSold || {}) sold[k] = (sold[k] || 0) + s.catSold[k];
     const t = { rng: E.hashSeed(C.seed + '-demands') };
     const topCat = Object.keys(sold).sort((a, b) => sold[b] - sold[a])[0] || pick(t, Object.keys(P.CATS));
-    out.push({ id: 'cat', cat: topCat, label: P.CATS[topCat].icon + ' A genuine ' + P.CATS[topCat].label.toLowerCase().replace(/s$/, ''), why: 'You sold ' + (sold[topCat] || 0) + ' of them this lease. He wants one for himself.' });
+    out.push({ id: 'cat', cat: topCat, label: P.CATS[topCat].icon + ' Something genuine: ' + P.CATS[topCat].label.toLowerCase(), why: 'You sold ' + (sold[topCat] || 0) + ' of them this lease. He wants one for himself.' });
     const dists = C.districts.filter((d, i, a) => a.indexOf(d) === i && d !== 'oldtown');
     const opts = [];
     if (dists.length) { const d = pick(t, dists); opts.push({ id: 'district', district: d, batch: P.DISTRICTS[d].batch, label: P.DISTRICTS[d].icon + ' A piece from ' + P.DISTRICTS[d].name, why: 'You spent a week there. Bring something back.' }); }
@@ -275,7 +275,7 @@
     const C = s.campaign, regs = s.regs || {};
     const fr = Object.keys(regs).filter((k) => P.REGULARS[k] && regs[k].rel >= 2 && !(C.poached || []).includes(k)).sort((a, b) => regs[b].rel - regs[a].rel).slice(0, 3);
     const kinds = ['discount', 'block', 'round'];
-    const cards = fr.map((k, i) => ({ reg: k, name: P.REGULARS[k].name, icon: P.REGULARS[k].avatar, kind: kinds[i % 3], v: regs[k].rel >= 3 ? 0.15 : 0.1, used: false }));
+    const cards = fr.map((k, i) => ({ reg: k, name: P.REGULARS[k].name, icon: P.REGULARS[k].avatar || (P.BUYERS[P.REGULARS[k].type] || {}).icon || '👻', kind: kinds[i % 3], v: regs[k].rel >= 3 ? 0.15 : 0.1, used: false }));
     if (E.hasRelic(s, 'seal')) cards.push({ reg: null, name: 'Co-signer\u2019s Seal', icon: '🔏', kind: 'discount', v: 0.12, used: false });
     return cards;
   }
@@ -293,7 +293,7 @@
   function myHand(s) {
     const C = s.campaign, regs = s.regs || {}, out = [];
     Object.keys(regs).filter((k) => P.REGULARS[k] && regs[k].rel >= 1 && !(C.poached || []).includes(k)).sort((a, b) => regs[b].rel - regs[a].rel).slice(0, 4)
-      .forEach((k) => out.push({ v: 1 + 2 * Math.min(3, regs[k].rel), name: P.REGULARS[k].name, icon: P.REGULARS[k].avatar, kind: 'heart', hearts: Math.min(3, regs[k].rel), used: false }));
+      .forEach((k) => out.push({ v: 1 + 2 * Math.min(3, regs[k].rel), name: P.REGULARS[k].name, icon: P.REGULARS[k].avatar || (P.BUYERS[P.REGULARS[k].type] || {}).icon || '👻', kind: 'heart', hearts: Math.min(3, regs[k].rel), used: false }));
     for (const id of (s.relics || [])) if (P.RELICS[id]) out.push({ v: id === 'obol' ? 8 : id === 'rosary' ? 7 : 5, name: P.RELICS[id].name, icon: P.RELICS[id].icon, kind: 'relic', used: false });
     out.push({ v: 4, name: 'A Lit Candle', icon: '🕯️', kind: 'candle', used: false }, { v: 3, name: 'A Lit Candle', icon: '🕯️', kind: 'candle', used: false });
     out.push({ v: Math.min(8, 3 + Math.floor(Math.max(0, s.gold) / 120)), name: 'The Ferryman\u2019s Fare', icon: '🪙', kind: 'fare', used: false });
