@@ -28,7 +28,7 @@ From Soccie's round-5 playtest of v1.4 at Haunting 1: two early deaths (Quill + 
 
 ### C) Weekly Challenge
 - A **briefing card** before it starts: shopkeeper, modifiers, starting gold, night-1 rent and the full rent schedule, week number, seed and your best.
-- Night-1 affordability (above) covers the weekly too. W49 night 1 now has 2 sellers within reach on 90g (it was 111/… reserves).
+- Night-1 affordability (above) covers the weekly too. On W49 night 1 (90g), the sellers' lowest prices were 111/64/60/44g in v1.4; in v1.5 they're 111/64/44/44g, so 2 are within reach (the Greedy seller's item is rescaled).
 
 ### D) Shareable result image
 - **🖼️ Result card** on the end screen of any run: a canvas-drawn 1200×630 PNG with result, score, shopkeeper, Haunting, nights, modifiers, Collector savings, weekly week and the game URL. It has **Download PNG** and **Copy image** buttons; Copy falls back to a toast where the browser blocks image clipboard. "Copy text" remains.
