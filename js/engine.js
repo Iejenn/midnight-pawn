@@ -101,14 +101,14 @@
     for (const b of Object.values(P.BATCHES)) { for (const id of b.coded || []) evs.push({ key: id, name: (CODED_EVENTS[id] || [id])[0], icon: (CODED_EVENTS[id] || [0, '❔'])[1] }); for (const ev of b.events || []) evs.push({ key: ev.id, name: ev.title, icon: ev.icon }); }
     pages.push({ id: 'events', group: 'Events', title: '🕛 Witching-hour events', entries: uniq(evs).map((e) => Object.assign(e, { seen: has('events', e.key) })) });
     pages.push({ id: 'omens', group: 'Omens', title: '🔭 Night omens', entries: Object.entries(P.NIGHT_MODS).map(([id, M]) => ({ key: id, name: M.name, icon: M.icon, desc: M.desc, seen: has('omens', id) })) });
-    pages.push({ id: 'relics', group: 'Relics', title: '🗝️ Relics', entries: Object.entries(P.RELICS || {}).map(([id, R]) => ({ key: id, name: R.name, icon: R.icon, desc: R.desc, seen: Array.isArray(relics) ? relics.includes(id) : !!(relics && relics[id]) })) });
+    pages.push({ id: 'relics', group: 'Relics', title: '🗝️ Relics', entries: Object.entries(P.RELICS || {}).filter(([, R]) => !R.lease).map(([id, R]) => ({ key: id, name: R.name, icon: R.icon, desc: R.desc, seen: Array.isArray(relics) ? relics.includes(id) : !!(relics && relics[id]) })) });
     pages.push({ id: 'legends', group: 'Legends', title: '✨ Legends', entries: Object.entries(P.LEGENDS || {}).map(([id, L]) => ({ key: id, name: L.name, icon: L.icon, seen: has('legends', id) })) });
     for (const pg of pages) { pg.n = pg.entries.filter((e) => e.seen).length; pg.total = pg.entries.length; pg.done = pg.n === pg.total && pg.total > 0; pg.reward = (P.CODEX_REWARDS || {})[pg.id] || null; }
     return pages;
   };
   E.codexPct = (seen, relics) => { const ps = E.codexPages(seen, relics); const n = ps.reduce((a, p) => a + p.n, 0), t = ps.reduce((a, p) => a + p.total, 0); return { n, t, pct: Math.floor(100 * n / Math.max(1, t)), pages: ps }; };
   E.relicChoices = function (s, owned, n) { // after facing the Collector: pick one of up to n relics you don't own yet
-    const pool = Object.keys(P.RELICS || {}).filter((id) => !(owned || []).includes(id)), out = [];
+    const pool = Object.keys(P.RELICS || {}).filter((id) => !(owned || []).includes(id) && !P.RELICS[id].lease), out = [];
     while (out.length < (n || 3) && pool.length) out.push(pool.splice(Math.floor(rnd(s) * pool.length), 1)[0]);
     return out;
   };
@@ -445,7 +445,7 @@
     s.inv = s.inv.filter((it) => !frags.includes(it));
     L.stage = 3; see(s, 'legends', L.id);
     if (choice === 'relic') {
-      const pool = Object.keys(P.RELICS).filter((id) => !(s.relicsOwned || []).includes(id) && !(s.relics || []).includes(id));
+      const pool = Object.keys(P.RELICS).filter((id) => !P.RELICS[id].lease && !(s.relicsOwned || []).includes(id) && !(s.relics || []).includes(id));
       if (!pool.length) { s.questInk = (s.questInk || 0) + 25; L.reward = 'ink'; return { ok: true, msg: D.done + ' You trade it to ' + D.reg + '. You already own every relic, so ' + D.reg + ' pays in Soul Ink (+25).' }; }
       const id = pick(s, pool); s.relics = (s.relics || []).concat(id); L.reward = 'relic'; L.relic = id;
       return { ok: true, relic: id, msg: D.done + ' You trade it to ' + D.reg + ' for the ' + P.RELICS[id].icon + ' ' + P.RELICS[id].name + ': equipped for the rest of this run, and yours to keep.' };
@@ -500,7 +500,7 @@
   E.questCap = (it) => Math.max(it.paid * 2, it.paid + 30);
   E.questPay = (it, Q, s) => Math.round(Math.max(10, Math.min(Math.round((Q.basis === 'worth' ? E.worth(it) : it.base) * Q.pay), E.questCap(it))) * (s && s.campaign && s.campaign.seal ? 1.5 : 1)); // v2.0: Grimshaw's Seal: requests pay +50%
   E.deliverQuest = function (s, qid, itemId) {
-    if (!['brief', 'midnight'].includes(s.phase)) return { ok: false, msg: 'Requests are handled before opening or at the witching hour.' };
+    if (!['brief', 'midnight', 'sell'].includes(s.phase)) return { ok: false, msg: 'Requests are handled before opening, at midnight or at the witching hour.' };
     const q = (s.quests || []).find((x) => x.id === qid && x.state === 'open');
     const it = s.inv.find((x) => x.id === itemId);
     if (!q || !it) return { ok: false, msg: 'Nothing to deliver.' };
@@ -517,6 +517,7 @@
     if (s.nightStats) { s.nightStats.earned += pay; s.nightStats.reqEarned = (s.nightStats.reqEarned || 0) + pay; s.nightStats.profit += pay - it.paid; s.nightStats.sold++; }
     q.state = 'done'; q.paid = pay; q.item = it.name; s.questsDone = (s.questsDone || 0) + 1; s.questInk = (s.questInk || 0) + 2;
     bumpReg(s, q.regId, 1, 'Still talks about the ' + it.name + ' you found for ' + R.pron + '.');
+    const c = s.cur; if (s.phase === 'sell' && c && c.kind === 'buyer' && !c.done && c.b.regId === q.regId) { c.done = true; c.outcome = 'sold'; c.price = pay; c.profit = pay - it.paid; c.item = it; c.msg = '“You remembered!” ' + R.name + ' takes the ' + it.name + '.'; s.sold++; }
     return { ok: true, pay, msg: R.name + ' pays ' + pay + 'g for the ' + it.name + '! (+1 ❤️, +2 Soul Ink)' };
   };
 
@@ -622,6 +623,7 @@
   E.toolBlocked = (s, tool) => (tool === 'appraise' && isN(s, 'fog') ? 'Too foggy to appraise tonight.' : null);
   E.toolCost = function (s, tool) {
     if (tool === 'read' && isN(s, 'fog') && !s.used.read) return 0;
+    if (tool === 'read' && s.phase === 'rival' && hasRelic(s, 'vexcard')) return 0; // v2.1 Rival's Calling Card
     const freeKey = { appraise: 'loupe', seance: 'candle', read: 'spectacles' }[tool];
     if (has(s, freeKey) && !s.used[tool]) return 0;
     if (tool === 'appraise' && hasRelic(s, 'glass') && !s.used.appraise) return 0; // v1.8 Pawnbroker's Glass
@@ -643,9 +645,9 @@
     if (tool === 'read' && c.sel.read) return { ok: false, msg: 'Already read.' };
     s.focus -= cost; s.used[tool] = true;
     const k = cx(s, c.sel.type);
-    if (tool === 'appraise') { it.appraised = true; k.appraised++; if (!it.real) k.fakes++; }
+    if (tool === 'appraise') { it.appraised = true; k.appraised++; if (!it.real) k.fakes++; if (it.stolen) it.stolenKnown = true; } // v2.1: Appraise also spots stolen goods
     if (tool === 'seance') { it.seanced = true; k.seanced++; if (it.cursed) k.cursed++; if (it.chill) { k.chills++; if (it.cursed) k.chillsReal++; } }
-    if (tool === 'read') { c.sel.read = true; c.sel.readRange = [c.sel.reserve, c.sel.reserve]; k.read++; if (!k.demeanors.includes(c.sel.demeanor)) { k.demeanors.push(c.sel.demeanor); c.newTell = true; } }
+    if (tool === 'read') { c.sel.read = true; c.sel.readRange = [c.sel.reserve, c.sel.reserve]; k.read++; if (!c.lot && (P.SELLERS[c.sel.type] || {}).demeanor && P.SELLERS[c.sel.type].demeanor.includes(c.sel.demeanor) && !k.demeanors.includes(c.sel.demeanor)) { k.demeanors.push(c.sel.demeanor); c.newTell = true; } }
     return { ok: true };
   };
 
@@ -746,7 +748,7 @@
   function buyerGreeting(b) {
     const w = b.want ? P.CATS[b.want].label.toLowerCase() : null;
     switch (b.type) {
-      case 'collector': return '“I\u2019m here for ' + w + '. Show me something rare.”';
+      case 'collector': return b.vex ? '“So this is the famous shop.” Madame Vex fans herself. “I\u2019ll take ' + w + ', if you have any worth my time. Next week, darling, we bid.”' : '“I\u2019m here for ' + w + '. Show me something rare.”';
       case 'tourist': return w ? '“Ooh, do you have any ' + w + '? I pay extra for that — but I\u2019ll look at other souvenirs too.”' : '“Got any souvenirs? Anything spooky!”';
       case 'occultist': return '“Do you have\u2026 something with a past?”';
       case 'fence': return '“Whatcha got? Make it quick.”';
@@ -757,6 +759,8 @@
   /* what this buyer would pay at most for the item (0 = not interested) */
   E.maxPay = function (s, b, it) {
     const bonus = (has(s, 'charm') ? 1.08 : 1) * (has(s, 'cloth') ? 1.1 : 1) * (1 + (s.rep - 5) * 0.02);
+    const rq = E.reqFor(s, b, it);
+    if (rq && !(it.appraised && !it.real)) return Math.round(Math.max(E.questPay(it, P.QUESTS[rq.regId], s), E.worth(it) * (b.mult || 1) * bonus));
     let v = 0;
     switch (b.type) {
       case 'collector':
@@ -783,7 +787,9 @@
     return Math.max(0, Math.round(v * bonus * relK * (it.wet ? 0.85 : 1)));
   };
   /* v1.3: reasons a buyer certainly won't take an item, using only what the player already knows */
+  E.reqFor = (s, b, it) => (b && b.regId && it ? (s.quests || []).find((q) => q.state === 'open' && q.regId === b.regId && E.questFits(s, q, it)) || null : null); // v2.1: the requester always wants what they asked for
   E.sellBlock = function (s, b, it) {
+    if (E.reqFor(s, b, it) && !(it.appraised && !it.real)) return null;
     if ((b.type === 'collector' || b.type === 'noble') && it.cat !== b.want) return 'Only buys ' + P.CATS[b.want].label;
     if (b.type === 'noble' && it.cond !== 'good' && it.cond !== 'mint') return 'Only Good or Mint';
     if ((b.type === 'collector' || b.type === 'noble') && it.appraised && !it.real) return 'Known fake: they\u2019d spot it';
@@ -880,8 +886,11 @@
     if (!it.real && b.type === 'tourist' && rnd(s) < 0.35) s.reviews.push(it.name);
     if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type) && rnd(s) < 0.4) s.troubles.push(it.name);
     s.catSold = s.catSold || {}; s.catSold[it.cat] = (s.catSold[it.cat] || 0) + 1;
-    if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type)) s.cursedSales = (s.cursedSales || 0) + 1; // v2.0: Death keeps a ledger of every curse you pass on
-    return { outcome: 'sold', msg: c.msg, price, profit: c.profit };
+    let sin = false;
+    if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type)) { s.cursedSales = (s.cursedSales || 0) + 1; sin = true; if (s.campaign) { s.sinNames = (s.sinNames || []).concat(it.name); } } // v2.0: Death keeps a ledger of every curse you pass on
+    const rq = E.reqFor(s, b, it); // v2.1: selling the requested item to the regular who asked for it fills the request
+    if (rq) { rq.state = 'done'; rq.paid = price; rq.item = it.name; s.questsDone = (s.questsDone || 0) + 1; s.questInk = (s.questInk || 0) + 2; }
+    return { outcome: 'sold', msg: c.msg, price, profit: c.profit, sin: sin && !!s.campaign, sinKnown: sin && !!(it.seanced || it.whispered), request: !!rq };
   }
   E.acceptCounterFor = function (s, itemId) {
     const c = s.cur;

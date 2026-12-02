@@ -25,7 +25,7 @@ A(s.phase === 'win' && s.result.campaign && !s.result.campaign.over, 'beating th
 const W = s.weekEnd;
 A(W && W.sale >= 0 && s.inv.length === 0, 'leftover stock sold at the week\u2019s end');
 A(W.kept === Math.round(150 + 0.25 * (W.before - 150)) && W.deposit === W.before - W.kept && s.campaign.deposit === W.deposit, 'gold capped at 150 + 25% of the surplus; the rest is the lease deposit');
-A(W.districts.length === 2 && W.clauses.length === 2 && W.relics.length === 3 && W.letter.indexOf('Grimshaw') > 0, 'interlude: 2 districts, 2 clauses, 3 relics, a letter');
+A(W.districts.length === 2 && W.clauses.length === 3 && W.relics.length === 3 && W.letter.indexOf('Grimshaw') > 0, 'interlude: 2 districts, 3 clauses (v2.1), 3 relics, a letter');
 A(W.districts.every((d) => W.nmods[d] && Object.keys(W.nmods[d]).every((n) => +n >= 2 && +n <= 5)), 'each district shows its omen mix');
 A(!E.weekReady(s), 'not ready before picking');
 E.weekPick(s, 'district', W.districts[1]); E.weekPick(s, 'clause', W.clauses[0]); E.weekPick(s, 'relic', W.relics[0]);
@@ -98,22 +98,16 @@ A(rv2.rival.wins === 3 && !rv2.rival.poached, 'win 2+ lots: nobody is poached');
 const ll = E.newCampaignAt('landlord', { seedStr: 'll' });
 A(ll.phase === 'finale' && ll.finale.kind === 'landlord' && ll.finale.demands.length === 3, '?boss=landlord: the lease + 3 demands');
 const t0 = E.finaleTotal(ll), F = ll.finale;
-A(t0 === F.sum + F.demands.reduce((a, d) => a + d.pen, 0), 'unmet demands add a fee');
+A(t0 === Math.max(0, Math.round((F.rent + F.demands.reduce((a, d) => a + d.pen, 0)) / 5) * 5), 'unmet demands add a fee (v2.1: 5%)');
 const di = F.demands.findIndex((d) => ll.inv.some((it) => E.finaleFits(ll, d, it)));
-if (di >= 0) { const it = ll.inv.find((x) => E.finaleFits(ll, F.demands[di], x)); E.finaleGive(ll, di, it.id); A(E.finaleTotal(ll) === t0 - F.demands[di].credit - F.demands[di].pen, 'handing over a fitting piece takes its credit off'); }
+if (di >= 0) { const it = ll.inv.find((x) => E.finaleFits(ll, F.demands[di], x)); E.finaleGive(ll, di, it.id); A(Math.abs(E.finaleTotal(ll) - (t0 - F.demands[di].credit - F.demands[di].pen)) <= 5, 'handing over a fitting piece takes its credit off'); }
 else A(true, 'no fitting piece (skip)');
-ll.gold = 99999; E.finalePay(ll);
-A(ll.phase === 'win' && ll.campaign.ending === 'lease' && ll.result.campaign.over && ll.result.campaign.weeks === 4, 'paying the Landlord: the lease is yours (4/4 weeks)');
+ll.gold = 99999; E.finalePay(ll); E.finaleRenew(ll, 'renew');
+A(ll.phase === 'win' && ll.campaign.ending === 'lease' && ll.result.campaign.over && ll.result.campaign.weeks === 4, 'paying the Landlord and renewing: the lease is yours (4/4 weeks)');
 A(ll.result.score === ll.campaign.total && ll.campaign.total >= P.CAMPAIGN.endBonus.lease, 'lease score = weeks + deposit + ending bonus');
-// Death
+// Death (v2.1: a duel, tested in test_v21.js)
 const dd = E.newCampaignAt('death', { seedStr: 'dd' });
-A(dd.phase === 'finale' && dd.finale.kind === 'death', '?boss=death: Death comes instead');
-const p0 = E.finaleTotal(dd), cur = dd.inv.filter((x) => x.cursed && x.seanced);
-E.finaleGive(dd, 0, cur[0].id); A(E.finaleTotal(dd) === Math.max(0, p0 - E.deathCredit(cur[0])), 'a known curse goes back at 1.5× its worth');
-const pr = dd.finale.price; E.finaleDeck(dd); A(dd.finale.deck && dd.finale.price !== pr && E.finaleDeck(dd) === null, 'one cut of the deck (±30%)');
-dd.gold = 0; dd.inv = dd.inv.filter((x) => dd.finale.given.includes(x.id)); E.finalePay(dd);
-A(dd.phase === 'over' && dd.campaign.ending === 'taken', 'can\u2019t pay Death: taken (alternate ending)');
-const db = E.newCampaignAt('death', { seedStr: 'db' }); db.gold = 99999; E.finalePay(db); A(db.campaign.ending === 'bargain' && db.result.win, 'pay Death: the bargain ending');
+A(dd.phase === 'finale' && dd.finale.kind === 'death' && dd.finale.stage === 'duel', '?boss=death: Death comes instead');
 // losing a week ends the lease
 const lw = camp('lw'); toBoss(lw, 0); lw.inv = []; let gg = 0; while (lw.phase === 'boss' && gg++ < 9) E.bossWalk(lw);
 A(lw.phase === 'over' && lw.campaign.over && lw.campaign.ending === 'fell' && lw.result.campaign.weeks === 0, 'losing week 1 ends the lease');

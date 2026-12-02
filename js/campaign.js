@@ -12,7 +12,7 @@
     bosses: ['collector', 'inspector', 'rival', 'landlord'],
     rentK: [1, 0.85, 0.85, 0.9], rentAdd: [0, 10, 15, 20], floorK: 1.4, // each week's rent restarts from a higher base (+Ng every night) and climbs a little less steeply; sim-tuned (v2.0)
     bossK: { inspector: 1.1, rival: 1.05, landlord: 1.55, death: 1.7 }, // the last night's rent, per boss
-    goldCap: 150, capShare: 0.25, stockSale: 0.6, endBonus: { lease: 300, bargain: 150 }
+    goldCap: 150, capShare: 0.25, stockSale: 0.6, endBonus: { lease: 300, deed: 300, bargain: 200 }, clauseN: 3
   };
   P.CAMP_BOSSES = {
     collector: { name: 'The Collector', icon: '🎩', blurb: 'Haggle over the Debt (week 1).' },
@@ -42,7 +42,7 @@
   /* ---------- rules ---------- */
   E.campSlots = (C) => Math.min(3, C.week);
   E.campFloor = (C) => Math.round(((P.CHARS[C.char] || {}).gold || 60) * (P.CAMPAIGN.floorK != null ? P.CAMPAIGN.floorK : 1)); // a new week never starts below your shopkeeper's starting purse
-  E.campSins = (C, s) => (C.cursedSales || 0) + ((s && s.cursedSales) || 0);
+  E.campSins = (C, s) => Math.max(0, (C.cursedSales || 0) + ((s && s.cursedSales) || 0) - (C.atoned || 0) - (s && E.hasRelic(s, 'rosary') ? 1 : 0)); // v2.1: atonement and the Pilgrim's Rosary take sins off
   E.campDeath = (C, s) => !!(C.soul || (s && s.soulSold) || E.campSins(C, s) > 3);
   E.campBoss = (s) => { const C = s.campaign; if (C.week >= 4) return E.campDeath(C, s) ? 'death' : 'landlord'; return P.CAMPAIGN.bosses[C.week - 1]; };
   E.campRent = function (s, night, r) {
@@ -85,11 +85,24 @@
       const it = x.item; if (x.regId || it.frag || it.stolen != null) continue;
       const p = { con: 0.3, desperate: 0.2, greedy: 0.1 }[x.type] || 0.04;
       it.stolen = rnd(s) < p;
-      if (it.stolen) { if (rnd(s) < 0.7) it.tells.push('No bill of sale, and they keep glancing at the door.'); x.ask = r5(x.ask * 0.85); x.reserve = Math.max(5, Math.round(x.reserve * 0.85)); x.readRange = [x.reserve, x.reserve]; }
+      if (it.stolen) { // v2.1: a stolen item always shows one tell: a nervous seller, a price that is too good, or no provenance
+        const k = Math.floor(rnd(s) * 3);
+        if (k === 0) it.tells.push('No bill of sale, and they keep glancing at the door.');
+        else if (k === 1) { it.tells.push('Suspiciously cheap for what it is.'); x.ask = r5(x.ask * 0.85); x.reserve = Math.max(5, Math.round(x.reserve * 0.85)); }
+        else { it.tells.push('No provenance: nobody\u2019s estate claims it.'); it.from = null; }
+        x.ask = r5(x.ask * 0.85); x.reserve = Math.max(5, Math.round(x.reserve * 0.85)); x.readRange = [x.reserve, x.reserve];
+        if (E.hasRelic(s, 'loupe')) it.stolenKnown = true;
+      }
       if (E.clause(s) === 'insurance') { x.ask = r5(x.ask * 1.08); x.reserve = Math.round(x.reserve * 1.08); x.readRange = [x.reserve, x.reserve]; }
     }
     if (E.clause(s) === 'owl') for (const x of s.sellers) x.patience = Math.max(1, x.patience - 1);
     if (s.night === L && E.campBoss(s) === 'rival') setupRival(s);
+    const C = s.campaign;
+    if (C.week === 2 && s.night === Math.max(2, L - 3) && !s.vexSeen) { // v2.1: Madame Vex scouts the shop in week 2
+      s.vexSeen = true;
+      s.buyers.splice(Math.min(1, s.buyers.length), 0, { id: 900, type: 'collector', regId: null, name: 'Madame Vex', vex: true, want: pick(s, Object.keys(P.CATS)), mult: rr(s, 1.15, 1.3), patience: 2, dress: 'lavish' });
+      s.buyers.forEach((b, i) => { if (b.id !== 900) b.id = i; });
+    }
   };
   function setupRival(s) {
     const lots = [];
@@ -101,7 +114,8 @@
       const open = r5(it.base * 0.3);
       lots.push({ item: it, type, herMax: Math.max(open, herMax), bid: open, step: r5(Math.max(5, it.base * 0.08)), state: 'open', paid: 0, bids: 0, tell: null });
     }
-    s.rival = { lots, idx: 0, done: false, wins: 0, losses: 0, poached: null, msg: null };
+    const wi = Math.floor(rnd(s) * 3), W = lots[wi]; W.wanted = true; W.herMax = r5(W.herMax * 1.15); // v2.1: one lot she really wants: winning it counts double against her poaching
+    s.rival = { lots, idx: 0, done: false, wins: 0, losses: 0, poached: null, msg: null, denied: false };
     s.sellers = []; // tonight, the lots are all the stock in town
     // the auction draws serious buyers for the lots
     for (const L of lots.slice(0, 2)) {
@@ -129,8 +143,8 @@
     if (amount > s.gold) return { outcome: 'invalid', msg: 'You don\u2019t have ' + amount + 'g.' };
     if (s.inv.length >= E.shelfMax(s)) return { outcome: 'invalid', msg: 'Your shelves are full.' };
     L.bids++;
-    if (amount > L.herMax) {
-      const it = L.item; s.gold -= amount; it.paid = amount; s.inv.push(it); L.state = 'won'; L.paid = amount; R.wins++;
+    if (amount > L.herMax || (E.hasRelic(s, 'paddle') && amount >= L.herMax)) {
+      const it = L.item; s.gold -= amount; it.paid = amount; s.inv.push(it); L.state = 'won'; L.paid = amount; R.wins++; if (L.wanted) R.denied = true;
       s.bought++; s.nightStats.bought++; s.nightStats.spent += amount;
       R.msg = 'She snaps her fan shut. “Take it, then.” Lot ' + (R.idx + 1) + ' (' + it.name + ') is yours for ' + amount + 'g.';
       s.cur.done = true; s.cur.outcome = 'won'; s.cur.msg = R.msg;
@@ -155,7 +169,7 @@
     R.idx++; R.msg = null;
     if (R.idx < R.lots.length) { lotCur(s); return { next: true }; }
     R.done = true; s.cur = null;
-    if (R.wins >= 2) R.poachMsg = '🦊 Madame Vex loses the auction and storms out. Your regulars stay yours.';
+    if (E.rivalScore(s) >= 2) R.poachMsg = '🦊 Madame Vex loses the auction and storms out. Your regulars stay yours.';
     else {
       const regs = s.regs || {}, C = s.campaign;
       const cand = Object.keys(regs).filter((k) => P.REGULARS[k] && regs[k].met > 0 && regs[k].rel < 3 && !C.poached.includes(k)).sort((a, b) => regs[b].rel - regs[a].rel);
@@ -165,6 +179,7 @@
     }
     return { done: true };
   };
+  E.rivalScore = (s) => (s.rival ? s.rival.wins + (s.rival.denied ? 1 : 0) : 0);
   E.rivalClose = function (s) { if (!s.rival || !s.rival.done || s.phase !== 'rival') return null; E.beginSelling(s); return { ok: true }; };
 
   /* ---------- Inspector Grimshaw: the audit ---------- */
@@ -176,7 +191,21 @@
     return { inspector: true };
   };
   E.auditItem = (s) => (s.audit && !s.audit.done ? s.inv.find((x) => x.id === s.audit.ids[s.audit.idx]) : null);
-  E.auditFine = (it, how) => { const v = mid(it); return how === 'vouch' ? r5(Math.max(10, v * 0.6)) : !it.real ? r5(v * 0.1) : it.cursed ? r5(v * 0.15) : 0; };
+  E.auditFine = (it, how, s) => { const v = mid(it), k = s && E.hasRelic(s, 'loupe') ? 0.75 : 1; return Math.round((how === 'vouch' ? r5(Math.max(10, v * 0.6)) : !it.real ? r5(v * 0.1) : it.cursed ? r5(v * 0.15) : 0) * k); };
+  E.auditWaste = (it) => r5(Math.max(5, mid(it) * 0.06)); // v2.1: owning up to a clean item wastes his time
+  E.auditOutcome = function (s, it, how) { // v2.1: what a choice will cost, when you know what the item is (null: unknown)
+    const bad = (it.appraised && !it.real) || (it.seanced && it.cursed) || it.stolenKnown;
+    if (bad) return how === 'vouch' ? { fine: E.auditFine(it, 'vouch', s), rep: -1 } : { fine: E.auditFine(it, 'declare', s), conf: (it.appraised && !it.real) || it.stolenKnown };
+    if (it.appraised && it.real && it.seanced && !it.cursed) return how === 'vouch' ? { rebate: E.auditRebate(it) } : { fine: E.auditWaste(it) };
+    return null;
+  };
+  E.auditProjection = function (s) { // the bill so far, and the best and worst this item can do to it
+    const A = s.audit, it = E.auditItem(s), base = E.dueFor(s, s.night) + (A.done ? 0 : A.fines - A.rebate);
+    if (!it) return { due: base };
+    const o = { v: E.auditOutcome(s, it, 'vouch'), d: E.auditOutcome(s, it, 'declare') };
+    const range = (x, how) => x ? [base + (x.fine || 0) - (x.rebate || 0), base + (x.fine || 0) - (x.rebate || 0)] : how === 'vouch' ? [base - E.auditRebate(it), base + E.auditFine(it, 'vouch', s)] : [base, base + Math.max(E.auditWaste(it), E.auditFine(it, 'declare', s))];
+    return { due: base, vouch: range(o.v, 'vouch'), declare: range(o.d, 'declare'), known: !!o.v };
+  };
   E.auditRebate = (it) => r5(Math.max(5, mid(it) * 0.12));
   E.auditChoose = function (s, how) {
     const A = s.audit, it = E.auditItem(s); if (!it || (how !== 'vouch' && how !== 'declare')) return null;
@@ -185,10 +214,10 @@
     let t, txt, fine = 0;
     if (how === 'vouch') {
       if (!dodgy) { const rb = E.auditRebate(it); A.rebate += rb; A.clean++; t = 'good'; txt = '✅ ' + it.name + ': clean, as you swore. Stamped. (−' + rb + 'g off the rent)'; }
-      else { fine = E.auditFine(it, 'vouch'); s.rep = Math.max(0, s.rep - 1); t = 'bad'; txt = '🚨 ' + it.name + ': you swore it was clean. It\u2019s ' + what + '. Fine ' + fine + 'g, −1 Reputation' + (!it.real || it.stolen ? ', and he confiscates it.' : '.'); }
+      else { fine = E.auditFine(it, 'vouch', s); s.rep = Math.max(0, s.rep - 1); t = 'bad'; txt = '🚨 ' + it.name + ': you swore it was clean. It\u2019s ' + what + '. Fine ' + fine + 'g, −1 Reputation' + (!it.real || it.stolen ? ', and he confiscates it.' : '.'); }
     } else {
-      if (!dodgy) { t = ''; txt = '🤷 ' + it.name + ': you weren\u2019t sure. “Nothing wrong with it.” No fine, no stamp.'; }
-      else { fine = E.auditFine(it, 'declare'); t = ''; txt = '📝 ' + it.name + ': you owned up. It\u2019s ' + what + '. ' + (fine ? 'Fine ' + fine + 'g' : 'No fine') + (!it.real || it.stolen ? '; he confiscates it.' : '; he seals it in wax.'); }
+      if (!dodgy) { fine = E.auditWaste(it); t = 'bad'; txt = '🤷 ' + it.name + ': you owned up to nothing. “Nothing wrong with it. You\u2019ve wasted my time.” ' + fine + 'g fee, no stamp.'; }
+      else { fine = E.auditFine(it, 'declare', s); t = ''; txt = '📝 ' + it.name + ': you owned up. It\u2019s ' + what + '. ' + (fine ? 'Fine ' + fine + 'g' : 'No fine') + (!it.real || it.stolen ? '; he confiscates it.' : '; he seals it in wax.'); }
     }
     A.fines += fine;
     it.appraised = true; it.seanced = true;
@@ -236,57 +265,209 @@
     if (d.id === 'big') return E.worth(it) >= 60 || (!it.appraised && mid(it) >= 60);
     return false;
   };
+  /* ---------- week 4: the Landlord (a negotiation) or Death (a card duel) — v2.1 ---------- */
+  E.LORD = { credit: 0.15, pen: 0.05, rounds: 3, argue: 0.06, failK: 1.5 };
+  const GRIEVANCES = [
+    ['“Wear and tear on my floorboards.”', 0.08], ['“The neighbours complain about the moaning.”', 0.06], ['“Interest, tenant. For my patience.”', 0.1],
+    ['“That smell from the cellar. Don\u2019t tell me it\u2019s the drains.”', 0.07], ['“Inflation. Even the dead feel it.”', 0.09], ['“My solicitor\u2019s fee. He bills by the century.”', 0.08]];
+  const CARD_TXT = { discount: 'vouches for you: −{v}% off the bill', block: 'stares him down: cancels this round\u2019s raise', round: 'keeps him talking: one extra round where arguing can\u2019t backfire' };
+  function lordCards(s) {
+    const C = s.campaign, regs = s.regs || {};
+    const fr = Object.keys(regs).filter((k) => P.REGULARS[k] && regs[k].rel >= 2 && !(C.poached || []).includes(k)).sort((a, b) => regs[b].rel - regs[a].rel).slice(0, 3);
+    const kinds = ['discount', 'block', 'round'];
+    const cards = fr.map((k, i) => ({ reg: k, name: P.REGULARS[k].name, icon: P.REGULARS[k].avatar, kind: kinds[i % 3], v: regs[k].rel >= 3 ? 0.15 : 0.1, used: false }));
+    if (E.hasRelic(s, 'seal')) cards.push({ reg: null, name: 'Co-signer\u2019s Seal', icon: '🔏', kind: 'discount', v: 0.12, used: false });
+    return cards;
+  }
+  E.cardText = (c) => CARD_TXT[c.kind].replace('{v}', Math.round(c.v * 100));
+  /* Death's game: his five cards (each sin makes one stronger) against yours (regulars by hearts, relics, candles, the ferryman's fare) */
+  E.DEATH = { base: [2, 3, 4, 5, 6], sinUp: 2, soul: 11, need: 3, cutMax: 10 };
+  const DEATH_NAMES = ['The Hourglass', 'The Shroud', 'The Raven', 'The Bell', 'The Scythe'];
+  function deathHand(s) {
+    const C = s.campaign, D = E.DEATH, sins = E.campSins(C, s), names = (C.sinNames || []).concat(s.sinNames || []);
+    const his = D.base.map((v, i) => ({ v, name: DEATH_NAMES[i], sin: null }));
+    for (let i = 0; i < Math.min(sins, 10); i++) { const c = his[i % his.length]; c.v += D.sinUp; c.sin = names[i] || c.sin || 'a curse you sold'; }
+    if (C.soul || s.soulSold) { const top = his.slice().sort((a, b) => b.v - a.v)[0]; top.v = Math.max(top.v, D.soul); top.name = 'Your Soul'; top.soul = true; }
+    return his;
+  }
+  function myHand(s) {
+    const C = s.campaign, regs = s.regs || {}, out = [];
+    Object.keys(regs).filter((k) => P.REGULARS[k] && regs[k].rel >= 1 && !(C.poached || []).includes(k)).sort((a, b) => regs[b].rel - regs[a].rel).slice(0, 4)
+      .forEach((k) => out.push({ v: 1 + 2 * Math.min(3, regs[k].rel), name: P.REGULARS[k].name, icon: P.REGULARS[k].avatar, kind: 'heart', hearts: Math.min(3, regs[k].rel), used: false }));
+    for (const id of (s.relics || [])) if (P.RELICS[id]) out.push({ v: id === 'obol' ? 8 : id === 'rosary' ? 7 : 5, name: P.RELICS[id].name, icon: P.RELICS[id].icon, kind: 'relic', used: false });
+    out.push({ v: 4, name: 'A Lit Candle', icon: '🕯️', kind: 'candle', used: false }, { v: 3, name: 'A Lit Candle', icon: '🕯️', kind: 'candle', used: false });
+    out.push({ v: Math.min(8, 3 + Math.floor(Math.max(0, s.gold) / 120)), name: 'The Ferryman\u2019s Fare', icon: '🪙', kind: 'fare', used: false });
+    return out.sort((a, b) => b.v - a.v);
+  }
   E.beginFinale = function (s, kind) {
     const C = s.campaign, base = E.rentFor(s, E.lastNight(s));
     const rent = Math.round(base + (kind === 'death' ? (E.DEATH_WK || 0.75) : (E.LORD_WK || 0.4)) * Math.max(0, E.bossWealth(s) - base)); // like the Debt, the lease grows with your wealth
-    const friends = Object.keys(s.regs || {}).filter((k) => P.REGULARS[k] && s.regs[k].rel >= 2);
     if (kind === 'death') {
-      const sins = E.campSins(C, s), soul = C.soul || s.soulSold;
-      s.finale = { kind, base, rent, sins, soul, price: r5(rent + (E.DEATH_SIN || 20) * sins + (soul ? rent * 0.25 : 0)), given: [], deck: null, done: false, friends: [] };
+      const his = deathHand(s), t = { rng: E.hashSeed(C.seed + '-death-' + s.night) };
+      const order = his.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd(t) * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      s.finale = { kind, base, rent, sins: E.campSins(C, s), soul: !!(C.soul || s.soulSold), his, order, mine: myHand(s), round: 0, me: 0, him: 0, cut: false, log: [], returned: [], stage: 'duel', done: false };
     } else {
-      const co = Math.min(3, friends.length) * 0.04;
-      const demands = campDemands(s).map((d) => Object.assign(d, { credit: r5(rent * 0.12), pen: r5(rent * 0.07), item: null }));
-      s.finale = { kind, base, rent, sum: r5(rent * (1 - co)), co, friends: friends.slice(0, 3), demands, done: false };
+      const credit = E.LORD.credit + (E.hasRelic(s, 'deed') ? 0.05 : 0);
+      const demands = campDemands(s).map((d) => Object.assign(d, { credit: r5(rent * credit), pen: r5(rent * E.LORD.pen), item: null }));
+      const t = { rng: E.hashSeed(C.seed + '-griev') }, gr = GRIEVANCES.slice(), moves = [];
+      while (moves.length < E.LORD.rounds) { const m = gr.splice(Math.floor(rnd(t) * gr.length), 1)[0]; moves.push({ txt: m[0], pct: m[1] }); }
+      s.finale = { kind, base, rent, demands, stage: 'demands', bill: 0, cards: lordCards(s), moves, round: 0, extra: 0, cardRound: -1, blocked: false, log: [], handed: [], done: false };
     }
     s.phase = 'finale';
     return { finale: kind };
   };
   E.finaleGive = function (s, di, id) {
     const F = s.finale; if (!F || F.done) return null;
-    if (F.kind === 'death') { const it = s.inv.find((x) => x.id === id && x.cursed && (x.seanced || x.whispered)); if (!it) return { ok: false, msg: 'Death only takes curses you know about.' }; F.given = F.given.includes(id) ? F.given.filter((x) => x !== id) : F.given.concat(id); return { ok: true }; }
+    if (F.kind === 'death') { // hand a known curse back before the first card: it leaves your shelf and weakens one of his sin cards
+      if (F.round > 0) return { ok: false, msg: 'The game has started.' };
+      const it = s.inv.find((x) => x.id === id && x.cursed && (x.seanced || x.whispered)); if (!it) return { ok: false, msg: 'Death only takes curses you know about.' };
+      s.inv = s.inv.filter((x) => x !== it); F.returned.push(it.icon + ' ' + it.name);
+      const c = F.his.filter((x) => x.sin && !x.soul).sort((a, b) => b.v - a.v)[0] || F.his.filter((x) => !x.soul).sort((a, b) => b.v - a.v)[0];
+      if (c) { c.v = Math.max(1, c.v - E.DEATH.sinUp); if (c.sin) c.sin = null; }
+      return { ok: true, msg: 'Death takes the ' + it.name + ' back. ' + (c ? c.name + ' weakens to ' + c.v + '.' : '') };
+    }
+    if (F.stage !== 'demands') return { ok: false, msg: 'The demands are settled.' };
     const d = F.demands[di]; if (!d) return null;
     if (d.item === id) { d.item = null; return { ok: true }; }
     const it = s.inv.find((x) => x.id === id); if (!E.finaleFits(s, d, it)) return { ok: false, msg: 'That doesn\u2019t meet his demand.' };
     for (const o of F.demands) if (o.item === id) o.item = null;
     d.item = id; return { ok: true };
   };
-  E.deathCredit = (it) => Math.round(1.5 * Math.max(10, E.worth(it))); // Death takes back a curse at 1.5× its worth
   E.finaleTotal = function (s) {
     const F = s.finale; if (!F) return 0;
-    if (F.kind === 'death') { const off = F.given.map((id) => s.inv.find((x) => x.id === id)).filter(Boolean).reduce((a, it) => a + E.deathCredit(it), 0); return Math.max(0, F.price - off); }
-    return Math.max(0, F.sum + F.demands.reduce((a, d) => a + (d.item ? -d.credit : d.pen), 0));
+    if (F.kind === 'death') return 0;
+    if (F.stage === 'demands') return Math.max(0, r5(F.rent + F.demands.reduce((a, d) => a + (d.item ? -d.credit : d.pen), 0)));
+    return F.bill;
   };
-  E.finaleDeck = function (s) {
-    const F = s.finale; if (!F || F.kind !== 'death' || F.deck || F.done) return null;
-    const win = rnd(s) < 0.5; F.deck = win ? 'won' : 'lost';
-    F.price = r5(F.price * (win ? 0.7 : 1.3));
-    return { win, price: F.price };
+  /* --- the Landlord: demands, then three rounds of grievances --- */
+  E.finaleTalk = function (s) {
+    const F = s.finale; if (!F || F.kind !== 'landlord' || F.stage !== 'demands') return null;
+    F.bill = E.finaleTotal(s);
+    const items = F.demands.filter((d) => d.item).map((d) => s.inv.find((x) => x.id === d.item)).filter(Boolean);
+    s.inv = s.inv.filter((x) => !items.includes(x)); F.handed = items.map((it) => it.icon + ' ' + it.name);
+    F.met = items.length;
+    F.log.push({ t: items.length ? 'good' : '', txt: items.length ? 'You hand over ' + F.handed.join(', ') + '. He sets ' + (items.length > 1 ? 'them' : 'it') + ' on his mantel. The bill: ' + F.bill + 'g.' : 'You bring him nothing from his list. The bill: ' + F.bill + 'g.' });
+    F.stage = 'haggle';
+    return { ok: true, bill: F.bill };
   };
-  E.finalePay = function (s) {
-    const F = s.finale; if (!F || F.done) return null;
-    const due = E.finaleTotal(s);
-    const given = F.kind === 'death' ? F.given.slice() : F.demands.filter((d) => d.item).map((d) => d.item);
-    const items = given.map((id) => s.inv.find((x) => x.id === id)).filter(Boolean);
-    s.inv = s.inv.filter((x) => !items.includes(x));
-    if (s.gold < due) for (const it of s.inv.slice().sort((a, b) => E.fireValue(b) - E.fireValue(a))) { if (s.gold >= due) break; const v = E.fireValue(it); s.gold += v; s.inv = s.inv.filter((x) => x !== it); s.fireLog.push({ name: it.name, icon: it.icon, v }); }
-    const ok = s.gold >= due; if (ok) s.gold -= due;
-    F.done = true; F.paid = ok ? due : 0; F.items = items.map((it) => it.icon + ' ' + it.name);
+  E.lordRounds = (F) => F.moves.length + F.extra;
+  E.lordMove = (s) => { const F = s.finale; if (!F || F.stage !== 'haggle') return null; return F.round < F.moves.length ? F.moves[F.round] : { txt: '“…Well? Say your piece.”', pct: 0, extra: true }; };
+  E.lordRaise = (s) => { const F = s.finale, m = E.lordMove(s); return m && !F.blocked ? r5(F.bill * m.pct) : 0; };
+  E.lordOdds = (s) => { const m = E.lordMove(s); return Math.max(0.15, Math.min(0.9, 0.3 + 0.05 * (s.rep || 0) + (m && m.extra ? 0.2 : 0))); };
+  E.lordCard = function (s, i) {
+    const F = s.finale; if (!F || F.stage !== 'haggle') return { ok: false, msg: 'Not now.' };
+    const c = F.cards[i]; if (!c || c.used) return { ok: false, msg: 'Already played.' };
+    if (F.cardRound === F.round) return { ok: false, msg: 'One co-signer per round.' };
+    c.used = true; F.cardRound = F.round;
+    let txt;
+    if (c.kind === 'discount') { const off = r5(F.bill * c.v); F.bill = Math.max(0, F.bill - off); txt = c.icon + ' ' + c.name + ' vouches for you. −' + off + 'g.'; }
+    else if (c.kind === 'block') { F.blocked = true; txt = c.icon + ' ' + c.name + ' stares him down. He lets this one go.'; }
+    else { F.extra++; txt = c.icon + ' ' + c.name + ' keeps him talking. One more round.'; }
+    F.log.push({ t: 'good', txt });
+    return { ok: true, msg: txt };
+  };
+  E.lordRespond = function (s, how, roll) {
+    const F = s.finale, m = E.lordMove(s); if (!m || (how !== 'concede' && how !== 'argue')) return null;
+    const raise = E.lordRaise(s); let txt, t = '';
+    if (how === 'concede') { F.bill += raise; txt = m.txt + (raise ? ' You let it go: +' + raise + 'g.' : F.blocked ? ' Blocked.' : ''); }
+    else {
+      const ok = (roll != null ? roll : rnd(s)) < E.lordOdds(s);
+      if (ok) { const off = r5(F.bill * E.LORD.argue); F.bill = Math.max(0, F.bill - off); t = 'good'; txt = m.txt + ' You argue it down' + (raise ? ' (no raise)' : '') + ' and win a point: −' + off + 'g.'; }
+      else if (m.extra) { txt = m.txt + ' He doesn\u2019t budge. Nothing changes.'; }
+      else { const add = F.blocked ? 0 : r5(raise * E.LORD.failK); F.bill += add; t = 'bad'; txt = m.txt + ' You argue and lose. ' + (add ? '+' + add + 'g.' : 'Blocked, luckily.'); }
+    }
+    F.log.push({ t, txt }); F.round++; F.blocked = false;
+    if (F.round >= E.lordRounds(F)) { F.stage = 'pay'; F.log.push({ t: '', txt: '“Enough talk. ' + F.bill + 'g.”' }); }
+    return { ok: true, msg: txt };
+  };
+  E.deedPrice = (s) => r5(s.finale.base * 1.2);
+  E.deedOdds = (s) => (s.finale.cards.some((c) => !c.used) ? 0.9 : 0.7);
+  /* --- Death: best of five --- */
+  E.duelNext = (s) => { const F = s.finale; return F.his[F.order[F.round]]; };
+  E.duelLeft = (s) => { const F = s.finale; return F.order.slice(F.round).map((i) => F.his[i]); };
+  E.duelOdds = (s, v) => { const L = E.duelLeft(s); return L.length ? L.filter((h) => v > h.v).length / L.length : 0; };
+  E.cutOdds = (s) => { const L = E.duelLeft(s), M = E.DEATH.cutMax, two = E.hasRelic(s, 'obol'); if (!L.length) return 0; return L.reduce((a, h) => { const p = Math.max(0, M - h.v) / M; return a + (two ? 1 - (1 - p) * (1 - p) : p); }, 0) / L.length; };
+  function duelResolve(s, mine, label) {
+    const F = s.finale, h = E.duelNext(s), win = mine > h.v;
+    if (win) F.me++; else F.him++;
+    F.log.push({ t: win ? 'good' : 'bad', txt: label + ' (' + mine + ') against ' + h.name + ' (' + h.v + ')' + (h.sin ? ', the ' + h.sin + ' you sold' : '') + ': ' + (win ? 'you take the hand.' : mine === h.v ? 'a tie goes to Death.' : 'Death takes the hand.'), mine, his: h.v });
+    F.round++;
+    if (F.me >= E.DEATH.need || F.him >= E.DEATH.need || F.round >= F.order.length) { F.stage = 'end'; F.won = F.me > F.him; }
+    return { win, his: h.v };
+  }
+  E.duelPlay = function (s, i) {
+    const F = s.finale; if (!F || F.kind !== 'death' || F.stage !== 'duel') return null;
+    const c = F.mine[i]; if (!c || c.used) return { ok: false, msg: 'Already played.' };
+    c.used = true; return Object.assign({ ok: true }, duelResolve(s, c.v, c.icon + ' ' + c.name));
+  };
+  E.duelCut = function (s) {
+    const F = s.finale; if (!F || F.kind !== 'death' || F.stage !== 'duel' || F.cut) return null;
+    F.cut = true; const M = E.DEATH.cutMax;
+    let v = 1 + Math.floor(rnd(s) * M); if (E.hasRelic(s, 'obol')) v = Math.max(v, 1 + Math.floor(rnd(s) * M));
+    return Object.assign({ ok: true, drew: v }, duelResolve(s, v, '✂️ You cut the deck: a ' + v));
+  };
+  E.finaleDeck = E.duelCut;
+  function endFinale(s, ok, due) {
+    const F = s.finale; F.done = true;
     const fire = s.fireLog.splice(0);
-    s.rentInfo = { due, fire, fireTotal: fire.reduce((a, f) => a + f.v, 0), paid: F.paid, ok, finale: F.kind, items: F.items };
+    s.rentInfo = { due, fire, fireTotal: fire.reduce((a, f) => a + f.v, 0), paid: ok ? due : 0, ok, finale: F.kind, items: F.handed || F.returned || [] };
     s.phase = 'rent';
     if (ok) { s.nightsDone = s.night; s.history.push({ night: s.night, gold: s.gold }); }
     E.finish(s, ok);
-    return { ok, due };
+  }
+  E.finalePay = function (s) {
+    const F = s.finale; if (!F || F.done) return null;
+    if (F.kind === 'death') { if (F.stage !== 'end') return { ok: false, msg: 'Finish the game first.' }; endFinale(s, !!F.won, 0); return { ok: !!F.won, due: 0 }; }
+    if (F.stage === 'demands') E.finaleTalk(s);
+    while (F.stage === 'haggle') E.lordRespond(s, 'concede');
+    const due = F.bill;
+    if (s.gold < due) for (const it of s.inv.slice().sort((a, b) => E.fireValue(b) - E.fireValue(a))) { if (s.gold >= due) break; const v = E.fireValue(it); s.gold += v; s.inv = s.inv.filter((x) => x !== it); s.fireLog.push({ name: it.name, icon: it.icon, v }); }
+    const ok = s.gold >= due;
+    if (!ok) { endFinale(s, false, due); return { ok, due }; }
+    s.gold -= due; F.paid = due; F.stage = 'renew';
+    return { ok, due, renew: true };
+  };
+  E.finaleRenew = function (s, how, roll) {
+    const F = s.finale; if (!F || F.kind !== 'landlord' || F.stage !== 'renew') return null;
+    const C = s.campaign; let msg;
+    if (how === 'buy') {
+      const price = E.deedPrice(s); if (s.gold < price) return { ok: false, msg: 'You need ' + price + 'g in gold.' };
+      const ok = (roll != null ? roll : rnd(s)) < E.deedOdds(s);
+      if (ok) { s.gold -= price; C.deed = price; msg = 'He signs the deed over. The shop is yours.'; }
+      else { const lost = r5(price * 0.5); s.gold -= lost; C.swindled = lost; msg = 'He pockets your ' + lost + 'g deposit, and laughs. “Renewed, tenant. At the old terms.”'; }
+      F.deed = ok ? 'bought' : 'swindled';
+    } else { F.deed = 'renewed'; msg = 'You renew the lease. Another month of nights.'; }
+    F.renewMsg = msg;
+    endFinale(s, true, F.paid);
+    return { ok: true, msg };
+  };
+
+  /* ---------- week 4: atonement (lower your sins before Death counts them) ---------- */
+  E.cleanseCost = (s) => r5(30 + 15 * E.campSins(s.campaign, s));
+  E.SOUL_PRICE = 160;
+  E.canAtone = (s) => !!(s.campaign && s.campaign.week >= 4 && ['brief', 'midnight'].includes(s.phase) && s.night < E.lastNight(s) + 1);
+  E.atone = function (s, how, id) {
+    const C = s.campaign; if (!E.canAtone(s)) return { ok: false, msg: 'Not now.' };
+    if (how === 'return') {
+      if (!E.campSins(C, s)) return { ok: false, msg: 'You have no sins to atone for.' };
+      const it = s.inv.find((x) => x.id === id && x.cursed && (x.seanced || x.whispered)); if (!it) return { ok: false, msg: 'Only a curse you know about.' };
+      s.inv = s.inv.filter((x) => x !== it); C.atoned = (C.atoned || 0) + 1;
+      return { ok: true, msg: 'You bury the ' + it.name + ' at the crossroads. −1 sin (' + E.campSins(C, s) + ' left).' };
+    }
+    if (how === 'cleanse') {
+      if (!E.campSins(C, s)) return { ok: false, msg: 'You have no sins to atone for.' };
+      if (s.used.atone) return { ok: false, msg: 'Once a night.' };
+      const cost = E.cleanseCost(s); if (s.gold < cost) return { ok: false, msg: 'The priest wants ' + cost + 'g.' };
+      s.gold -= cost; s.used.atone = true; C.atoned = (C.atoned || 0) + 1;
+      return { ok: true, msg: 'A priest of the Unquiet Order cleanses your till (' + cost + 'g). −1 sin (' + E.campSins(C, s) + ' left).' };
+    }
+    if (how === 'soul') {
+      if (!(C.soul || s.soulSold)) return { ok: false, msg: 'Your soul is your own.' };
+      if (s.gold < E.SOUL_PRICE) return { ok: false, msg: 'It costs ' + E.SOUL_PRICE + 'g.' };
+      s.gold -= E.SOUL_PRICE; C.soul = false; s.soulSold = false; C.soulBack = true;
+      return { ok: true, msg: 'You buy your soul back from a crossroads demon (' + E.SOUL_PRICE + 'g). It smells faintly of sulphur.' };
+    }
+    return null;
   };
 
   /* ---------- the end of a week ---------- */
@@ -295,18 +476,19 @@
     s.weekClosed = true;
     const boss = E.campBoss(s);
     C.cursedSales = (C.cursedSales || 0) + (s.cursedSales || 0); s.cursedSales = 0;
+    C.sinNames = (C.sinNames || []).concat(s.sinNames || []); s.sinNames = [];
     if (s.soulSold) C.soul = true;
     for (const k in s.catSold || {}) C.sold[k] = (C.sold[k] || 0) + s.catSold[k];
-    const wk = { week: C.week, district: s.district, boss, ok: !!win, nights: s.nightsDone, len: E.lastNight(s), score: Math.max(0, (s.result.score || 0) - (s.carriedGold || 0)), clause: C.clause };
+    const wk = { week: C.week, district: s.district, boss, ok: !!win, nights: s.nightsDone, len: E.lastNight(s), score: Math.max(0, (s.result.score || 0) - (s.carriedGold || 0)), clause: C.clause, died: win ? null : s.night };
     if (s.audit) wk.audit = { fines: s.audit.fines, rebate: s.audit.rebate, clean: s.audit.clean, seal: s.audit.seal };
     if (s.rival) wk.rival = { wins: s.rival.wins, poached: s.rival.poached };
     if (s.boss && s.boss.done) wk.paid = s.boss.paid != null ? s.boss.paid : s.rentInfo && s.rentInfo.paid;
-    if (s.finale) wk.finale = s.finale.kind;
+    if (s.finale) { wk.finale = s.finale.kind; if (s.finale.kind === 'death') wk.duel = s.finale.me + '–' + s.finale.him; if (s.finale.deed) wk.deed = s.finale.deed; }
     C.log.push(wk); C.scores.push(wk.score);
     if (!win) { C.ending = C.week === 4 ? (boss === 'death' ? 'taken' : 'evicted') : 'fell'; C.over = true; }
-    else if (C.week === 4) { C.ending = boss === 'death' ? 'bargain' : 'lease'; C.over = true; }
+    else if (C.week === 4) { C.ending = boss === 'death' ? 'bargain' : C.deed ? 'deed' : 'lease'; C.over = true; }
     else closeWeek(s);
-    C.total = C.scores.reduce((a, b) => a + b, 0) + C.deposit + (P.CAMPAIGN.endBonus[C.ending] || 0);
+    C.total = C.scores.reduce((a, b) => a + b, 0) + C.deposit + (P.CAMPAIGN.endBonus[C.ending] || 0) + (C.ending === 'deed' ? 2 * C.deed : 0);
     s.result.campaign = { week: C.week, weeks: C.log.filter((w) => w.ok).length, ending: C.ending, total: C.total, over: !!C.over, deposit: C.deposit, boss };
     if (C.over) s.result.score = C.total;
   };
@@ -326,14 +508,28 @@
     const len = C.weeks[C.week];
     const nmods = {}; for (const d of dOpts) nmods[d] = rollNmods(C.seed + '-w' + (C.week + 1) + '-' + d, len);
     const cs = Object.keys(P.CLAUSES).filter((c) => c !== C.clause), cOpts = [];
-    while (cOpts.length < 2 && cs.length) cOpts.push(cs.splice(Math.floor(rnd(t) * cs.length), 1)[0]);
-    const relics = E.relicChoices(t, (C.relics || []).slice(), 3);
+    while (cOpts.length < (K.clauseN || 3) && cs.length) cOpts.push(cs.splice(Math.floor(rnd(t) * cs.length), 1)[0]);
+    const relics = E.campRelicChoices(t, C, (C.relics || []).concat(s.relicsOwned || []).filter((x, i, a) => a.indexOf(x) === i && C.relics.includes(x)), 3);
     const sins = E.campSins(C);
     const sinTxt = C.soul ? '\n\nP.S. A cold draught tells me you sold your soul. Death keeps a ledger too, and he collects on the last night.' : sins ? '\n\nP.S. I hear ' + sins + ' of your customers are haunted. Death keeps a ledger too' + (sins > 3 ? ', and yours is full.' : ': past 3, he comes instead of me.') : '';
     const last = C.log[C.log.length - 1];
     const letter = (P.LETTERS[C.week] || '').replace('{paid}', last.paid != null ? last.paid + 'g' : 'in full').replace('{audit}', last.audit ? last.audit.fines + 'g in fines, ' + last.audit.clean + ' clean stamp' + (last.audit.clean === 1 ? '' : 's') : 'unread').replace('{sins}', sinTxt);
     s.weekEnd = { sold, sale, before, kept, deposit, cap: capB, capShare: capS, districts: dOpts, nmods, clauses: cOpts, relics, letter, next: C.week + 1, nextLen: len, nextBoss: C.week + 1 === 4 ? (E.campDeath(C) ? 'death' : 'landlord') : K.bosses[C.week], pick: { district: null, clause: null, relic: relics.length ? null : 'none' } };
   }
+  /* v2.1: relics offered between weeks must matter for the weeks ahead: nothing for a boss you've already beaten; two aimed at what's coming */
+  E.campRelicChoices = function (t, C, owned, n) {
+    const K = P.CAMPAIGN, past = K.bosses.slice(0, C.week), ahead = K.bosses.slice(C.week).concat(['death']);
+    const pool = Object.keys(P.RELICS).filter((id) => !owned.includes(id) && !past.includes(P.RELICS[id].boss));
+    const aimed = pool.filter((id) => ahead.includes(P.RELICS[id].boss)).sort((a, b) => ahead.indexOf(P.RELICS[a].boss) - ahead.indexOf(P.RELICS[b].boss));
+    const general = pool.filter((id) => !P.RELICS[id].boss), out = [];
+    const nextB = ahead[0], first = aimed.filter((id) => P.RELICS[id].boss === nextB);
+    if (first.length) out.push(first.splice(Math.floor(rnd(t) * first.length), 1)[0]);
+    const rest = aimed.filter((id) => !out.includes(id));
+    if (rest.length) out.push(rest.splice(Math.floor(rnd(t) * rest.length), 1)[0]);
+    while (out.length < n && general.length) out.push(general.splice(Math.floor(rnd(t) * general.length), 1)[0]);
+    while (out.length < n && rest.length) out.push(rest.splice(Math.floor(rnd(t) * rest.length), 1)[0]);
+    return out;
+  };
   E.weekPick = function (s, kind, id) {
     const W = s.weekEnd; if (!W) return null;
     if (kind === 'district' && W.districts.includes(id)) W.pick.district = id;

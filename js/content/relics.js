@@ -10,13 +10,21 @@
     lantern:   { name: 'Ghost Lantern', icon: '🏮', ink: 35, desc: 'At the witching hour, see one of tomorrow\u2019s sellers and what they carry.' },
     hbell:     { name: 'Haggler\u2019s Bell', icon: '🔔', ink: 30, desc: 'Buyers have +1 patience, but your price box starts empty (no suggested price).' },
     blackcat:  { name: 'Black Cat Statue', icon: '🐈\u200d⬛', ink: 35, desc: 'Cursed items sell for 30% more to every buyer. Curses strike twice at midnight.' },
-    card:      { name: 'Collector\u2019s Calling Card', icon: '🃏', ink: 25, desc: 'From night 4 you know which kind of item the Collector will demand.' },
-    horseshoe: { name: 'Lucky Horseshoe', icon: '🧲', ink: 30, desc: 'The Collector offers his coin one round sooner, and it lands heads 65% of the time.' },
+    card:      { name: 'Collector\u2019s Calling Card', icon: '🃏', ink: 25, desc: 'From night 4 you know which kind of item the Collector will demand.' , boss: 'collector' },
+    horseshoe: { name: 'Lucky Horseshoe', icon: '🧲', ink: 30, desc: 'The Collector offers his coin one round sooner, and it lands heads 65% of the time.' , boss: 'collector' },
     glass:     { name: 'Pawnbroker\u2019s Glass', icon: '🔍', ink: 40, desc: 'Your first Appraise each night is free.' },
     hourglass: { name: 'Hourglass of Ash', icon: '⏳', ink: 35, desc: '+1 ⚡ Focus every night, but sellers have 1 less patience.' },
-    brooch:    { name: 'Mourning Brooch', icon: '🖤', ink: 25, desc: 'Each befriended regular takes 6% off the Collector\u2019s floor (normally 3%).' },
+    brooch:    { name: 'Mourning Brooch', icon: '🖤', ink: 25, desc: 'Each befriended regular takes 6% off the Collector\u2019s floor (normally 3%).' , boss: 'collector' },
     candle:    { name: 'Saint\u2019s Candle', icon: '🕯️', ink: 30, desc: 'Curses on your shelves never strike, but Occultists pay 30% less.' },
-    thumb:     { name: 'Fence\u2019s Thumb', icon: '👍', ink: 25, desc: 'Fences and Junk Ghosts pay 20% more.' }
+    thumb:     { name: 'Fence\u2019s Thumb', icon: '👍', ink: 25, desc: 'Fences and Junk Ghosts pay 20% more.' },
+    /* v2.1: The Long Lease only (offered between weeks, aimed at the bosses still ahead; not kept between leases) */
+    loupe:     { name: 'Forger\u2019s Loupe', icon: '🔎', ink: 0, lease: true, boss: 'inspector', desc: 'Stolen goods are marked the moment a seller shows them. Grimshaw\u2019s fines are 25% lower.' },
+    vexcard:   { name: 'Rival\u2019s Calling Card', icon: '🦊', ink: 0, lease: true, boss: 'rival', desc: 'Read Her costs nothing at the auction: see Madame Vex\u2019s limit on every lot.' },
+    paddle:    { name: 'Auction Paddle', icon: '🪧', ink: 0, lease: true, boss: 'rival', desc: 'At the auction, ties go to you, not to Madame Vex.' },
+    seal:      { name: 'Co-signer\u2019s Seal', icon: '🔏', ink: 0, lease: true, boss: 'landlord', desc: 'An extra co-signer card against the Landlord: −12% off his bill.' },
+    deed:      { name: 'Old Deed', icon: '📃', ink: 0, lease: true, boss: 'landlord', desc: 'Each of the Landlord\u2019s demands you meet takes 20% off his bill (not 15%).' },
+    rosary:    { name: 'Pilgrim\u2019s Rosary', icon: '📿', ink: 0, lease: true, boss: 'death', desc: 'Cancels one sin. In Death\u2019s game it is a 7.' },
+    obol:      { name: 'Ferryman\u2019s Obol', icon: '🪙', ink: 0, lease: true, boss: 'death', desc: 'In Death\u2019s game it is an 8, and when you cut the deck you draw twice and keep the better card.' }
   };
   P.RELIC_SLOTS = (wins) => 1 + (wins >= 1 ? 1 : 0) + (wins >= 3 ? 1 : 0);
 
