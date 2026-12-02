@@ -35,3 +35,10 @@ Bots: *careless* (buys everything at ~ask, no tools) · *ladder* (buys everythin
 - Late haunting levels (4–6) only tested by sim, not by UI.
 - Emoji art varies by OS font; audio is simple synth blips and untested by ear.
 - After ~5 runs, event text starts to repeat (6 events only).
+
+
+## v1.1 (Soccie + follow-up)
+
+Soccie played 3 full human runs: core loop fun, difficulty fair, would replay. This patch is those 16 notes plus a little juice.
+
+Re-tested with `tools/test_v11.js` (200 seeded Read Them deals at exact reserve; tourist prefers vs collector wants-only) and `tools/playtest_v11.py` on desktop 1100×800 and a 390×844 phone viewport. No page/console errors, no horizontal overflow on mobile (`scrollWidth === 390`). "Got it" closes How to play with a real click. Balance simulator (400 runs): first-run smart Quill ~21% win, oracle ~33%; full-meta smart 57% at haunting 0 down to 7% at 5; oracle full-meta still 84% at 0. In the same band as v1.0 — a little variance, no retune.

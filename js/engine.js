@@ -104,7 +104,7 @@
     s.focus = Math.max(1, s.focusBase + (has(s, 'tea') ? 1 : 0) - s.focusPenalty - (s.asc >= 3 ? 1 : 0));
     s.focusPenalty = 0;
     s.used = {};
-    s.nightStats = { bought: 0, sold: 0, spent: 0, earned: 0, goldStart: s.gold };
+    s.nightStats = { bought: 0, sold: 0, spent: 0, earned: 0, profit: 0, goldStart: s.gold };
     s.mid = null; s.rentInfo = null; s.perkChoices = null; s.cur = null;
     const night = s.night;
     const nS = 4 + (has(s, 'stool') ? 1 : 0) - (s.rep <= 2 ? 1 : 0);
@@ -119,7 +119,7 @@
       s.sellers.push({
         id: i, type, name: pick(s, def.names), avatar: pick(s, def.avatar), demeanor: pick(s, def.demeanor), line: pick(s, def.line),
         item, ask, reserve, patience: def.patience + (has(s, 'smooth') ? 1 : 0), read: false,
-        readRange: [r5(reserve * rr(s, 0.8, 0.95)), r5(reserve * rr(s, 1.05, 1.2))]
+        readRange: [reserve, reserve]
       });
     }
     const cats = s.sellers.map((x) => x.item.cat);
@@ -165,7 +165,7 @@
     s.focus -= cost; s.used[tool] = true;
     if (tool === 'appraise') it.appraised = true;
     if (tool === 'seance') it.seanced = true;
-    if (tool === 'read') c.sel.read = true;
+    if (tool === 'read') { c.sel.read = true; c.sel.readRange = [c.sel.reserve, c.sel.reserve]; }
     return { ok: true };
   };
 
@@ -182,15 +182,24 @@
     const ratio = price / sel.reserve;
     if (ratio >= 0.85) {
       c.patience -= 1;
-      if (c.patience <= 0) return sellerLeaves(s, '“Forget it. I\u2019ll find another shop.”');
+      if (c.patience <= 0) return sellerLeaves(s, 'So close… but they have no patience left. “I\u2019ll find another shop.”');
       c.ask = Math.max(sel.reserve, Math.round((c.ask + sel.reserve) / 2));
-      c.msg = 'Hmm\u2026 close. “I could do ' + c.ask + 'g.”';
-      return { outcome: 'close', msg: c.msg };
+      c.grade = 'warm';
+      c.msg = 'So close! “I could do ' + c.ask + 'g.”';
+      return { outcome: 'close', msg: c.msg, grade: 'warm' };
+    }
+    if (ratio >= 0.7) {
+      c.patience -= 1;
+      if (c.patience <= 0) return sellerLeaves(s, 'Getting warmer, but they\u2019ve run out of patience. “Goodbye.”');
+      c.grade = 'tepid';
+      c.msg = 'Getting warmer. “You\u2019ll have to come up from there.”';
+      return { outcome: 'tepid', msg: c.msg, grade: 'tepid' };
     }
     c.patience -= 2;
-    if (c.patience <= 0) return sellerLeaves(s, '“How DARE you! I\u2019m leaving.”');
-    c.msg = '“That\u2019s insulting.” They glare at you.';
-    return { outcome: 'insult', msg: c.msg };
+    if (c.patience <= 0) return sellerLeaves(s, 'Not even close. “How DARE you! I\u2019m leaving.”');
+    c.grade = 'cold';
+    c.msg = 'Not even close. “That\u2019s insulting.” They glare at you.';
+    return { outcome: 'insult', msg: c.msg, grade: 'cold' };
   };
   function finishBuy(s, price, msg) {
     const c = s.cur, it = c.sel.item;
@@ -229,7 +238,7 @@
     const w = b.want ? P.CATS[b.want].label.toLowerCase() : null;
     switch (b.type) {
       case 'collector': return '“I\u2019m here for ' + w + '. Show me something rare.”';
-      case 'tourist': return w ? '“Ooh, do you have any ' + w + '? Something shiny!”' : '“Got any souvenirs? Anything spooky!”';
+      case 'tourist': return w ? '“Ooh, do you have any ' + w + '? I pay extra for that — but I\u2019ll look at other souvenirs too.”' : '“Got any souvenirs? Anything spooky!”';
       case 'occultist': return '“Do you have\u2026 something with a past?”';
       case 'fence': return '“Whatcha got? Make it quick.”';
       case 'noble': return '“I seek ' + w + ' of fine quality. Nothing common.”';
@@ -284,20 +293,31 @@
       c.msg = refusal(b, it);
       return { outcome: 'refuse', msg: c.msg };
     }
+    c.offeredId = it.id;
     if (c.counter && price > c.counter && price > max) { return leave(s, '“Enough games. Goodbye.”'); }
     if (price <= max) return finishSell(s, it, price);
     if (price <= max * 1.15) {
       c.patience -= 1;
       c.counter = Math.max(1, Math.round(max * rr(s, 0.9, 1.0)));
-      if (c.patience <= 0) { c.counter = null; return leave(s, '“Too rich for me. Goodbye.”'); }
-      c.msg = '“Hmm\u2026 a bit steep. How about ' + c.counter + 'g?”';
-      return { outcome: 'close', msg: c.msg, counter: c.counter };
+      if (c.patience <= 0) { c.counter = null; return leave(s, 'So close, but they won\u2019t stretch. “Too rich for me. Goodbye.”'); }
+      c.grade = 'warm';
+      c.msg = 'So close! “A bit steep. How about ' + c.counter + 'g?”';
+      return { outcome: 'close', msg: c.msg, counter: c.counter, grade: 'warm' };
+    }
+    if (price <= max * 1.35) {
+      c.patience -= 1;
+      c.counter = null;
+      if (c.patience <= 0) return leave(s, 'Getting warmer, but they won\u2019t go that high. “Goodbye.”');
+      c.grade = 'tepid';
+      c.msg = 'Getting warmer, but still too high. “You\u2019ll have to come down.”';
+      return { outcome: 'tepid', msg: c.msg, grade: 'tepid' };
     }
     c.patience -= 1;
     c.counter = null;
-    if (c.patience <= 0) return leave(s, '“Ha! No. I\u2019m off.”');
-    c.msg = '“You must be joking.” They raise a ghostly eyebrow.';
-    return { outcome: 'insult', msg: c.msg };
+    if (c.patience <= 0) return leave(s, 'Not even close. “Ha! No. I\u2019m off.”');
+    c.grade = 'cold';
+    c.msg = 'Not even close. “You must be joking.” They raise a ghostly eyebrow.';
+    return { outcome: 'insult', msg: c.msg, grade: 'cold' };
   };
   function refusal(b, it) {
     if (b.type === 'collector' || b.type === 'noble') {
@@ -311,7 +331,7 @@
   function finishSell(s, it, price) {
     const c = s.cur, b = c.b;
     s.gold += price; s.inv = s.inv.filter((x) => x !== it);
-    s.nightStats.sold++; s.nightStats.earned += price; s.sold++;
+    s.nightStats.sold++; s.nightStats.earned += price; s.nightStats.profit += price - it.paid; s.sold++;
     s.totalProfit += price - it.paid;
     s.bestSale = Math.max(s.bestSale, price - it.paid);
     c.done = true; c.outcome = 'sold'; c.price = price; c.profit = price - it.paid; c.item = it;
@@ -323,7 +343,7 @@
   E.acceptCounterFor = function (s, itemId) {
     const c = s.cur;
     if (!c || c.kind !== 'buyer' || c.done || !c.counter) return null;
-    const it = s.inv.find((x) => x.id === itemId);
+    const it = s.inv.find((x) => x.id === itemId) || s.inv.find((x) => x.id === c.offeredId);
     if (!it) return null;
     return finishSell(s, it, c.counter);
   };
@@ -397,7 +417,7 @@
         const it = E.genItem(s, s.night, null);
         const cost = r5(it.base * rr(s, 0.35, 0.55));
         ev.title = 'Estate sale crate'; ev.icon = '📦'; ev.item = it; ev.cost = cost;
-        ev.text = 'A mover offers a sealed crate from a haunted estate: “' + cost + 'g, no peeking, no refunds.”';
+        ev.text = 'A mover offers a sealed crate from a haunted estate: “' + cost + 'g, no peeking, no refunds.” Estate prices climb each night — this is a Night ' + s.night + ' lot.';
         ev.choices = [{ id: 'buy', label: 'Buy the crate (' + cost + 'g)' }, { id: 'pass', label: 'Pass' }];
         break;
       }

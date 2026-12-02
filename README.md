@@ -1,6 +1,6 @@
 # 🕯️ Midnight Pawn
 
-A haggling roguelite. You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
+A haggling roguelite. **v1.1** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
 
 **▶ Play:** https://iejenn.github.io/midnight-pawn/
 
@@ -8,6 +8,6 @@ A haggling roguelite. You run the only pawn shop in the afterlife: buy from shad
 - Works on desktop and phone. Progress is saved in your browser.
 - Plain static site (HTML/CSS/JS), no build step. Open `index.html` or serve the folder.
 
-See [DESIGN.md](DESIGN.md) and [PLAYTEST.md](PLAYTEST.md).
+See [DESIGN.md](DESIGN.md), [PLAYTEST.md](PLAYTEST.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ![Haggling at dusk](docs-shots/buy-close.png)

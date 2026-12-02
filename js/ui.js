@@ -5,7 +5,7 @@
   const SAVE_KEY = 'midnightpawn.save.v1', RUN_KEY = 'midnightpawn.run.v1';
 
   /* ---------- persistence ---------- */
-  const defaults = () => ({ ink: 0, meta: {}, chars: { quill: true }, runs: 0, wins: 0, best: 0, bestNights: 0, totalProfit: 0, maxAsc: 0, daily: {}, muted: false, seenHow: false });
+  const defaults = () => ({ ink: 0, meta: {}, chars: { quill: true }, runs: 0, wins: 0, best: 0, bestNights: 0, totalProfit: 0, maxAsc: 0, daily: {}, muted: false, seenHow: false, news: '' });
   function loadSave() {
     try { return Object.assign(defaults(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return defaults(); }
   }
@@ -41,6 +41,9 @@
     else if (ui.screen === 'game' && G) html = gameScreen();
     if (ui.modal) html += modal();
     $app.innerHTML = html;
+    const haggling = ui.screen === 'game' && G && (G.phase === 'buy' || G.phase === 'sell') && G.cur && !['over','win'].includes(G.phase);
+    $app.classList.toggle('has-haggle', !!haggling);
+    $app.classList.toggle('has-tools', !!(haggling && G.phase === 'buy' && G.cur && !G.cur.done));
     // gold float
     if (G && ui.screen === 'game') {
       if (ui.lastGold !== null && ui.lastGold !== G.gold) {
@@ -53,7 +56,9 @@
     const stage = document.querySelector('.stage');
     if (stage && ui.fx) { stage.classList.add(ui.fx); ui.fx = ''; }
     const sig = ui.screen + (G ? G.phase + G.night + G.sIdx + G.bIdx : '');
-    if (sig !== ui.lastSig) { ui.lastSig = sig; window.scrollTo({ top: 0 }); const fi = document.querySelector('.stage') || $app.firstElementChild; if (fi) fi.classList.add('fade-in'); }
+    if (sig !== ui.lastSig) { ui.lastSig = sig; window.scrollTo({ top: 0 }); const fi = document.querySelector('.stage') || $app.firstElementChild; if (fi) fi.classList.add('fade-in');
+      if (G && G.phase === 'midnight' && G.mid && G.mid.lines && G.mid.lines.some((l) => l.t === 'bad' && /cursed|haunt|nightmare|till|dissolves/i.test(l.txt))) curseShake();
+    }
   }
 
   function titleScreen() {
@@ -67,9 +72,10 @@
         <button class="btn ${run ? '' : 'primary big'}" data-act="setup">🕯️ New Run</button>
         <button class="btn teal" data-act="daily">📅 Daily Haunt${save.daily[today()] != null ? ' · best ' + save.daily[today()] : ''}</button>
         <button class="btn" data-act="back">🗝️ The Back Room <span class="tag gold">${save.ink} ✒️ Ink</span></button>
-        <div class="row" style="justify-content:center"><button class="btn sm ghost" data-act="how">How to play</button><button class="btn sm ghost" data-act="stats">Stats</button><button class="btn sm ghost" data-act="mute">${A.muted ? '🔇 Sound off' : '🔊 Sound on'}</button></div>
+        <div class="row" style="justify-content:center"><button class="btn sm ghost" data-act="how">How to play</button><button class="btn sm ghost" data-act="news">What&rsquo;s new${save.news !== (P.VERSION || '1.1') ? ' <span class="news-dot">NEW</span>' : ''}</button><button class="btn sm ghost" data-act="stats">Stats</button><button class="btn sm ghost" data-act="mute">${A.muted ? '🔇 Sound off' : '🔊 Sound on'}</button></div>
       </div>
       <div class="stats-line"><span>Runs: ${save.runs}</span><span>Wins: ${save.wins}</span><span>Best score: ${save.best}</span></div>
+      <div class="ver">v${P.VERSION || '1.1'}</div>
     </div>`;
   }
 
@@ -106,23 +112,40 @@
   }
 
   function modal() {
-    if (ui.modal === 'how') return `<div class="modal-bg" data-act="closemodal"><div class="panel modal" onclick="event.stopPropagation()">
+    if (!ui.modal) return '';
+    const shell = (inner) => `<div class="modal-bg"><div class="panel modal" data-modal-panel="1">${inner}</div></div>`;
+    if (ui.modal === 'how') return shell(`
       <h2>How to play</h2>
       <p><b>Survive 7 nights.</b> At dawn the rent is due. Can&rsquo;t pay (even after a fire sale)? You&rsquo;re out.</p>
       <ul>
-        <li><b>Dusk &mdash; buy.</b> Ghosts bring you items. Haggle: offer less than their ask. Offer too little and they get insulted and leave.</li>
-        <li><b>Check the goods.</b> Each night you have a few ⚡ Focus. <b>Appraise</b> 🔍 reveals fakes and the true value. <b>Séance</b> 🕯️ reveals curses. <b>Read Them</b> 👁️ shows how low a seller will go. Free clues (the italic notes) can lie.</li>
-        <li><b>Midnight &mdash; sell.</b> The night&rsquo;s buyers are previewed before you open. Pick an item from your shelf and name a price. Too high and they leave; slightly too high and they counter-offer.</li>
+        <li><b>Dusk &mdash; buy.</b> Ghosts bring you items. Haggle: offer less than their ask. You&rsquo;ll hear how close you were (Not even close / Getting warmer / So close). Watch the patience meter &mdash; when it hits zero, they leave.</li>
+        <li><b>Check the goods.</b> Each night you have a few ⚡ Focus. <b>Appraise</b> 🔍 reveals fakes and the true value. <b>Séance</b> 🕯️ reveals curses. <b>Read Them</b> 👁️ shows the exact lowest price a seller will take. Free clues (the italic notes) can lie.</li>
+        <li><b>Midnight &mdash; sell.</b> The night&rsquo;s buyers are previewed before you open. Collectors and Nobles want <i>only</i> their category. Tourists who &ldquo;prefer&rdquo; a category pay more for it, but will still buy other things. Pick an item and name a price. Slightly too high and they counter-offer.</li>
         <li><b>Fakes</b> are nearly worthless &mdash; but Tourists can&rsquo;t tell. Collectors and Nobles can (and will hurt your Reputation).</li>
-        <li><b>Curses</b> haunt your till and nightmares while unsold. Occultists pay a fortune for them.</li>
+        <li><b>Curses</b> haunt your till and nightmares while unsold. Occultists pay a fortune for them. A faint cold breath on an item is a hint that a Séance might be wise &mdash; it can also be a false chill.</li>
         <li><b>After each night</b> pick a perk. Between runs, spend Soul Ink in the Back Room.</li>
+        <li><b>Haunting levels.</b> Win a run to unlock higher difficulty on the New Run screen. Each level raises rent and makes sellers stingier; from level 3 you also get &minus;1 Focus.</li>
       </ul>
-      <button class="btn primary" data-act="closemodal">Got it</button></div></div>`;
-    if (ui.modal === 'stats') return `<div class="modal-bg" data-act="closemodal"><div class="panel modal" onclick="event.stopPropagation()">
+      <button class="btn primary" data-act="closemodal">Got it</button>`);
+    if (ui.modal === 'news') return shell(`
+      <h2>What&rsquo;s new in v${P.VERSION || '1.1'}</h2>
+      <ul>
+        <li>How to play&rsquo;s <b>Got it</b> button actually works now. Sorry about that.</li>
+        <li><b>Read Them</b> now shows the exact lowest price a seller will take &mdash; no more lying ranges.</li>
+        <li>A tourist who &ldquo;prefers Jewelry&rdquo; still buys a dagger; they just pay more for jewelry. Collectors and Nobles still want only their category.</li>
+        <li>Haggles now answer <b>Not even close / Getting warmer / So close</b>, with a visible patience meter.</li>
+        <li>Asks are tagged Steep, Fair-looking, or Bargain compared to how the item looks.</li>
+        <li>The night ledger shows spent, earned, profit on sold items, and the rent due.</li>
+        <li>Sell prices start closer to what a buyer will actually pay. The Dawn button explains why it&rsquo;s locked.</li>
+        <li>Mobile: sticky HUD, shelves that wrap instead of sideways-scrolling, haggle controls pinned to the bottom of the screen.</li>
+        <li>A little juice: ka-ching on a sale, a coin shower on a big profit, a shiver when a curse acts up (honours reduced-motion settings).</li>
+      </ul>
+      <button class="btn primary" data-act="closemodal">Nice</button>`);
+    if (ui.modal === 'stats') return shell(`
       <h2>Stats</h2><div class="sum"><div><b>${save.runs}</b><span>Runs</span></div><div><b>${save.wins}</b><span>Wins</span></div><div><b>${save.best}</b><span>Best score</span></div><div><b>${save.bestNights}</b><span>Most nights</span></div><div><b>${save.totalProfit}g</b><span>Lifetime profit</span></div><div><b>${save.ink}</b><span>Ink</span></div></div>
-      <p><button class="btn" data-act="reset">Reset all progress</button> <button class="btn primary" data-act="closemodal">Close</button></p></div></div>`;
-    if (ui.modal === 'menu') return `<div class="modal-bg" data-act="closemodal"><div class="panel modal col" onclick="event.stopPropagation()">
-      <h2>Paused</h2><button class="btn primary" data-act="closemodal">Resume</button><button class="btn" data-act="how">How to play</button><button class="btn" data-act="mute">${A.muted ? '🔇 Sound off' : '🔊 Sound on'}</button><button class="btn" data-act="title">Save &amp; quit to title</button><button class="btn danger" data-act="abandon">Abandon run</button></div></div>`;
+      <p><button class="btn" data-act="reset">Reset all progress</button> <button class="btn primary" data-act="closemodal">Close</button></p>`);
+    if (ui.modal === 'menu') return `<div class="modal-bg"><div class="panel modal col" data-modal-panel="1">
+      <h2>Paused</h2><button class="btn primary" data-act="closemodal">Resume</button><button class="btn" data-act="how">How to play</button><button class="btn" data-act="news">What&rsquo;s new</button><button class="btn" data-act="mute">${A.muted ? '🔇 Sound off' : '🔊 Sound on'}</button><button class="btn" data-act="title">Save &amp; quit to title</button><button class="btn danger" data-act="abandon">Abandon run</button></div></div>`;
     return '';
   }
 
@@ -142,11 +165,13 @@
   function shelf() {
     const s = G, max = E.shelfMax(s), selling = s.phase === 'sell' && s.cur && !s.cur.done;
     const slots = s.inv.map((it) => {
-      const marks = (it.appraised ? (it.real ? '✅' : '❌') : '') + (it.seanced ? (it.cursed ? '👻' : '✨') : '');
+      const marks = (it.appraised ? (it.real ? '✅' : '❌') : '') + (it.seanced ? (it.cursed ? '👻' : '✨') : '') + (!it.seanced && it.tells.some((x) => P.CURSE_TELLS.includes(x)) ? '💨' : '');
       const body = `<span class="ico">${it.icon}</span><span><div class="nm">${esc(it.name)}</div><div class="sub">${cat(it.cat).icon} ${it.condLabel} · paid ${it.paid}g</div><div class="sub">~${it.est[0]}–${it.est[1]}g${it.appraised ? ' · worth ' + E.worth(it) + 'g' : ''}</div></span><span class="mk">${marks}</span>`;
       return selling ? `<button class="slot ${ui.sel === it.id ? 'sel' : ''}" data-act="selitem" data-id="${it.id}">${body}</button>` : `<div class="slot">${body}</div>`;
     });
-    for (let i = s.inv.length; i < max; i++) slots.push('<div class="slot empty dim">empty shelf</div>');
+    const emptyN = max - s.inv.length;
+    for (let i = 0; i < emptyN; i++) slots.push('<div class="slot empty dim desktop-empty">empty shelf</div>');
+    if (emptyN) slots.push('<div class="slot empty dim mobile-empty">' + emptyN + ' empty</div>');
     return `<aside class="panel shelf"><h3><span>🗄️ Your shelves</span><span class="dim">${s.inv.length}/${max}</span></h3><div class="inv">${slots.join('')}</div></aside>`;
   }
 
@@ -159,7 +184,7 @@
     else if (s.phase === 'sell') body = sellPanel();
     else if (s.phase === 'midnight') body = midnightPanel();
     else if (s.phase === 'perk') body = perkPanel();
-    else if (s.phase === 'over' || s.phase === 'win') body = endPanel();
+    else if (s.phase === 'over' || s.phase === 'win') return `<div class="end-wrap">${endPanel()}</div>`;
     return hud() + `<div class="layout ${s.phase === 'sell' ? 'sellmode' : ''}"><div class="stage">${body}</div>${shelf()}</div>`;
   }
 
@@ -167,7 +192,12 @@
     const s = G, due = E.rentFor(s, s.night);
     const b = s.buyers.map((x) => {
       const d = P.BUYERS[x.type];
-      return `<div class="qchip"><span class="i">${d.icon}</span><span><b>${d.label}</b>${x.want ? ' wants ' + cat(x.want).icon + ' ' + cat(x.want).label : x.type === 'occultist' ? ' wants 👻 cursed' : x.type === 'tourist' ? ' wants anything spooky' : ''}<br><span class="dim">${esc(d.desc)}</span></span></div>`;
+      let want = '';
+      if (x.type === 'collector' || x.type === 'noble') want = ' wants only ' + cat(x.want).icon + ' ' + cat(x.want).label + (x.type === 'noble' ? ' (Good/Mint)' : '');
+      else if (x.type === 'tourist' && x.want) want = ' prefers ' + cat(x.want).icon + ' ' + cat(x.want).label + ' (pays more, still buys other things)';
+      else if (x.type === 'tourist') want = ' will buy anything spooky';
+      else if (x.type === 'occultist') want = ' wants only 👻 cursed items';
+      return `<div class="qchip"><span class="i">${d.icon}</span><span><b>${d.label}</b>${want}<br><span class="dim">${esc(d.desc)}</span></span></div>`;
     }).join('');
     return `<div class="phase-title"><h2>Night ${s.night} <span class="dim">of 7</span></h2><span class="dim">${P.NIGHT_TITLES[s.night - 1]}</span></div>
       <div class="panel col">
@@ -187,34 +217,55 @@
     return `<div class="tools">${t('appraise', '🔍', 'Appraise', 'Real or fake? True value.', it.appraised)}${t('seance', '🕯️', 'Séance', 'Is it cursed?', it.seanced)}${t('read', '👁️', 'Read Them', 'Their lowest price.', c.sel.read)}</div>`;
   }
 
+  function askSignal(ask, it) {
+    const mid = (it.est[0] + it.est[1]) / 2;
+    if (ask >= it.est[1] * 1.1 || ask >= mid * 1.35) return '<span class="tag bad">Steep ask</span>';
+    if (ask <= it.est[0] * 0.95 || ask <= mid * 0.8) return '<span class="tag good">Bargain ask</span>';
+    return '<span class="tag">Fair-looking ask</span>';
+  }
+  function bubbleClass(c) {
+    if (c.outcome === 'bought' || c.outcome === 'sold') return 'good';
+    if (c.outcome === 'left' || c.outcome === 'caught') return 'bad';
+    if (c.grade === 'warm' || (c.counter && !c.done)) return 'close grade-warm';
+    if (c.grade === 'tepid') return 'close grade-tepid';
+    if (c.grade === 'cold' || (c.msg && c.msg.indexOf('Not even close') === 0)) return 'bad grade-cold';
+    return '';
+  }
+  function isRisky(it, sel) {
+    if (it.seanced) return false;
+    return sel.type === 'mystic' || it.tells.some((x) => P.CURSE_TELLS.includes(x));
+  }
+
   function buyPanel() {
     const s = G, c = s.cur; if (!c) return '';
     const sel = c.sel, it = sel.item, def = P.SELLERS[sel.type];
     const badges = [];
     if (it.appraised) badges.push(it.real ? `<span class="tag good">✅ Genuine · worth ${E.worth(it)}g</span>` : `<span class="tag bad">❌ FAKE · worth ~${E.worth(it)}g (looks like ${it.base}g)</span>`);
     if (it.seanced) badges.push(it.cursed ? '<span class="tag cursed">👻 CURSED</span>' : '<span class="tag good">✨ Not cursed</span>');
+    const risky = isRisky(it, sel);
     const queue = s.sellers.map((x, i) => `<div class="qchip ${i === s.sIdx ? 'now' : i < s.sIdx ? 'past' : ''}"><span class="i">${x.avatar}</span></div>`).join('');
-    const msgCls = c.outcome === 'bought' ? 'good' : (c.outcome === 'left' ? 'bad' : (c.msg.startsWith('Hmm') ? 'close' : (c.msg.includes('insult') ? 'bad' : '')));
-    const readBox = sel.read ? `<div class="hint">👁️ <b>${def.label}.</b> Will go as low as about <b>${sel.readRange[0]}–${sel.readRange[1]}g</b>. Patience: ${pips(c.patience, def.patience + 1)}</div>` : '';
+    const readBox = sel.read ? `<div class="hint">👁️ <b>${def.label}.</b> Will go as low as <b>${sel.reserve}g</b> — offers at or above that are a deal.</div>` : '';
     const tells = it.tells.length ? `<ul class="tells">${it.tells.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>` : '<div class="dim" style="font-size:.9rem">Nothing unusual about it&hellip; as far as you can tell.</div>';
+    const nudge = risky ? '<div class="hint seance-nudge">💨 A faint cold breath. A Séance could tell you if this chill is real.</div>' : '';
+    const countered = !c.done && c.ask < sel.ask;
     let controls;
     if (c.done) {
       controls = `<div class="actions"><button class="btn primary big" data-act="next">${s.sIdx + 1 >= s.sellers.length ? 'Close up for dusk → midnight' : 'Next seller →'}</button></div>`;
     } else {
-      controls = `<div class="pricebox"><div class="row"><span class="dim">Your offer</span><span class="spacer"></span><span class="dim">Asking</span> <span class="ask">${c.ask}g</span></div>${priceControls(1, c.ask)}
-        <div class="actions"><button class="btn teal" data-act="offerbuy">Make offer</button><button class="btn" data-act="payask">Pay ${c.ask}g</button><button class="btn danger" data-act="dismiss">Send away</button></div></div>`;
+      controls = `<div class="pricebox"><div class="row"><span class="dim">Your offer</span><span class="spacer"></span>${askSignal(c.ask, it)}<span class="dim">Asking</span> <span class="ask">${c.ask}g</span></div>${priceControls(1, c.ask)}
+        <div class="actions"><button class="btn teal" data-act="offerbuy">Make offer</button><button class="btn ${countered ? 'primary' : ''}" data-act="payask">${countered ? 'Accept' : 'Pay'} ${c.ask}g</button><button class="btn danger" data-act="dismiss">Send away</button></div></div>`;
     }
     return `<div class="phase-title"><h2>🌆 Dusk <span class="dim">· seller ${s.sIdx + 1}/${s.sellers.length}</span></h2></div>
       <div class="queue">${queue}</div>
       <div class="panel col" id="sellercard">
-        <div class="person"><div class="avatar">${sel.avatar}</div><div style="flex:1"><b style="font-size:1.1rem">${esc(sel.name)}</b> ${sel.read ? `<span class="tag">${def.label}</span>` : ''}<div class="dim" style="font-size:.88rem">${esc(sel.demeanor)}</div>
-          <div class="bubble ${msgCls}">${esc(c.msg)}</div></div></div>
+        <div class="person"><div class="avatar">${sel.avatar}</div><div style="flex:1"><b style="font-size:1.1rem">${esc(sel.name)}</b> ${sel.read ? `<span class="tag">${def.label}</span>` : ''}<span class="pat">Patience ${pips(c.patience, sel.patience, 'p')}</span>
+          <div class="dim" style="font-size:.88rem">${esc(sel.demeanor)}</div>
+          <div class="bubble ${bubbleClass(c)}">${esc(c.msg)}</div></div></div>
         ${readBox}
-        <div class="item"><div class="ico">${it.icon}</div><div><h3>${esc(it.name)}</h3><div class="row" style="gap:6px;margin:4px 0">${catTag(it.cat)}<span class="tag">${it.condLabel} condition</span></div><div class="dim" style="font-size:.88rem">Once owned by ${esc(it.from)}.</div>
-          <div class="est">Looks worth ~<b class="gold">${it.est[0]}–${it.est[1]}g</b></div>${tells}<div class="badges">${badges.join('')}</div></div></div>
-        ${sellerTools(c)}
-        ${controls}
-      </div>
+        <div class="item ${risky ? 'has-frost' : ''}"><div class="ico-wrap"><div class="ico">${it.icon}</div>${risky ? '<span class="frost" title="A faint cold breath">💨</span>' : ''}</div><div><h3>${esc(it.name)}</h3><div class="row" style="gap:6px;margin:4px 0">${catTag(it.cat)}<span class="tag">${it.condLabel} condition</span></div><div class="dim from-line">Once owned by ${esc(it.from)}.</div>
+          <div class="est">Looks worth ~<b class="gold">${it.est[0]}–${it.est[1]}g</b></div>${tells}${nudge}<div class="badges">${badges.join('')}</div></div></div>
+        </div>
+      <div class="haggle-bar">${c.done ? '' : sellerTools(c)}${controls}</div>
       ${s.sIdx === 0 && s.night === 1 ? '<div class="hint">Tip: the italic notes are clues, but clues can lie. A tool gives you the truth. Offer well below the ask&mdash;most ghosts will settle for far less.</div>' : ''}`;
   }
 
@@ -222,9 +273,14 @@
     const s = G, c = s.cur; if (!c) return '';
     const b = c.b, def = P.BUYERS[b.type];
     const queue = s.buyers.map((x, i) => `<div class="qchip ${i === s.bIdx ? 'now' : i < s.bIdx ? 'past' : ''}"><span class="i">${P.BUYERS[x.type].icon}</span>${x.want ? cat(x.want).icon : ''}</div>`).join('');
-    const msgCls = c.outcome === 'sold' ? 'good' : (c.outcome === 'left' || c.outcome === 'caught' ? 'bad' : (c.counter ? 'close' : ''));
-    const wants = b.want ? `Wants ${catTag(b.want)}` : b.type === 'occultist' ? 'Wants <span class="tag cursed">👻 cursed items</span>' : b.type === 'tourist' ? 'Wants <span class="tag">anything spooky</span>' : 'Buys anything';
+    let wants;
+    if (b.type === 'collector' || b.type === 'noble') wants = 'Wants only ' + catTag(b.want) + (b.type === 'noble' ? ' <span class="tag">Good or Mint</span>' : '');
+    else if (b.type === 'tourist' && b.want) wants = 'Prefers ' + catTag(b.want) + ' <span class="tag gold">pays more</span> <span class="dim">— still buys other things</span>';
+    else if (b.type === 'tourist') wants = 'Wants <span class="tag">anything spooky</span>';
+    else if (b.type === 'occultist') wants = 'Wants only <span class="tag cursed">👻 cursed items</span>';
+    else wants = 'Buys anything';
     const it = G.inv.find((x) => x.id === ui.sel);
+    const offered = c.offeredId ? G.inv.find((x) => x.id === c.offeredId) : null;
     let controls;
     if (c.done) {
       let extra = '';
@@ -235,8 +291,9 @@
     } else {
       let ledger = '';
       if (it && E.has(s, 'ledger')) { const l = E.ledger(s, it); ledger = `<div class="hint">📒 Ledger: they&rsquo;d pay ${l ? '~' + l[0] + '–' + l[1] + 'g' : '<b>nothing</b> for this'}.</div>`; }
+      const acceptBtn = c.counter ? `<div class="actions"><button class="btn primary" data-act="acceptcounter">Accept their ${c.counter}g${offered ? ' for ' + esc(offered.name) : ''}</button></div>` : '';
       controls = `<div class="pricebox">${it ? `<div class="row"><span class="dim">Selling</span><b>${it.icon} ${esc(it.name)}</b><span class="spacer"></span><span class="dim">paid ${it.paid}g · looks ~${it.est[0]}–${it.est[1]}g${it.appraised ? ' · worth ' + E.worth(it) + 'g' : ''}</span></div>${ledger}${priceControls(1, Math.max(300, r5(it.est[1] * 3.2)))}` : '<div class="hint">👉 Pick an item from your shelves to offer.</div>'}
-        ${c.counter ? `<div class="actions"><button class="btn primary" data-act="acceptcounter" ${it ? '' : 'disabled'}>Accept their ${c.counter}g</button></div>` : ''}
+        ${acceptBtn}
         <div class="actions"><button class="btn teal" data-act="offersell" ${it ? '' : 'disabled'}>Make offer</button><button class="btn danger" data-act="skipbuyer">Let them go</button></div></div>`;
     }
     return `<div class="phase-title"><h2>🌙 Midnight <span class="dim">· buyer ${s.bIdx + 1}/${s.buyers.length}</span></h2></div>
@@ -245,9 +302,9 @@
         <div class="person"><div class="avatar buyer">${def.icon}</div><div style="flex:1"><b style="font-size:1.1rem">${esc(b.name)}</b> <span class="tag">${def.label}</span>
           <div class="dim" style="font-size:.88rem">${esc(def.desc)}</div>
           <div class="row" style="margin-top:4px">${wants}<span class="tag">Dressed ${b.dress}</span><span class="pat">Patience ${pips(c.patience, b.patience, 'p')}</span></div>
-          <div class="bubble ${msgCls}">${esc(c.msg)}</div></div></div>
-        ${controls}
-      </div>`;
+          <div class="bubble ${bubbleClass(c)}">${esc(c.msg)}</div></div></div>
+      </div>
+      <div class="haggle-bar">${controls}</div>`;
   }
 
   function midnightPanel() {
@@ -258,10 +315,13 @@
       evHtml = `<div class="panel col" style="border-color:var(--purple)"><div class="row" style="flex-wrap:nowrap"><span style="font-size:2.4rem">${ev.icon}</span><div><h3>${esc(ev.title)}</h3><div>${esc(ev.text)}</div></div></div>
         ${m.resolved ? `<div class="report"><div class="l ${/\(\+|lose|Nothing lost|adores|chase/i.test(ev.outcome) ? 'good' : ''}">${esc(ev.outcome)}</div></div>` : `<div class="actions">${ev.choices.map((c) => `<button class="btn" data-act="event" data-id="${c.id}">${esc(c.label)}</button>`).join('')}</div>`}</div>`;
     }
+    const ns = s.nightStats, due = E.rentFor(s, s.night), profit = ns.profit || 0;
+    const dawnWhy = (!m.resolved && ev) ? ({ estate: 'Resolve the crate first', burglar: 'Deal with the burglar first', tax: 'Deal with the tax clerk first', critic: 'Deal with the critic first', whisper: 'Answer the shop first', lucky: 'Wait for the purse first' }[ev.id] || 'Resolve the event first') : '';
     return `<div class="phase-title"><h2>🕛 The witching hour</h2></div>
-      <div class="panel col"><div class="sum"><div><b>${s.nightStats.sold}</b><span>sold</span></div><div><b>${s.nightStats.bought}</b><span>bought</span></div><div><b>${s.gold - s.nightStats.goldStart >= 0 ? '+' : ''}${s.gold - s.nightStats.goldStart}g</b><span>net tonight</span></div></div>
+      <div class="panel col"><div class="sum"><div><b>${ns.spent}g</b><span>spent</span></div><div><b>${ns.earned}g</b><span>earned</span></div><div><b class="${profit >= 0 ? 'green' : 'red'}">${profit >= 0 ? '+' : ''}${profit}g</b><span>profit on sold</span></div><div><b>${due}g</b><span>rent at dawn</span></div></div>
       <div class="report">${lines}</div></div>${evHtml}
-      <button class="btn primary big" data-act="dawn" ${m.resolved ? '' : 'disabled'}>Dawn breaks — pay the rent 🏚️</button>`;
+      <button class="btn primary big" data-act="dawn" ${m.resolved ? '' : 'disabled'} title="${esc(dawnWhy)}">${m.resolved ? 'Dawn breaks — pay the rent 🏚️' : 'Dawn breaks — pay the rent 🏚️'}</button>
+      ${dawnWhy ? `<div class="hint dawn-why">${esc(dawnWhy)} — then you can pay the rent.</div>` : ''}`;
   }
 
   function rentPanel() {
@@ -310,7 +370,16 @@
     if (s.cur.kind === 'seller') ui.price = Math.max(1, Math.round(s.cur.ask * 0.6));
     else {
       const it = s.inv.find((x) => x.id === ui.sel);
-      ui.price = it ? r5(((it.est[0] + it.est[1]) / 2) * (s.cur.b.type === 'occultist' ? 1.6 : s.cur.b.type === 'fence' ? 0.7 : 1.15)) : 0;
+      if (!it) { ui.price = 0; return; }
+      const mid = (it.est[0] + it.est[1]) / 2;
+      const val = it.appraised ? E.worth(it) : mid;
+      const typ = s.cur.b.type, want = s.cur.b.want;
+      let m = 0.9;
+      if (typ === 'occultist') m = 1.4;
+      else if (typ === 'fence') m = 0.65;
+      else if (typ === 'tourist') m = (want && it.cat === want) ? 0.95 : 0.85;
+      else if (typ === 'collector' || typ === 'noble') m = 1.0;
+      ui.price = r5(val * m);
     }
   }
 
@@ -340,6 +409,7 @@
     daily() { startRun({ seed: 'daily-' + today(), char: 'quill', asc: 0, daily: true }); setDefaultPrice(); },
     back() { ui.screen = 'back'; ui.modal = null; },
     how() { ui.modal = 'how'; save.seenHow = true; persist(); },
+    news() { ui.modal = 'news'; save.news = P.VERSION || '1.1'; persist(); },
     stats() { ui.modal = 'stats'; },
     menu() { ui.modal = 'menu'; },
     closemodal() { ui.modal = null; },
@@ -355,7 +425,7 @@
     buymeta(el) { const m = P.META.find((x) => x.id === el.dataset.id); if (m && save.ink >= m.cost && !save.meta[m.id]) { save.ink -= m.cost; save.meta[m.id] = true; persist(); sfx('bell'); } },
     buychar(el) { const c = P.CHARS[el.dataset.id]; if (c && save.ink >= c.cost && !save.chars[el.dataset.id]) { save.ink -= c.cost; save.chars[el.dataset.id] = true; persist(); sfx('bell'); } },
     open() { E.beginBuying(G); setDefaultPrice(); sfx('bell'); },
-    tool(el) { const r = E.useTool(G, el.dataset.id); if (!r.ok) toast(r.msg); else sfx('tool'); },
+    tool(el) { const r = E.useTool(G, el.dataset.id); if (!r.ok) toast(r.msg); else { sfx('tool'); const it = G.cur && G.cur.sel && G.cur.sel.item; if (el.dataset.id === 'seance' && it && it.cursed) { sfx('spook'); curseShake(); } } },
     adj(el) { ui.price += +el.dataset.d; syncPrice(); return 'noRender'; },
     offerbuy() { const r = E.offerBuy(G, ui.price); handleBuyResult(r); },
     payask() { handleBuyResult(E.acceptAsk(G)); },
@@ -363,7 +433,7 @@
     next() { ui.sel = null; E.next(G); setDefaultPrice(); sfx('click'); },
     selitem(el) { ui.sel = +el.dataset.id; setDefaultPrice(); sfx('click'); },
     offersell() { const r = E.offerSell(G, ui.sel, ui.price); handleSellResult(r); },
-    acceptcounter() { handleSellResult(E.acceptCounterFor(G, ui.sel)); },
+    acceptcounter() { handleSellResult(E.acceptCounterFor(G, ui.sel || (G.cur && G.cur.offeredId))); },
     skipbuyer() { E.skipBuyer(G); sfx('click'); },
     event(el) { E.resolveEvent(G, el.dataset.id); sfx('spook'); },
     dawn() { E.payRent(G); ui.rentShown = true; if (G.phase === 'win' || G.phase === 'over') { settle(); sfx(G.phase === 'win' ? 'win' : 'lose'); } else sfx('bell'); },
@@ -374,20 +444,53 @@
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copied!'), () => toast(txt));
     }
   };
+  function reducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function coinShower() {
+    if (reducedMotion()) return;
+    const origin = document.getElementById('goldchip');
+    const rect = origin ? origin.getBoundingClientRect() : { left: window.innerWidth / 2, top: 40, width: 40 };
+    for (let i = 0; i < 14; i++) {
+      const bit = document.createElement('span');
+      bit.className = 'coin-bit';
+      bit.textContent = '🪙';
+      bit.style.left = (rect.left + rect.width / 2 + (Math.random() * 40 - 20)) + 'px';
+      bit.style.top = (rect.top + 8) + 'px';
+      bit.style.setProperty('--dx', (Math.random() * 140 - 70) + 'px');
+      bit.style.animationDelay = (i * 0.03) + 's';
+      document.body.appendChild(bit);
+      setTimeout(() => bit.remove(), 1200);
+    }
+  }
+  function curseShake() {
+    if (reducedMotion()) return;
+    document.body.classList.remove('curse-shake');
+    void document.body.offsetWidth;
+    document.body.classList.add('curse-shake');
+    setTimeout(() => document.body.classList.remove('curse-shake'), 500);
+  }
+
   function handleBuyResult(r) {
     if (!r) return;
-    if (r.outcome === 'deal') sfx('buy'); else if (r.outcome === 'close') sfx('close');
+    if (r.outcome === 'deal') sfx('buy');
+    else if (r.outcome === 'close' || r.outcome === 'tepid') sfx('close');
     else { sfx('nope'); if (r.outcome === 'insult' || r.outcome === 'leave') ui.fx = 'shake'; if (['full', 'broke', 'invalid'].includes(r.outcome)) toast(r.msg); }
-    if (r.outcome === 'close' || r.outcome === 'insult') ui.price = Math.max(1, Math.min(ui.price, G.cur.ask - 1));
+    if (r.outcome === 'close' || r.outcome === 'insult' || r.outcome === 'tepid') ui.price = Math.max(1, Math.min(ui.price, G.cur.ask - 1));
   }
   function handleSellResult(r) {
     if (!r) return;
-    if (r.outcome === 'sold') sfx('coin'); else if (r.outcome === 'close') sfx('close');
+    if (r.outcome === 'sold') {
+      const big = r.profit >= 40;
+      sfx(big ? 'kaching' : 'coin');
+      if (big) setTimeout(coinShower, 40);
+    } else if (r.outcome === 'close' || r.outcome === 'tepid') sfx('close');
     else { sfx('nope'); if (['insult', 'leave', 'caught'].includes(r.outcome)) ui.fx = 'shake'; if (r.outcome === 'invalid') toast(r.msg); }
     if (r.outcome === 'close' && r.counter) ui.price = r.counter;
   }
 
   $app.addEventListener('click', (e) => {
+    if (e.target.classList.contains('modal-bg')) { ui.modal = null; render(); return; }
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
     const name = el.dataset.act;
