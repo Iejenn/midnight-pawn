@@ -20,7 +20,7 @@
   if (G) { G.fireLog = G.fireLog || []; G.regs = G.regs || JSON.parse(JSON.stringify(save.regulars || {})); G.codex = G.codex || JSON.parse(JSON.stringify(save.codex || {})); G.mods = G.mods || []; G.ups = G.ups || {}; G.quests = G.quests || []; if (G.freeTell == null) G.freeTell = 0; if (G.hold === undefined) G.hold = null; G.achNight = G.achNight || []; G.used = G.used || {}; }
   save.weekly = save.weekly || {};
   if (G && (G.phase === 'over' || G.phase === 'win') && G.settled) { G = null; persistRun(); }
-  const ui = { screen: 'title', table: [], modal: null, price: 0, sel: null, rentShown: false, fx: '', setup: { char: 'quill', asc: 0, seed: '', mods: [] }, lastGold: null, lastSig: '' };
+  const ui = { warnOk: {}, pending: null, screen: 'title', table: [], modal: null, price: 0, sel: null, rentShown: false, fx: '', setup: { char: 'quill', asc: 0, seed: '', mods: [] }, lastGold: null, lastSig: '' };
   if (G) { ui.rentShown = !!G.rentInfo && ['rent', 'over', 'win'].includes(G.phase); }
 
   /* ---------- helpers ---------- */
@@ -172,7 +172,11 @@
         <li><b>Hold until midnight.</b> Can&rsquo;t afford something? Put down a 20% deposit and the seller keeps it until midnight. Pay the rest after your sales, or lose the deposit at dawn.</li>
         <li><b>Late nights.</b> From night 4 you get +1 ⚡ Focus (Haunting 0&ndash;1). From night 4 a fifth seller visits too. At Haunting 0, one seller each night is a guaranteed cheap <b>Desperate</b> ghost; the item can still be fake or cursed. (Random Desperate ghosts visit at every level.)</li>
         <li><b>Someone always buys.</b> Every night includes a Fence or a 🧺 Junk Ghost who takes anything, fakes and curses included, for a low price. Their card shows how much they pay.</li>
-        <li><b>Pawn advance.</b> Short on rent? In the brief or at the witching hour (nights 1&ndash;5) borrow up to 35% of your shelves&rsquo; look-value. You repay it +30% with the next dawn&rsquo;s rent.</li>
+        <li><b>Pawn advance.</b> Short on rent? In the brief, at the witching hour or in a fire sale (nights 1&ndash;5) borrow up to 35% of your shelves&rsquo; look-value. You repay it +30% with the next dawn&rsquo;s rent. Your shelves show tonight&rsquo;s credit while you trade.</li>
+        <li><b>The marker.</b> Once per run (nights 1&ndash;5) you can borrow a small unsecured sum (20g + 5g per night) even with empty shelves. It costs &minus;1 Reputation and is repaid +30% at the next dawn. You can&rsquo;t hold a marker and an advance at once.</li>
+        <li><b>Second look is free.</b> Appraise an item and its Séance costs no ⚡ (and the other way round).</li>
+        <li><b>Buyer tells.</b> You see each buyer&rsquo;s type, what they collect, and how they&rsquo;re dressed. Patience shows as a mood (&ldquo;tapping their foot&rdquo;), and Tourists only say their favourite kind at midnight. <b>🔎 Size them up</b> (1⚡, free for a ❤️ regular) to see exact patience and roughly what they&rsquo;d pay for each item on your shelves.</li>
+        <li><b>Requests have priority.</b> If an item fits an open request (📜 on your shelf), the game warns you before you sell it to someone else for less.</li>
         <li><b>Estate sets.</b> Every item once belonged to one of four ghosts this run (&ldquo;from the estate of&hellip;&rdquo;). Hold three from the same estate at once for +2 Reputation and +4 Soul Ink.</li>
         <li><b>Midnight curses.</b> Known cursed stock shows what it may cost you tonight. A 15g Salt Jar stops one curse. Sister Odile can cleanse one known curse a night.</li>
         <li><b>Night 7: the Collector.</b> Instead of rent, you haggle over the Debt. It is well above a normal rent and grows with your wealth. He never takes a first offer, and <b>both his floor and his asking price rise every round</b>, so stalling costs you. He names one item he <b>demands</b>, takes items at his own appraisal (fakes enrage him, curses delight him) but not kinds he already owns, and at half patience something happens: a regular may vouch for you (or against you), and he offers a coin flip, double or nothing. If his patience runs out he takes the full claimed Debt. Every gold you save off his claim adds to your score and Ink. Selling him your soul ends the run as a <b>loss</b>.</li>
@@ -183,6 +187,17 @@
       <button class="btn primary" data-act="closemodal">Got it</button>`);
     if (ui.modal === 'news') return shell(`
       <h2>What&rsquo;s new in v${P.VERSION}</h2>
+      <h3>v1.6: credit, tells and recaps</h3>
+      <ul>
+        <li><b>📜 Request warning:</b> selling a request item to someone else for less now asks first (&ldquo;Pemberton would pay ~112g&rdquo;).</li>
+        <li><b>✍️ The marker:</b> a once-per-run unsecured loan (&minus;1 Rep), usable even with empty shelves or in a fire sale. Your shelves show tonight&rsquo;s credit at dusk.</li>
+        <li><b>Rent on nights 5&ndash;6 is a little softer</b> (75g / 98g, was 79g / 104g).</li>
+        <li><b>⚡ Second look is free:</b> Appraise + Séance on the same item costs 1⚡ total.</li>
+        <li><b>🔎 Buyer tells:</b> patience shows as a mood and Tourists keep their favourite kind secret until midnight. Size a buyer up to see exact patience and what they&rsquo;d pay.</li>
+        <li><b>📊 Night recap:</b> your best flip and one missed chance each night.</li>
+        <li><b>🖼️ Share card:</b> the night you fell, an epitaph, your best flip, regulars befriended, and &ldquo;Beat my score&rdquo;.</li>
+        <li><b>🗓️ Weekly saves:</b> Continue on a weekly run shows the briefing with Continue / Restart.</li>
+      </ul>
       <h3>v1.5: kinder early nights</h3>
       <ul>
         <li><b>Rent is 10% lower</b>, and Haunting rent rises gently: +6% at H1, +14% at H2 (was +12% per level).</li>
@@ -223,7 +238,7 @@
       return shell(`<h2>🏆 Achievements</h2><div class="queue" style="flex-direction:column">${rows}</div><button class="btn primary" data-act="closemodal">Close</button>`);
     }
     if (ui.modal === 'weekly') {
-      const w = thisWeek(), C = P.CHARS[w.char];
+      const w = thisWeek(), C = P.CHARS[w.char], cont = !!(ui.weeklyCont && G && G.weekly && !['over', 'win'].includes(G.phase));
       const pv = E.newRun({ seedStr: w.seed, char: w.char, asc: 0, meta: {}, mods: w.mods, weekly: w.week });
       const rents = [1, 2, 3, 4, 5, 6].map((n) => E.rentFor(pv, n));
       const best = save.weekly[w.week];
@@ -234,10 +249,18 @@
           <div class="sum"><div><b>${pv.gold}g</b><span>starting gold</span></div><div><b>${rents[0]}g</b><span>night-1 rent</span></div><div><b>${best != null ? best : '—'}</b><span>your best this week</span></div></div>
           <div class="dim">Rent: ${rents.join(' / ')}g, then the Collector. Haunting 0, no Back Room bonuses: everyone plays the same shop, the same ghosts and the same seed (${esc(w.seed)}) until Sunday.</div>
         </div>
-        <div class="actions"><button class="btn primary big" data-act="weeklygo">Open the shop 🕯️</button><button class="btn ghost" data-act="closemodal">Not now</button></div>`);
+        ${cont ? `<div class="hint">You have a weekly run in progress${G.weekly !== w.week ? ' from <b>' + esc(G.weekly) + '</b> (an older week)' : ''}: night ${G.night}, ${G.gold}g.</div>` : ''}
+        <div class="actions">${cont ? `<button class="btn primary big" data-act="weeklycont">▶ Continue (night ${G.night})</button><button class="btn danger" data-act="weeklyrestart">↺ Restart ${esc(w.week)}</button>` : '<button class="btn primary big" data-act="weeklygo">Open the shop 🕯️</button>'}<button class="btn ghost" data-act="closemodal">Not now</button></div>`);
     }
     if (ui.modal === 'card') return shell(`<h2>🖼️ Your result card</h2><canvas id="cardCanvas" width="1200" height="630" class="card-canvas"></canvas>
       <div class="actions"><button class="btn primary" data-act="carddl">⬇️ Download PNG</button><button class="btn teal" data-act="cardcopy">📋 Copy image</button><button class="btn ghost" data-act="closemodal">Close</button></div>`);
+    if (ui.modal === 'qwarn' && ui.pending) {
+      const p = ui.pending;
+      return shell(`<h2>📜 Wait: that&rsquo;s a request item</h2>
+        <p><b>${esc(p.q.name)}</b> would pay <b class="gold">~${p.q.pay}g</b> for your ${p.it.icon} <b>${esc(p.it.name)}</b> (open request, due night ${p.q.q.due}).</p>
+        <p>${esc(G.cur.b.name)} is about to get it for <b>${p.price}g</b>. That&rsquo;s <b class="red">${p.q.pay - p.price}g less</b>.</p>
+        <div class="actions"><button class="btn primary" data-act="closemodal">Keep it for ${esc(p.q.name)}</button><button class="btn danger" data-act="sellanyway">Sell anyway</button></div>`);
+    }
     if (ui.modal === 'stats') return shell(`
       <h2>Stats</h2><div class="sum"><div><b>${save.runs}</b><span>Runs</span></div><div><b>${save.wins}</b><span>Wins</span></div><div><b>${save.best}</b><span>Best score</span></div><div><b>${save.bestNights}</b><span>Most nights</span></div><div><b>${save.totalProfit}g</b><span>Lifetime profit</span></div><div><b>${save.ink}</b><span>Ink</span></div></div>
       <p><button class="btn" data-act="reset">Reset all progress</button> <button class="btn primary" data-act="closemodal">Close</button></p>`);
@@ -274,13 +297,13 @@
       if (s.phase === 'firesale') return `<button class="slot ${it.whispered ? 'whispered' : ''}" data-act="fire" data-id="${it.id}">${body}<span class="firev">Dump for ${E.fireValue(it)}g</span></button>`;
       if (s.phase === 'boss' && !s.boss.done && !E.bossTakes(s, it)) { const V = E.bossVariant(s); const why = V.goldOnly ? 'gold only' : s.boss.owned.includes(it.cat) ? 'he already owns ' + cat(it.cat).label.toLowerCase() : 'cursed items only'; return `<div class="slot unwanted">${body}<span class="nobuy">WON&rsquo;T TAKE</span><span class="firev dim">⛔ ${why}</span></div>`; }
       if (s.phase === 'boss' && !s.boss.done) { const on = ui.table.includes(it.id); return `<button class="slot ${on ? 'sel' : ''}" data-act="table" data-id="${it.id}">${body}<span class="firev">${it.appraised && !it.real ? '⚠ known fake: he’ll spot it' : (on ? '✔ on table · ' : '+ ') + (it.appraised ? bossShown(it) + 'g' : '~' + bossShown(it) + 'g?')}</span></button>`; }
-      if (selling) { const blk = E.sellBlock(s, s.cur.b, it); return `<button class="slot ${ui.sel === it.id ? 'sel' : ''} ${it.whispered ? 'whispered' : ''} ${blk ? 'unwanted' : ''}" data-act="selitem" data-id="${it.id}">${body}${blk ? `<span class="nobuy">WON&rsquo;T BUY</span><span class="firev dim">✖ ${esc(blk)}</span>` : ''}</button>`; }
+      if (selling) { const blk = E.sellBlock(s, s.cur.b, it); const q = !blk && E.questFor(s, it); const sz = !blk && s.cur.sized ? E.sizeUpPrice(s, it) : 0; return `<button class="slot ${ui.sel === it.id ? 'sel' : ''} ${it.whispered ? 'whispered' : ''} ${blk ? 'unwanted' : ''}" data-act="selitem" data-id="${it.id}">${body}${blk ? `<span class="nobuy">WON&rsquo;T BUY</span><span class="firev dim">✖ ${esc(blk)}</span>` : sz ? `<span class="firev">🔎 up to ~${sz}g</span>` : ''}${q ? `<span class="qflag" title="Fits an open request">📜 ${q.pay}g</span>` : ''}</button>`; }
       return selling ? '' : `<div class="slot ${it.whispered ? 'whispered' : ''}">${body}</div>`;
     });
     const emptyN = max - s.inv.length;
     for (let i = 0; i < emptyN; i++) slots.push('<div class="slot empty dim desktop-empty">empty shelf</div>');
     if (emptyN) slots.push('<div class="slot empty dim mobile-empty">' + emptyN + ' empty</div>');
-    return `<aside class="panel shelf"><h3><span>🗄️ Your shelves</span><span class="dim">${s.inv.length}/${max}</span></h3>${curseRiskLine()}<div class="inv">${slots.join('')}</div></aside>`;
+    return `<aside class="panel shelf"><h3><span>🗄️ Your shelves</span><span class="dim">${s.inv.length}/${max}</span></h3>${curseRiskLine()}${creditLine()}<div class="inv">${slots.join('')}</div></aside>`;
   }
   function curseRiskLine() {
     const s = G; if (!s || s.phase === 'boss' || s.night >= 7 && s.phase !== 'buy' && s.phase !== 'sell' && s.phase !== 'brief') return '';
@@ -312,7 +335,7 @@
       const d = P.BUYERS[x.type];
       let want = '';
       if (x.type === 'collector' || x.type === 'noble') want = ' wants only ' + cat(x.want).icon + ' ' + cat(x.want).label + (x.type === 'noble' ? ' (Good/Mint)' : '');
-      else if (x.type === 'tourist' && x.want) want = ' prefers ' + cat(x.want).icon + ' ' + cat(x.want).label + ' (pays more, still buys other things)';
+      else if (x.type === 'tourist' && x.want) want = (x.regId && E.rel(s, x.regId) >= 1) ? ' prefers ' + cat(x.want).icon + ' ' + cat(x.want).label + ' (a ❤️ regular told you; pays more)' : ' has a favourite kind <span class="dim">(they&rsquo;ll say at midnight; pays more for it)</span>';
       else if (x.type === 'tourist') want = ' will buy anything spooky';
       else if (x.type === 'occultist') want = ' wants only 👻 cursed items';
       const reg = x.regId ? ` · <b>${esc(x.name)}</b> ${relBadge(x.regId)}` : '';
@@ -369,9 +392,9 @@
     const it = c.sel.item, s = G;
     const t = (id, ico, name, desc, done) => {
       const cost = E.toolCost(s, id);
-      return `<button class="btn tool" data-act="tool" data-id="${id}" ${done || c.done || s.focus < cost ? 'disabled' : ''}><b>${ico} ${name}</b><span>${desc} <span class="cost">${done ? '✔ done' : cost === 0 ? 'FREE' : cost + '⚡'}</span></span></button>`;
+      return `<button class="btn tool" data-act="tool" data-id="${id}" ${done || c.done || s.focus < cost ? 'disabled' : ''}><b>${ico} ${name}</b><span>${desc} <span class="cost">${done ? '✔ done' : cost === 0 ? (id !== 'read' && (it.appraised || it.seanced) ? 'FREE · 2nd look' : 'FREE') : cost + '⚡'}</span></span></button>`;
     };
-    return `<div class="tools">${t('appraise', '🔍', 'Appraise', 'Real or fake? True value.', it.appraised)}${t('seance', '🕯️', 'Séance', 'Is it cursed?', it.seanced)}${t('read', '👁️', 'Read Them', 'Their lowest price.', c.sel.read)}</div>`;
+    return `<div class="tools">${t('appraise', '🔍', 'Appraise', 'Real or fake? True value.', it.appraised)}${t('seance', '🕯️', 'Séance', 'Is it cursed?', it.seanced)}${t('read', '👁️', 'Read Them', 'Their lowest price.', c.sel.read)}</div>${!it.appraised && !it.seanced ? '<div class="dim tool-note">💡 Second look is free: after Appraise, the Séance on the same item costs nothing (and vice versa).</div>' : ''}`;
   }
 
   function askSignal(ask, it) {
@@ -451,7 +474,7 @@
       if (it && E.has(s, 'ledger')) { const l = E.ledger(s, it); ledger = `<div class="hint">📒 Ledger: they&rsquo;d pay ${l ? '~' + l[0] + '–' + l[1] + 'g' : '<b>nothing</b> for this'}.</div>`; }
       const acceptBtn = c.counter ? `<div class="actions"><button class="btn primary" data-act="acceptcounter">Accept their ${c.counter}g${offered ? ' for ' + esc(offered.name) : ''}</button></div>` : '';
       const block = it ? E.sellBlock(s, b, it) : null;
-      const occHint = it && !block && b.type === 'occultist' && !it.seanced && !it.whispered ? '<div class="hint">🕯️ Unknown if this is cursed. The Occultist only pays for cursed items.</div>' : '';
+      const occHint = (it && !block && b.type === 'occultist' && !it.seanced && !it.whispered ? '<div class="hint">🕯️ Unknown if this is cursed. The Occultist only pays for cursed items.</div>' : '') + (it && !block ? questHint(it) : '') + (it && !block && c.sized ? `<div class="hint sized">🔎 They&rsquo;d go up to about <b class="gold">${E.sizeUpPrice(s, it)}g</b> for this.</div>` : '');
       if (block) controls = `<div class="pricebox"><div class="row"><span class="dim">Selling</span><b>${it.icon} ${esc(it.name)}</b></div><div class="hint unwanted-why">✖ ${esc(b.name)} won&rsquo;t buy this: <b>${esc(block)}</b>. Pick another item.</div>${acceptBtn}<div class="actions"><button class="btn teal" data-act="offersell" disabled>Make offer</button><button class="btn danger" data-act="skipbuyer">Let them go</button></div></div>`;
       else controls = `<div class="pricebox">${occHint}${it ? `<div class="row"><span class="dim">Selling</span><b>${it.icon} ${esc(it.name)}</b><span class="spacer"></span><span class="dim">paid ${it.paid}g · looks ~${it.est[0]}–${it.est[1]}g${it.appraised ? ' · worth ' + E.worth(it) + 'g' : ''}</span></div>${ledger}${priceControls(1, Math.max(300, r5(it.est[1] * 3.2)))}` : '<div class="hint">👉 Pick an item from your shelves to offer.</div>'}
         ${acceptBtn}
@@ -462,7 +485,8 @@
       <div class="panel col">
         <div class="person"><div class="avatar buyer ${b.regId ? 'regular' : ''}">${def.icon}</div><div style="flex:1"><b style="font-size:1.1rem">${esc(b.name)}</b> <span class="tag">${def.label}</span> ${b.regId ? relBadge(b.regId) : ''}${b.regId ? regMemory(b.regId) + relEffects(b.regId, 'buyer') : ''}
           <div class="dim" style="font-size:.88rem">${esc(def.desc)}</div>
-          <div class="row" style="margin-top:4px">${wants}<span class="tag">Dressed ${b.dress}</span><span class="pat">Patience ${pips(c.patience, b.patience, 'p')}</span></div>
+          <div class="row" style="margin-top:4px">${wants}<span class="tag" title="A rough budget tell">Dressed ${b.dress}</span>${patTell(c, b)}</div>
+          ${sizeUpRow(c, b)}
           <div class="bubble ${bubbleClass(c)}">${esc(c.msg)}</div></div></div>
       </div>
       <div class="haggle-bar">${controls}</div>`;
@@ -480,7 +504,7 @@
     const dawnWhy = (!m.resolved && ev) ? ({ estate: 'Resolve the crate first', burglar: 'Deal with the burglar first', tax: 'Deal with the tax clerk first', critic: 'Deal with the critic first', whisper: 'Answer the shop first', lucky: 'Wait for the purse first' }[ev.id] || 'Resolve the event first') : '';
     return `<div class="phase-title"><h2>🕛 The witching hour</h2></div>
       <div class="panel col"><div class="sum"><div><b>${ns.spent}g</b><span>spent</span></div><div><b>${ns.earned}g</b><span>earned</span></div><div><b class="${profit >= 0 ? 'green' : 'red'}">${profit >= 0 ? '+' : ''}${profit}g</b><span>profit on sold</span></div><div><b>${s.night >= 7 ? '💀 ' + due : due}g</b><span>${s.night >= 7 ? 'the Debt (haggle!)' : 'rent at dawn'}</span></div></div>
-      <div class="report">${lines}</div></div>${evHtml}${holdBox()}${cleanseBox()}${questsBox()}${loanBox()}${estatesBox()}${upgradesBox()}
+      ${recapHtml()}<div class="report">${lines}</div></div>${evHtml}${holdBox()}${cleanseBox()}${questsBox()}${loanBox()}${estatesBox()}${upgradesBox()}
       <button class="btn primary big" data-act="dawn" ${m.resolved ? '' : 'disabled'} title="${esc(dawnWhy)}">${s.night >= 7 ? 'Dawn breaks — face the Collector 💀' : 'Dawn breaks — pay the rent 🏚️'}</button>
       ${dawnWhy ? `<div class="hint dawn-why">${esc(dawnWhy)} — then ${s.night >= 7 ? 'you can face the Collector' : 'you can pay the rent'}.</div>` : ''}`;
   }
@@ -495,12 +519,13 @@
     if (s.loan) return `<div class="panel col loan"><b>🏦 Pawn advance</b><div class="dim">You owe <b class="gold">${s.loan.repay}g</b>, added to the rent at dawn on night ${s.loan.dueNight}.</div></div>`;
     if (s.night > 5) return '';
     const lim = E.loanLimit(s), short = Math.max(0, E.dueFor(s, s.night) - s.gold);
-    if (lim < 10) return '';
+    const mk = E.canMarker(s) ? `<button class="btn sm" data-act="marker">✍️ One-time ${E.markerAmt(s)}g marker (−1 Rep, no collateral)</button>` : '';
+    if (lim < 10) return mk ? `<div class="panel col loan"><b>🏦 Credit</b><div class="dim">Your shelves are too bare for an advance, but the pawnbroker&rsquo;s pawnbroker will take your word once. Repay +30% with tomorrow&rsquo;s rent.</div><div class="row">${mk}</div></div>` : '';
     const need = Math.min(lim, Math.max(10, short + 2));
     const open = short > 0 || ui.loanOpen;
     return `<details class="panel loan" ${open ? 'open' : ''}><summary><b>🏦 Pawn advance</b> <span class="dim">borrow up to ${lim}g against your shelves${short > 0 ? ` · <b class="red">you&rsquo;re ${short}g short of rent</b>` : ''}</span></summary>
       <div class="dim" style="margin:6px 0">The pawnbroker&rsquo;s pawnbroker lends up to 35% of your shelves&rsquo; look-value. Repay <b>+30%</b> with tomorrow&rsquo;s rent (or face a fire sale then).</div>
-      <div class="row" style="gap:6px">${short > 0 && need < lim ? `<button class="btn sm teal" data-act="loan" data-amt="${need}">Borrow ${need}g (repay ${E.loanRepay(need)}g)</button>` : ''}<button class="btn sm" data-act="loan" data-amt="${lim}">Borrow ${lim}g (repay ${E.loanRepay(lim)}g)</button></div></details>`;
+      <div class="row" style="gap:6px">${short > 0 && need < lim ? `<button class="btn sm teal" data-act="loan" data-amt="${need}">Borrow ${need}g (repay ${E.loanRepay(need)}g)</button>` : ''}<button class="btn sm" data-act="loan" data-amt="${lim}">Borrow ${lim}g (repay ${E.loanRepay(lim)}g)</button>${mk}</div></details>`;
   }
   function estatesBox() {
     const s = G; if (!s.estates) return '';
@@ -508,12 +533,41 @@
     if (!rows.length) return '';
     return `<div class="panel col estates"><b>📜 Estate sets <span class="dim">(hold 3 from one estate: +2 Reputation, +4 Ink)</span></b><div class="row" style="gap:6px">${rows.map((r) => `<span class="tag ${r.done ? 'good' : r.n >= 2 ? 'gold' : ''}">${r.done ? '✔ ' : ''}${esc(r.e)} ${r.done ? 'complete' : r.n + '/3' + (r.n >= 2 ? ' · one more!' : '')}</span>`).join('')}</div></div>`;
   }
+  function patTell(c, b) {
+    const known = c.sized || (b.regId && E.rel(G, b.regId) >= 1);
+    if (known) return `<span class="pat">Patience ${pips(c.patience, b.patience, 'p')}</span>`;
+    const p = c.patience;
+    return `<span class="tag pat-tell" title="Size them up to see exact patience">${p <= 1 ? '😤 tapping their foot' : p === 2 ? '🙂 browsing calmly' : '😌 in no hurry'}</span>`;
+  }
+  function sizeUpRow(c, b) {
+    if (c.done || c.sized) return c.sized ? '<div class="dim sized-note">🔎 Sized up: their top prices show on your shelves.</div>' : '';
+    const cost = E.sizeUpCost(G);
+    return `<div class="row" style="margin-top:6px"><button class="btn sm ghost sizeup" data-act="sizeup" ${G.focus < cost ? 'disabled' : ''}>🔎 Size them up <span class="cost">${cost ? '1⚡' : 'FREE (❤️ regular)'}</span></button><span class="dim" style="font-size:.8rem">exact patience + what they&rsquo;d pay for each item</span></div>`;
+  }
+  function questHint(it) {
+    const q = E.questFor(G, it); if (!q) return '';
+    return `<div class="hint quest-warn">📜 <b>${esc(q.name)}</b> would pay ~<b class="gold">${q.pay}g</b> for this (open request, due night ${q.q.due}).</div>`;
+  }
+  function creditLine() {
+    const s = G; if (!s || s.night > 5 || !['buy', 'sell'].includes(s.phase)) return '';
+    const lim = E.loanLimit(s), mk = !s.markerUsed && !s.loan ? E.markerAmt(s) : 0;
+    if (s.loan) return `<div class="credit-line">🏦 You owe ${s.loan.repay}g at dawn on night ${s.loan.dueNight}.</div>`;
+    return `<div class="credit-line">🏦 Credit tonight: ${lim >= 10 ? `advance up to <b>${lim}g</b> against these shelves` : 'no advance (shelves too bare)'}${mk ? ` · or a one-time <b>${mk}g</b> marker (−1 Rep)` : ''}</div>`;
+  }
   function cleanseBox() {
     const s = G; if (s.charId !== 'odile') return '';
     if (s.used && s.used.cleanse) return '<div class="panel col cleanse"><div class="dim">🕯️ Odile has cleansed a curse tonight. She can do it again tomorrow.</div></div>';
     const list = E.cleansable(s);
     const btns = list.map((it) => `<button class="btn sm teal" data-act="cleanse" data-id="${it.id}">Cleanse ${it.icon} ${esc(it.name)}</button>`).join('');
     return `<div class="panel col cleanse"><b>🕯️ Odile&rsquo;s cleansing <span class="dim">(once a night)</span></b><div class="dim">Turns a known cursed item clean, +15% value, and the freed spirit tips 10g.</div>${btns ? `<div class="row" style="gap:6px">${btns}</div>` : '<div class="dim">No known cursed items on your shelves. Séance something first.</div>'}</div>`;
+  }
+  function recapHtml() {
+    const ns = G.nightStats || {}; const bits = [];
+    if (ns.bestFlip && ns.bestFlip.profit > 0) bits.push(`<div class="l good">💰 Best flip: ${ns.bestFlip.icon} ${esc(ns.bestFlip.name)}, bought ${ns.bestFlip.paid}g → sold ${ns.bestFlip.price}g (<b>${ns.bestFlip.profit >= 0 ? '+' : ''}${ns.bestFlip.profit}g</b>).</div>`);
+    const m = ns.missed;
+    if (m && m.kind === 'quest') bits.push(`<div class="l bad">🤦 Missed: you sold the ${esc(m.name)} ${m.diff}g under ${esc(m.who)}&rsquo;s request.</div>`);
+    else if (m && m.kind === 'walk') bits.push(`<div class="l bad">🤦 Missed: ${esc(m.who)} walked out, and would have paid ~${m.diff}g over cost for your ${esc(m.name)}.</div>`);
+    return bits.length ? `<div class="report recap"><b>📊 Tonight&rsquo;s recap</b>${bits.join('')}</div>` : '';
   }
   function holdBox() {
     const h = G.hold; if (!h) return '';
@@ -565,6 +619,7 @@
       <div style="font-size:4rem">${win ? '🏆' : '💀'}</div>
       <h2 style="font-size:2rem">${win ? 'You paid the Debt!' : r.soul ? 'The Debt is paid. With you.' : 'The shop goes dark'}</h2>
       <p class="dim" style="max-width:460px">${win ? 'Seven nights, one very satisfied Collector, and a shop full of dubious antiques. You are now officially the afterlife\u2019s finest pawnbroker.' : r.soul ? 'The Collector folds your soul into his breast pocket. The shop stays open &mdash; with you behind the counter forever, a regular in your own store. Ghosts say you still haggle on moonless nights.' : 'Night ' + (s.night) + ' was one too many. The rent ghost seals the door. A new tenant moves in within the hour.'}</p>
+      ${!win && r.epitaph ? `<div class="epitaph">🪦 &ldquo;${esc(r.epitaph)}&rdquo;</div>` : ''}${r.bestFlip && r.bestFlip.profit > 0 ? `<div class="hint favour">💰 Best flip: ${r.bestFlip.icon} ${esc(r.bestFlip.name)}, ${r.bestFlip.paid}g → ${r.bestFlip.price}g</div>` : ''}
       ${r.soul ? '<div class="hint">🕯️ <b>Soul sold: this run counts as a loss</b> and the score is halved. You did unlock the <b>Soulless</b> run modifier for braver runs.</div>' : ''}${r.mods && r.mods.length ? `<div class="tag gold">Modifiers: ${r.mods.map((m) => P.MODS[m].icon + ' ' + esc(P.MODS[m].name)).join(', ')}</div>` : ''}${r.quests ? `<div class="hint favour">📜 Requests completed: ${r.quests}</div>` : ''}${(s.achRun || []).length ? `<div class="hint favour">🏆 Achievements: ${s.achRun.map((id) => P.ACH[id].icon + ' ' + esc(P.ACH[id].name)).join(', ')}</div>` : ''}${r.bossBonus ? '<div class="hint favour">💀 You out-haggled the Collector: +5 Soul Ink.</div>' : ''}${r.walked ? `<div class="hint">${r.coin ? 'The coin came up tails: he took 120% of his claim.' : 'The Collector lost patience and took the full claimed Debt.'}</div>` : ''}${r.saved ? `<div class="hint favour">🎩 Saved ${r.saved}g off the Collector&rsquo;s claim: +${r.saved} score.</div>` : ''}${r.weekly ? `<div class="tag gold">🗓️ Weekly Challenge ${esc(r.weekly)} · your best ${Math.max(save.weekly[r.weekly] || 0, r.score)}</div>` : ''}
       <div class="sum" style="width:100%"><div><b>${r.score}</b><span>score</span></div><div><b>${r.nights}/7</b><span>nights</span></div><div><b>${r.profit}g</b><span>trade profit</span></div><div><b>+${r.ink} ✒️</b><span>Soul Ink</span></div></div>
       ${s.daily ? `<div class="tag gold">Daily Haunt · best today ${save.daily[today()] || r.score}</div>` : ''}
@@ -658,7 +713,10 @@
     const dumped = s.fireLog.length ? `<div class="report"><div class="l bad">Dumped so far: ${s.fireLog.map((f) => f.icon + ' ' + esc(f.name) + ' (' + f.v + 'g)').join(', ')}</div></div>` : '';
     return `<div class="phase-title"><h2>🔥 Fire sale</h2></div><div class="panel col">
       <div class="row" style="flex-wrap:nowrap"><span style="font-size:2.4rem">🕶️</span><div><b style="font-size:1.1rem">You&rsquo;re <span class="red">${short}g</span> short of the ${due}g rent.</b><div class="dim">The alley fence pays 40% of what an item is really worth. Pick what to dump from your shelves — keep your best pieces if you can.</div></div></div>
-      ${dumped}<div class="hint">👇 Tap an item on your shelves: “Dump for Xg”. Rent is paid as soon as you have enough.</div></div>`;
+      ${dumped}${s.inv.length ? '<div class="hint">👇 Tap an item on your shelves: “Dump for Xg”. Rent is paid as soon as you have enough.</div>' : ''}
+      ${E.canLoan(s) ? `<div class="actions"><button class="btn teal" data-act="loan" data-amt="${Math.min(E.loanLimit(s), Math.max(10, short + 2))}">🏦 Borrow ${Math.min(E.loanLimit(s), Math.max(10, short + 2))}g against your shelves (repay +30% tomorrow)</button></div>` : ''}
+      ${E.canMarker(s) ? `<div class="actions"><button class="btn" data-act="marker">✍️ Sign a one-time ${E.markerAmt(s)}g marker (−1 Rep, repay ${E.loanRepay(E.markerAmt(s))}g tomorrow)</button></div>` : ''}
+      ${!s.inv.length ? '<div class="actions"><button class="btn danger" data-act="giveup">Hand over the keys</button></div>' : ''}</div>`;
   }
   function bossLine(s, r) {
     if (!r.boss) return 'Rent paid: ' + g(r.paid);
@@ -746,7 +804,7 @@
     const fixed = opts.daily || opts.weekly;
     const meta = fixed ? {} : save.meta;
     G = E.newRun({ seedStr: opts.seed, char: opts.char, asc: opts.asc, meta, daily: opts.daily, weekly: opts.weekly, regs: save.regulars, codex: save.codex, mods: opts.weekly ? opts.mods : opts.daily ? [] : (opts.mods || []).filter(modUnlocked) });
-    G.achNight = []; G.used = G.used || {};
+    G.achNight = []; G.used = G.used || {}; ui.warnOk = {}; ui.pending = null; ui.weeklyCont = false;
     ui.table = [];
     ui.screen = 'game'; ui.rentShown = false; ui.sel = null; ui.lastGold = G.gold;
     persistRun();
@@ -767,7 +825,8 @@
   /* ---------- actions ---------- */
   const act = {
     title() { ui.screen = 'title'; ui.modal = null; },
-    continue() { ui.screen = 'game'; ui.lastGold = G.gold; setDefaultPrice(); },
+    continue() { if (G && G.weekly && !['over', 'win'].includes(G.phase)) { ui.modal = 'weekly'; ui.weeklyCont = true; return; } ui.screen = 'game'; ui.lastGold = G.gold; setDefaultPrice(); },
+    weeklycont() { ui.modal = null; ui.weeklyCont = false; ui.screen = 'game'; ui.lastGold = G.gold; setDefaultPrice(); },
     setup() { ui.screen = 'setup'; ui.setup.seed = ''; ui.setup.mods = []; // v1.5: modifiers never carry over silently
       ui.setup.asc = Math.min(ui.setup.asc, save.maxAsc); },
     daily() { startRun({ seed: 'daily-' + today(), char: 'quill', asc: 0, daily: true }); setDefaultPrice(); },
@@ -797,8 +856,13 @@
     dismiss() { E.dismissSeller(G); sfx('click'); },
     next() { ui.sel = null; E.next(G); setDefaultPrice(); sfx(G.phase === 'buy' ? 'shopbell' : 'click'); },
     selitem(el) { ui.sel = +el.dataset.id; setDefaultPrice(); sfx('click'); },
-    offersell() { const r = E.offerSell(G, ui.sel, ui.price); handleSellResult(r); },
-    acceptcounter() { handleSellResult(E.acceptCounterFor(G, ui.sel || (G.cur && G.cur.offeredId))); },
+    offersell() { if (questGuard(ui.sel, ui.price, 'offersell')) return; const r = E.offerSell(G, ui.sel, ui.price); handleSellResult(r); },
+    sellanyway() { const p = ui.pending; ui.modal = null; ui.pending = null; if (!p) return; ui.warnOk[p.id] = true; act[p.act](); },
+    sizeup() { const r = E.sizeUp(G); if (!r.ok) toast(r.msg); else sfx('tool'); },
+    marker() { const r = E.takeMarker(G); toast(r.msg); sfx(r.ok ? 'coin' : 'nope'); afterMoney(); },
+    giveup() { E.giveUp(G); afterMoney(); },
+    weeklyrestart() { if (!confirm('Restart this week\u2019s challenge from night 1? Your current weekly run is lost.')) return; act.weeklygo(); },
+    acceptcounter() { const id = ui.sel || (G.cur && G.cur.offeredId); if (questGuard(id, G.cur && G.cur.counter, 'acceptcounter')) return; handleSellResult(E.acceptCounterFor(G, id)); },
     skipbuyer() { E.skipBuyer(G); sfx('click'); },
     event(el) { E.resolveEvent(G, el.dataset.id); sfx('spook'); },
     dawn() { E.payRent(G); afterMoney(); },
@@ -819,9 +883,9 @@
     bosswalk() { const r = E.bossWalk(G); handleBoss(r); },
     bosscoin() { if (confirm('Flip the Collector\'s coin? Heads: you pay half his floor. Tails: he takes 120% of his claim.')) { const r = E.bossCoin(G); handleBoss(r); } },
     cleanse(el) { const r = E.cleanse(G, +el.dataset.id); toast(r.msg); sfx(r.ok ? 'quest' : 'nope'); },
-    weekly() { ui.modal = 'weekly'; },
+    weekly() { ui.modal = 'weekly'; ui.weeklyCont = !!(G && G.weekly && !['over', 'win'].includes(G.phase)); },
     weeklygo() { const w = thisWeek(); ui.modal = null; startRun({ seed: w.seed, char: w.char, asc: 0, weekly: w.week, mods: w.mods }); setDefaultPrice(); },
-    loan(el) { ui.loanOpen = true; const r = E.takeLoan(G, +el.dataset.amt); toast(r.msg); sfx(r.ok ? 'coin' : 'nope'); },
+    loan(el) { ui.loanOpen = true; const r = E.takeLoan(G, +el.dataset.amt); toast(r.msg); sfx(r.ok ? 'coin' : 'nope'); afterMoney(); },
     card() { ui.modal = 'card'; },
     carddl() { const a = document.createElement('a'); a.href = ui.cardUrl; a.download = 'midnight-pawn-' + (G.weekly || 'run') + '-' + G.result.score + '.png'; document.body.appendChild(a); a.click(); a.remove(); toast('Downloading your result card'); return 'noRender'; },
     cardcopy() {
@@ -833,7 +897,7 @@
     afterrent() { ui.rentShown = false; G.achNight = []; G.achToasted = []; E.afterRent(G); },
     perk(el) { E.pickPerk(G, el.dataset.id || null); setDefaultPrice(); sfx('bell'); },
     share() {
-      const r = G.result, txt = `Midnight Pawn${r.weekly ? ' Weekly ' + r.weekly + ' (' + P.CHARS[G.charId].name + ', ' + G.mods.map((m) => P.MODS[m].name).join(' + ') + ')' : ''}: ${r.win ? 'Paid the Debt in 7 nights' : 'Evicted on night ' + r.nights} \u2014 score ${r.score}${r.saved ? ', saved ' + r.saved + 'g off the Collector' : ''}. ${location.href.split('#')[0]}`;
+      const r = G.result, txt = `Midnight Pawn${r.weekly ? ' Weekly ' + r.weekly + ' (' + P.CHARS[G.charId].name + ', ' + G.mods.map((m) => P.MODS[m].name).join(' + ') + ')' : ''}: ${r.win ? 'Paid the Debt in 7 nights' : 'Evicted on night ' + (r.diedNight || G.night) + (r.epitaph ? ' (' + r.epitaph + ')' : '')} \u2014 score ${r.score}${r.saved ? ', saved ' + r.saved + 'g off the Collector' : ''}. ${location.href.split('#')[0]}`;
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copied!'), () => toast(txt));
     }
   };
@@ -864,6 +928,11 @@
     setTimeout(() => document.body.classList.remove('curse-shake'), 500);
   }
 
+  function questGuard(id, price, actName) {
+    const it = G.inv.find((x) => x.id === id); if (!it || ui.warnOk[id]) return false;
+    const q = E.questFor(G, it); if (!q || q.pay <= (price || 0)) return false;
+    ui.pending = { id, act: actName, price, q, it }; ui.modal = 'qwarn'; return true;
+  }
   function afterMoney() {
     if (G.rentInfo && ['rent', 'over', 'win'].includes(G.phase)) {
       ui.rentShown = true;
@@ -930,15 +999,23 @@
     x.textBaseline = 'alphabetic'; x.fillStyle = '#4fe3c1'; x.font = '700 26px system-ui, sans-serif'; x.fillText('A HAGGLING ROGUELITE', 70, 92);
     x.fillStyle = '#ece7ff'; x.font = '900 74px Georgia, serif'; x.fillText('MIDNIGHT PAWN', 66, 170);
     x.fillStyle = r.win ? '#58e08a' : '#ff5d73'; x.font = '800 40px system-ui, sans-serif';
-    x.fillText(r.win ? '🏆 Paid the Debt' : r.soul ? '🕯️ Sold my soul' : '💀 Evicted on night ' + r.nights, 70, 245);
-    x.fillStyle = '#f7c948'; x.font = '900 120px Georgia, serif'; x.fillText(String(r.score), 66, 380); const sw = x.measureText(String(r.score)).width;
-    x.fillStyle = '#9d93c9'; x.font = '600 30px system-ui, sans-serif'; x.fillText('score', 66 + sw + 18, 378);
+    x.fillText(r.win ? '🏆 Paid the Debt' : r.soul ? '🕯️ Sold my soul' : '💀 Evicted on night ' + (r.diedNight || G.night), 70, 245);
+    if (!r.win && r.epitaph) { x.fillStyle = '#c6a8ff'; x.font = 'italic 600 28px Georgia, serif'; x.fillText('“' + r.epitaph + '”', 70, 290); }
+    x.fillStyle = '#f7c948'; x.font = '900 110px Georgia, serif'; x.fillText(String(r.score), 66, 392); const sw = x.measureText(String(r.score)).width;
+    x.fillStyle = '#9d93c9'; x.font = '600 30px system-ui, sans-serif'; x.fillText('score', 66 + sw + 18, 390);
     const C = P.CHARS[G.charId] || {}, mods = (G.mods || []).map((m) => P.MODS[m].name).join(' + ') || 'no modifiers';
-    x.fillStyle = '#ece7ff'; x.font = '700 32px system-ui, sans-serif';
-    x.fillText((C.avatar || '') + ' ' + (C.name || '') + '  ·  Haunting ' + (G.asc || 0) + '  ·  ' + r.nights + '/7 nights', 70, 450);
-    x.fillStyle = '#c6a8ff'; x.font = '600 28px system-ui, sans-serif'; x.fillText(mods + (r.saved ? '  ·  saved ' + r.saved + 'g off the Collector' : ''), 70, 498);
-    if (G.weekly) { x.fillStyle = '#f7c948'; x.font = '800 30px system-ui, sans-serif'; x.fillText('🗓️ Weekly Challenge ' + G.weekly, 70, 548); }
-    x.fillStyle = '#9d93c9'; x.font = '600 24px system-ui, sans-serif'; const url = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, ''); x.textAlign = 'right'; x.fillText(url, W - 60, H - 52); x.textAlign = 'left';
+    x.fillStyle = '#ece7ff'; x.font = '700 30px system-ui, sans-serif';
+    x.fillText((C.avatar || '') + ' ' + (C.name || '') + '  ·  Haunting ' + (G.asc || 0) + '  ·  ' + r.nights + '/7 nights paid  ·  ' + mods, 70, 448);
+    const hooks = [];
+    const bf = r.bestFlip; if (bf && bf.profit > 0) hooks.push('💰 Best flip: ' + bf.name + ', ' + bf.paid + 'g → ' + bf.price + 'g');
+    if (r.win && r.bossPaid != null) hooks.push(r.saved > 0 ? '🎩 Paid the Collector ' + r.bossPaid + 'g (saved ' + r.saved + 'g)' : '🎩 Paid the Collector ' + r.bossPaid + 'g');
+    if (r.friends) hooks.push('❤️ ' + r.friends + ' regular' + (r.friends > 1 ? 's' : '') + ' befriended');
+    x.fillStyle = '#c6a8ff'; x.font = '600 26px system-ui, sans-serif';
+    hooks.slice(0, 2).forEach((h, i) => x.fillText(h, 70, 494 + i * 36));
+    if (G.weekly) { x.fillStyle = '#f7c948'; x.font = '800 26px system-ui, sans-serif'; x.fillText('🗓️ Weekly ' + G.weekly + '  ·  seed ' + G.seedStr, 70, H - 52); }
+    const url = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+    x.textAlign = 'right'; x.fillStyle = '#4fe3c1'; x.font = '800 30px system-ui, sans-serif'; x.fillText('Beat my score →', W - 60, H - 88);
+    x.fillStyle = '#9d93c9'; x.font = '600 24px system-ui, sans-serif'; x.fillText(url, W - 60, H - 52); x.textAlign = 'left';
     ui.cardUrl = c.toDataURL('image/png');
   }
   window.addEventListener('resize', padForBar);

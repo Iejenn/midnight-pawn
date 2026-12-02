@@ -1,7 +1,7 @@
 /* Midnight Pawn — static data */
 (function () {
   const P = (globalThis.PAWN = globalThis.PAWN || {});
-  P.VERSION = '1.5';
+  P.VERSION = '1.6';
 
   P.CATS = {
     jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },
@@ -117,7 +117,7 @@
   P.HAUNT_RENT = [1, 1.06, 1.14, 1.2, 1.3, 1.42, 1.55]; // v1.5: gentler first steps (was +12% per level)
   P.LOAN = { share: 0.35, fee: 0.3 }; // pawn advance: up to 35% of your shelves' look-value, repay +30% at the next dawn
   P.ASK_MULT = 1.1; // v1.4: sellers open 10% higher, so paying the first ask hurts more
-  P.RENT = [18, 28, 41, 58, 79, 104, 140]; // v1.5: −10% (v1.4: 20,31,46,64,88,116,155) // v1.3: late nights a bit softer; +1 Focus from night 4 and a daily bargain seller do the rest
+  P.RENT = [18, 28, 41, 58, 75, 98, 140]; // v1.6: nights 5-6 softened (v1.5: 79, 104)
 
   /* v1.3: in-run shop upgrades (bought in the evening brief or at the witching hour) */
   P.UPGRADES = {

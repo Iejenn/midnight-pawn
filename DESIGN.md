@@ -107,3 +107,12 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
 - Art pass: replace emoji with a small set of hand-drawn ghost portraits, and a proper music loop.
 - Achievements / run modifiers ("No tools", "Everything cursed") for long-term goals.
 - Accessibility: keyboard shortcuts for offering, colour-blind-safe tags.
+
+## v1.6 systems
+- **Rent** H0: 18/28/41/58/75/98, then the Collector.
+- **Marker:** once per run, nights 1–5, `20 + 5·night` gold, −1 Rep, repay `ceil(1.3×)` with the next rent. Not while an advance is open. Works in a fire sale; `payRent` opens a fire sale when stock + advance + marker could cover the rent. `E.giveUp` ends one.
+- **Free second look:** `toolCost` is 0 for Appraise after Séance and vice versa (same item).
+- **Request guard:** `E.questFor(s, item)` returns the best open request. The UI warns when an offer or counter is below its pay. `nightStats.missed` records the biggest shortfall (or a buyer who walked away from ≥25g margin), and `nightStats.bestFlip` records the best sale.
+- **Buyer tells:** patience shown as a mood unless sized up or a ❤️ regular. `E.sizeUp` costs 1⚡ (0 for a regular at ❤️+) and reveals pips and `sizeUpPrice` (max pay rounded to 5g). The Tourist's favourite kind is hidden in the brief unless a ❤️ regular.
+- **Result:** `diedNight`, `epitaph` (soul > night 7 > a curse at the last midnight > short ≤10g > loan due > night ≤2 > default), `bestFlip`, `friends` (rel ≥2), `bossPaid`.
+

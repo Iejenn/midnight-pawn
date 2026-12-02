@@ -277,3 +277,16 @@ details.upgrades[open] summary::before{content:'▾'}
 .wk-brief{display:flex;flex-direction:column;gap:12px;margin:8px 0 14px}.wk-row{display:flex;gap:12px;align-items:center}.wk-ico{font-size:2.6rem}
 .wk-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .card-canvas{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin:8px 0 12px;display:block}
+
+/* ===== v1.6 ===== */
+.quest-warn { border-left: 3px solid var(--gold, #f7c948); }
+.qflag { position: absolute; top: 4px; left: 4px; font-size: .68rem; font-weight: 800; background: rgba(247, 201, 72, .18); color: #f7c948; border-radius: 6px; padding: 1px 5px; }
+.slot { position: relative; }
+.credit-line { font-size: .8rem; color: #9fe8d6; margin: 2px 0 6px; }
+.pat-tell { background: rgba(198, 168, 255, .12); }
+.sized { border-left: 3px solid #4fe3c1; }
+.sized-note { font-size: .8rem; margin-top: 4px; }
+.sizeup .cost { margin-left: 6px; opacity: .85; }
+.tool-note { font-size: .78rem; margin-top: 4px; }
+.report.recap { border: 1px solid rgba(247, 201, 72, .3); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 3px; }
+.epitaph { font-family: Georgia, serif; font-style: italic; color: #c6a8ff; font-size: 1.1rem; margin: 4px 0 8px; }

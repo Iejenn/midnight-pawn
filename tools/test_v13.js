@@ -59,7 +59,7 @@ const firstSeller = (seed, opts) => { const s = E.newRun(Object.assign({ seedStr
 // BALANCE: hold
 { const s = firstSeller('hold'); s.gold = Math.ceil(s.cur.ask * 0.3); const r = E.holdItem(s); A(r.ok && s.hold && s.cur.done, 'hold');
   s.phase = 'midnight'; s.gold = 999; A(E.collectHold(s).ok && s.inv.length === 1 && s.collectedHold, 'collect');
-  const s2 = firstSeller('hold2'); s2.gold = Math.ceil(s2.cur.ask * 0.3); E.holdItem(s2); s2.phase = 'midnight'; s2.mid = { lines: [], resolved: true }; E.payRent(s2); A(!s2.hold && s2.rentInfo && /deposit lost/.test(s2.rentInfo.lostHold || ''), 'forfeit at dawn'); }
+  const s2 = firstSeller('hold2'); s2.gold = Math.ceil(s2.cur.ask * 0.3); E.holdItem(s2); s2.phase = 'midnight'; s2.mid = { lines: [], resolved: true }; E.payRent(s2); if (s2.phase === 'firesale') E.autoFire(s2); A(!s2.hold && s2.rentInfo && /deposit lost/.test(s2.rentInfo.lostHold || ''), 'forfeit at dawn'); }
 // BALANCE: one honest bargain per night
 { let ok = 0; for (let i = 0; i < 200; i++) { const s = E.newRun({ seedStr: 'd' + i, meta: {} }); if (s.sellers.some((x) => !x.regId && x.type === 'desperate' && x.reserve <= x.item.base * 0.6)) ok++; } A(ok === 200, 'desperate seller every night at H0 (' + ok + ') [v1.4: cheap, not guaranteed safe]'); }
 // A: quests

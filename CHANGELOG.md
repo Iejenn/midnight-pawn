@@ -1,5 +1,59 @@
 # Changelog
 
+## v1.6 — 2 December 2026
+
+Soccie round 6 (Quill, H0, no modifiers: lost on night 6 by 5g, 99g vs 104g).
+
+### A) Fixes
+- **Request warning.** Offering (or accepting a counter for) an item that fits an open request, for less than the request pays, now asks first: "Prof. Pemberton would pay ~80g for your Relic… Keep it / Sell anyway." Request items get a 📜 flag with the pay on your shelf, and the sell panel shows a hint.
+- **The marker.** A once-per-run unsecured loan: 20g + 5g per night (nights 1–5), −1 Reputation, repaid +30% with the next rent. It works with empty shelves and inside a fire sale (it settles rent at once if it covers it). An empty shelf with the marker unused now opens the fire sale instead of evicting you, with a "Hand over the keys" button. While you trade at dusk, your shelves show tonight's credit ("advance up to 40g · or a one-time 35g marker"). The pawn advance also works inside a fire sale now.
+- **Late rent.** Nights 5–6 rent 79/104 → **75/98** (H0). The sim says night 6 is mostly a broke-shop spiral, not the rent step: dying bots sell ~0.1 items on their last night and are 68g short on average; only 12% die within 15g like Soccie. So the cut is small, keeping H0 smart first run at 42% (target 35–45%).
+- **Focus.** A second look is free: Appraise then Séance (or the reverse) on the same item costs 1⚡ total. The tool button says "FREE · 2nd look". Sim: +2 points at H0.
+- **Card vs end screen.** The card said "Evicted on night 5" (nights paid) while the end screen said night 6. Both now use the night you died.
+- **Weekly continue.** Continue on a weekly run opens the briefing with **▶ Continue (night N)** and **↺ Restart**; it flags a run from an older week.
+
+### B) Share card
+- Losses get an epitaph by cause: "Evicted over 5 measly gold", "Haunted by a cursed Music Box", "Owed the pawnbroker's pawnbroker", "Spent it all on the first ghost they met", "Collected by the Collector"…
+- Up to two hooks: best flip (bought X → sold Y), what you paid the Collector, regulars befriended (❤️❤️+). Weekly runs show the week and seed.
+- "Beat my score →" above the URL. The copied text also carries the epitaph.
+
+### C) Teaching
+- **Night recap** at the witching hour: tonight's best flip and one missed chance ("you sold the Relic 70g under Prof. Pemberton's request", or "a buyer walked out who'd have paid ~40g over cost").
+- The dusk "reveal one buyer" idea: the brief already lists every buyer, so this folds into D.
+
+### D) Buyer tells (v1)
+- Still visible: buyer type, what Collectors/Nobles want, how they're dressed.
+- Hidden: exact patience (shown as a mood: "tapping their foot" / "browsing calmly" / "in no hurry"), the Tourist's favourite kind until midnight (a ❤️ regular tells you in the brief), and what they'd pay.
+- **🔎 Size them up** (1⚡, free with a ❤️ regular): exact patience, and "up to ~Xg" on every shelf item.
+
+### Balance (sim)
+| bot (Quill, sim) | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| smart, first run: v1.5 → **v1.6** | 37 → **42** | 26 → **29** | 18 → **20** | 9 → **10** | 5 → **7** | 2 → **3** |
+| careless, first run | 10 → **11** | 5 → **5** | 3 → **3** | 2 → **2** | 1 → **1** | 0 → **0** |
+| smart, full meta | 73 → **76** | 53 → **57** | 44 → **47** | 29 → **34** | 20 → **22** | 13 → **15** |
+| careless, full meta | 26 → **27** | 14 → **16** | 10 → **11** | 6 → **6** | 4 → **4** | 2 → **2** |
+
+(% wins; v1.6 is 1500 runs per cell with `node tools/sim_levels.js 1500`, v1.5 was 800.)
+
+Death nights:
+
+| setup (first run, 2000 runs) | win | died n1 | n2 | n3 | n4 | n5 | n6 | lost to Collector | n5+n6 share of losses |
+|---|---|---|---|---|---|---|---|---|---|
+| H0 smart, v1.5 | 40% | 0 | 0 | 1 | 9 | 16 | 21 | 13 | 61% |
+| **H0 smart, v1.6** | **43%** | 0 | 0 | 0 | 6 | 13 | 24 | 14 | 64% |
+| H0 careless, v1.5 | 12% | 2 | 9 | 20 | 22 | 17 | 11 | 6 | 32% |
+| **H0 careless, v1.6** | **13%** | 2 | 9 | 20 | 22 | 16 | 11 | 7 | 31% |
+| H1 smart, v1.5 | 25% | 0 | 0 | 2 | 15 | 20 | 21 | 15 | 56% |
+| **H1 smart, v1.6** | **28%** | 0 | 0 | 1 | 8 | 20 | 27 | 16 | 65% |
+| H1 careless, v1.5 | 5% | 3 | 13 | 26 | 25 | 17 | 9 | 4 | 27% |
+| **H1 careless, v1.6** | **5%** | 3 | 13 | 26 | 25 | 16 | 9 | 4 | 27% |
+
+(`node tools/sim_deaths.js 2000 0,1`; cells are % of all runs.)
+
+### Tests
+`tools/test_v16.js` (22 checks) and v11–v15 pass. `tools/playtest_v16.py` covers the request warning, Size up, dusk credit line, recap, empty-shelf fire sale + marker, night-6 card/end screen, weekly Continue/Restart and What's new: 0 errors at 1100px and 390px. `tools/playtest_v15.py` still passes on both.
+
 ## v1.5 — 2 December 2026
 
 From Soccie's round-5 playtest of v1.4 at Haunting 1: two early deaths (Quill + Cramped Shop on night 3; Odile on night 4) and no Collector.

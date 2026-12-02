@@ -263,3 +263,38 @@ Soccie's "H1 feels like ~10%" matches: the bot won 12% at H1. Her exact setups o
   - **Run 2** is the H2 Demanding Collector regression.
   - Before each run, the setup screen is checked for no carried-over modifier.
 - **Found and fixed during testing:** the "can't pay" panel didn't say the total included the pawn-advance repayment.
+
+## v1.6 (Soccie round 6, H0)
+
+Soccie lost on night 6 by 5g (99g vs 104g). Rent paid 18/28/41/58/79, profits +54/+64/+77/+13/+29. Her play was partly scripted, so her balance read gets less weight than the sim.
+
+**Night-of-death breakdown.** Night 6 kills more smart runs than any other night, but it isn't a rent cliff. In a 2000-run H0 smart sample, the runs that died on night 6 sold ~0.1 items that night, were 68g short on average, and only 12% were within 15g. They ran out of cash on nights 4–5, couldn't restock, and had nothing to sell. Cutting nights 5–6 rent to 74/96 only moved night-6 deaths from 25% to 23%. So the rent cut is small (75/98), and the bigger help is the marker (credit when the shelf is bare), the request warning and the recap (fewer cheap sales).
+
+| setup (first run, 2000 runs) | win | died n1 | n2 | n3 | n4 | n5 | n6 | lost to Collector | n5+n6 share of losses |
+|---|---|---|---|---|---|---|---|---|---|
+| H0 smart, v1.5 | 40% | 0 | 0 | 1 | 9 | 16 | 21 | 13 | 61% |
+| **H0 smart, v1.6** | **43%** | 0 | 0 | 0 | 6 | 13 | 24 | 14 | 64% |
+| H0 careless, v1.5 | 12% | 2 | 9 | 20 | 22 | 17 | 11 | 6 | 32% |
+| **H0 careless, v1.6** | **13%** | 2 | 9 | 20 | 22 | 16 | 11 | 7 | 31% |
+| H1 smart, v1.5 | 25% | 0 | 0 | 2 | 15 | 20 | 21 | 15 | 56% |
+| **H1 smart, v1.6** | **28%** | 0 | 0 | 1 | 8 | 20 | 27 | 16 | 65% |
+| H1 careless, v1.5 | 5% | 3 | 13 | 26 | 25 | 17 | 9 | 4 | 27% |
+| **H1 careless, v1.6** | **5%** | 3 | 13 | 26 | 25 | 16 | 9 | 4 | 27% |
+
+(`node tools/sim_deaths.js 2000 0,1`; cells are % of all runs.)
+
+Per Haunting level, v1.5 → v1.6:
+
+| bot (Quill, sim) | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| smart, first run: v1.5 → **v1.6** | 37 → **42** | 26 → **29** | 18 → **20** | 9 → **10** | 5 → **7** | 2 → **3** |
+| careless, first run | 10 → **11** | 5 → **5** | 3 → **3** | 2 → **2** | 1 → **1** | 0 → **0** |
+| smart, full meta | 73 → **76** | 53 → **57** | 44 → **47** | 29 → **34** | 20 → **22** | 13 → **15** |
+| careless, full meta | 26 → **27** | 14 → **16** | 10 → **11** | 6 → **6** | 4 → **4** | 2 → **2** |
+
+(% wins; v1.6 is 1500 runs per cell with `node tools/sim_levels.js 1500`, v1.5 was 800.)
+
+Ablations at H0 smart (2000 runs): without advance + marker 40% (deaths shift earlier: n4 11%, n5 17%), without the free second look 40%.
+
+Screens: `docs-shots/v16-request-warning.png`, `v16-card.png`, `v16-recap.png`, `v16-m-sizeup.png`, `v16-m-fire-marker.png`.
+

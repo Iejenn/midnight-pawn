@@ -8,6 +8,7 @@ if (process.env.ASKK) E.ASK_K = +process.env.ASKK;
 for (const k of ['NO5TH','NOJUNK','NOAFF']) if (process.env[k]) E[k] = true;
 if (process.env.RS) P.RENT = P.RENT.map((r) => Math.round(r * +process.env.RS));
 if (process.env.HR) P.HAUNT_RENT = JSON.parse(process.env.HR);
+if (process.env.NOFREE2) E.NOFREE2 = true;
 if (process.env.WK) E.WEALTH_K = +process.env.WK;
 const mid = (it) => (it.est[0] + it.est[1]) / 2;
 
@@ -78,6 +79,7 @@ function playNight(s, strat) {
   questsAndUpgrades(s, strat);
   if (s.mid.event && !s.mid.resolved) E.resolveEvent(s, s.mid.event.choices[Math.floor(E.rnd(s) * s.mid.event.choices.length)].id);
   if ((strat === 'smart' || strat === 'oracle') && !process.env.NOLOAN && s.gold < E.dueFor(s, s.night) && E.canLoan(s)) E.takeLoan(s, Math.min(E.loanLimit(s), E.dueFor(s, s.night) - s.gold + 5));
+  if ((strat === 'smart' || strat === 'oracle') && !process.env.NOMARKER && s.gold < E.dueFor(s, s.night) && !s.loan && E.canMarker(s)) E.takeMarker(s);
   E.payRent(s);
   if (s.phase === 'firesale') E.autoFire(s);
   if (s.phase === 'boss') bossBot(s, strat);
