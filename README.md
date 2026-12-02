@@ -24,6 +24,6 @@ See [DESIGN.md](DESIGN.md), [PLAYTEST.md](PLAYTEST.md) and [CHANGELOG.md](CHANGE
 
 <img src="docs-shots/v14-m-boss-twist-2.png" width="260" alt="Collector on a phone"> <img src="docs-shots/v15-m-weekly-brief.png" width="260" alt="Weekly briefing">
 
-![Result card (v1.6)](docs-shots/v16-card.png)
+![Result card (v1.7, taken from the live site)](docs-shots/v17-card.png)
 
 ![Request warning (v1.6)](docs-shots/v16-request-warning.png)

@@ -87,6 +87,9 @@ Night of death (Old Town):
 | H1 smart | 26% | 0 | 0 | 0 | 7 | 22 | 28 | 17 |
 | H1 careless | 4% | 3 | 13 | 25 | 26 | 16 | 9 | 4 |
 
+### Result card
+The card now shows the district. The longer meta line shrinks to fit (it overflowed in the first live retake). The README card was retaken from the live site.
+
 ### Tests
 `tools/test_v17.js` (39 checks: content volume, district mixes, omen schedule and every omen's effect, every content event builds and resolves with clean text, the event cooldown, discovery, serialisation/migration, rehearsal, passed flips, Gus, upgrades, Size up, the marker). v11–v16 engine tests pass; three old assertions were updated for intended v1.7 changes (upgrades open on night 3, Market Day adds a seller, the marker is split into two payments). `tools/playtest_v17.py`: 0 errors at 1100px and 390px; the v1.5 and v1.6 playtests also pass on both.
 
