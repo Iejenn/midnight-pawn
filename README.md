@@ -1,9 +1,10 @@
 # 🕯️ Midnight Pawn
 
-A haggling roguelite. **v2.0** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
+A haggling roguelite. **v2.1** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
 
 **▶ Play:** https://iejenn.github.io/midnight-pawn/
 
+- **🏰 Real finales (v2.1):** the Landlord is a three-round fight (argue his grievances, play regulars as one-time co-signer cards, then renew or try to buy the shop), and Death is a best-of-five card duel where your sins are his cards. A 🕯️ Sins chip, a confirm before selling a known curse, 📜 Deliver buttons, relics aimed at the bosses ahead, a 📒 Lease ledger, and test saves `?lease=w2`, `?lease=w3`, `?lease=w4`.
 - **📜 The Long Lease (v2.0):** a four-week campaign (5/6/6/7 nights) with a boss each week: the Collector, Inspector Grimshaw's audit, Madame Vex's auction, and the Landlord (or Death, if you sold your soul or more than 3 curses). Relics, regulars, upgrades and debts carry over. Between weeks you pick a relic, a district and a lease clause. It is saved every night. Debug jumps: `?boss=inspector`, `?boss=rival`, `?boss=landlord`, `?boss=death`.
 - ~10 minutes per run, lots of ways to lose, a Back Room of permanent upgrades, 4 shopkeepers, a Daily Haunt and a **Weekly Challenge** (fixed seed + modifiers each ISO week, with a briefing card), and a shareable **result card** image with your best flip and an epitaph.
 - Regular ghosts who remember you (and post **requests**), a **Ghost Bestiary** of tells, **shop upgrades**, **run modifiers & achievements**, **estate sets**, and a night-7 boss haggle with **the Collector**: labelled offers, a price strip where his ask falls while his floor rises, a demanded item, a twist, an inspection, a coin at his floor, and a different Collector for each Haunting level.
@@ -15,6 +16,14 @@ A haggling roguelite. **v2.0** You run the only pawn shop in the afterlife: buy 
 - Plain static site (HTML/CSS/JS), no build step. Open `index.html` or serve the folder.
 
 See [DESIGN.md](DESIGN.md), [PLAYTEST.md](PLAYTEST.md) and [CHANGELOG.md](CHANGELOG.md).
+
+![The Landlord fight: grievances, co-signer cards, argue (v2.1)](docs-shots/v21-landlord-fight.png)
+
+![Death's card duel (v2.1)](docs-shots/v21-death-duel.png)
+
+![Selling a known curse asks first (v2.1)](docs-shots/v21-sins-confirm.png)
+
+<img src="docs-shots/v21-m-landlord-fight.png" width="260" alt="The Landlord on a phone"> <img src="docs-shots/v21-m-death-duel.png" width="260" alt="Death's duel on a phone">
 
 ![Between weeks: relic, district, lease clause (v2.0)](docs-shots/v20-week-end-clause.png)
 

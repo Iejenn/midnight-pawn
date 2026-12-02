@@ -1,5 +1,69 @@
 # Changelog
 
+## v2.1 — 2 December 2026: real finales (Soccie round 10)
+
+Soccie came back to the Long Lease over several evenings. Her verdict: the Landlord and Death felt like accounting screens, sins and request deliveries were hidden, and a handful of bugs got in the way. This round fixes all of that.
+
+### Hidden systems and bugs
+- **🕯️ Sins chip.** The HUD shows "Sins n/3" all lease long, turning amber at 3 and red past it, with a tooltip explaining what counts. Selling a **known** curse to a buyer who isn't an Occultist, Fence or Junk ghost now asks first ("+1 sin, 4/3: Death comes instead of the Landlord"). The price box warns too, and a toast confirms each sin.
+- **📜 Deliver at midnight.** A regular with an open request gets a **Deliver** button on their buyer card, and the matching shelf item gets a "Deliver to …" button in the brief and at the witching hour.
+- **Requesters buy what they asked for.** Pemberton asked for toys and then said WON'T BUY. Fixed: a requester always takes the requested item, for at least the request price, and selling it to them fills the request.
+- **Size up** asks who: "This buyer", or a chip for each later buyer. It used to hit the buyer in front of you.
+- **Ghost Bestiary** could show 16/15: auction reads were being stored as demeanors. Fixed, and the count ignores old stray entries.
+- **The Docks** still said "Unlock for 25 Ink" with 453 Ink. It now says "tap to unlock (you have 453)" and unlocks on a second tap; no browser dialog.
+- **Eviction** said "night 6/7"; it now says the night you actually fell (7/7).
+- **Dawn** shows your full gold before the week-end cap trims it.
+- **Death's curses** you hand back leave your shelf immediately.
+
+### The Landlord: a real fight
+1. **Demands:** each one you meet takes ~15% off his bill (20% with the Old Deed); each you miss adds ~5%.
+2. **The talk:** three rounds. Each round he raises the bill with a grievance. Let it go, or **⚖️ argue** (odds from your Reputation, shown on the button): win and he knocks some off; lose and he adds 1.5× the raise.
+3. **Co-signers are cards:** regulars at 2+ ❤️ (up to 3) each play once: a **discount** (−10%, −15% at 3 ❤️), a **block** (cancels this round's raise) or an **extra round**.
+4. **Pay**, then the last choice: **📜 renew** (safe, +300) or **🏚️ buy the shop** (90% with an unplayed co-signer, else 70%; +300 + 2× the price; if he refuses he pockets half and renews you). Buying it is the new **Landowner** ending.
+
+### Death: a card duel
+- Best of five, first to three, ties go to Death. **Your sins are his cards**: each one named after the curse you sold, stronger per sin. A sold soul is an 11.
+- **Your hand:** regulars (1 + 2 per ❤️), your relics (5; the Obol is an 8, the Rosary a 7), two candles and the ferryman's fare (your gold, capped at 8). Winnable when you're poor.
+- Every card shows its **% to win this hand**. **✂️ Cut the deck** once (draw 1–10) with its odds on the button.
+- Before the first card, hand back known curses: each weakens one sin card and leaves your shelf.
+- **Atonement in week 4** (brief and witching hour): bury a known curse, pay a priest to cleanse your till (once a night), or buy your soul back. Each takes a sin off.
+
+### Relics and clauses
+- Interlude relics now suit the weeks ahead: never a relic for a boss you've already beaten, one aimed at next week's boss, one at a later boss, one general. Each card says "vs 🧐 Inspector Grimshaw" and so on.
+- **7 lease-only relics:** 🔎 Forger's Loupe (Grimshaw), 🦊 Rival's Calling Card and 🪧 Auction Paddle (Vex), 🔏 Co-signer's Seal and 📃 Old Deed (Landlord), 📿 Pilgrim's Rosary and 🪙 Ferryman's Obol (Death). They don't appear in single runs.
+- **3 lease clauses** to choose from each interlude (was 2).
+
+### Grimshaw
+- Stolen goods always show a tell when the seller offers them: "No bill of sale…", "Suspiciously cheap for what it is" or "No provenance: nobody's estate claims it". **Appraise** confirms it.
+- Owning up on a clean item now costs a small fee and earns no stamp.
+- A live line shows the **bill at dawn** so far, and what swearing or owning up would make it.
+
+### Foreshadowing and Vex
+- Week 1, night 3: a hint at what the Collector will want.
+- Week 2: Madame Vex drops in once as a buyer to look over your regulars.
+- One lot at her auction is **💘 Vex wants it**: she bids higher for it, but winning it counts as two wins against her poaching.
+
+### Lease extras
+- **📒 Lease ledger:** a timeline of the four bosses plus each week's district, clause, relics and score. Open it from the interlude, the title screen (next to Continue) or the pause menu.
+- The finished-lease **share card** shows the four boss icons and an epitaph.
+- New achievements: The Long Lease, Landowner, Card Sharp, Good Standing, Outbid.
+
+### Debug saves
+- `?lease=w2`, `?lease=w3`, `?lease=w4` start a real, saved lease on night 1 of that week with plausible carried state (gold, deposit, Reputation, regulars, upgrades, relics, sins). It asks before replacing a lease in progress. `?boss=inspector|rival|landlord|death` still jump straight to a boss (not saved).
+
+### Balance (3,000 simulated smart-bot leases at H0)
+| bot | H | lease won | survived wk1 / 2 / 3 / 4 | boss loss: Collector / Grimshaw / Vex / Landlord / Death | Death share of finales |
+|---|---|---|---|---|---|
+| smart | 0 | **30%** | 66% / 55% / 48% / 30% | 23% / 9% / 7% / **26%** / **43%** | 7% (the bot atones) |
+| smart, no atonement | 0 | 31% | 65% / 56% / 50% / 31% | 22% / 8% / 6% / 27% / 35% | 26% |
+| smart | 1 | 11% | 56% / 39% / 28% / 11% | 31% / 17% / 18% / 37% / 67% | 3% |
+| careless | 0 | 0% | 33% / 12% / 4% / 0% | 40% / 34% / 31% / 100% / 83% | 86% |
+
+(The rows other than the first are 1,000 leases each. Targets were Landlord ~25%, Death 35–45% and a 25–35% H0 win.)
+
+### Tech
+- Tests: `tools/test_v21.js` (engine), `tools/playtest_v21.py` (desktop and 390px: sins confirm, Deliver, size-up, Docks, Bestiary, `?lease`, ledger, Grimshaw, Vex, a Landlord fight to the deed and an eviction, a Death duel to the end). All earlier tests and playtests pass.
+
 ## v2.0 — 2 December 2026: The Long Lease
 
 A four-week campaign alongside normal runs, the Daily, the Weekly and the Collector rehearsal. Start it from the title screen (📜 The Long Lease). It is saved after every night, and **Continue The Long Lease** picks it up again.

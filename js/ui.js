@@ -235,11 +235,19 @@
         <li><b>Upgrades</b> open on night 3 (the Salt Jar any time): early gold is better spent on stock.</li>
         <li><b>Rehearse the Collector</b> in the Back Room to practise the night-7 haggle without playing a whole run.</li>
         <li><b>📜 The Long Lease.</b> A four-week campaign (5/6/6/7 nights). Each week ends with a boss: the Collector, Inspector Grimshaw (audit), Madame Vex (auction) and the Landlord, or Death if you sold your soul or more than 3 curses. Between weeks, leftover stock sells at 60% and you keep 150g + 25% of the rest (the remainder is your lease deposit, which scores). Then you pick a relic, a district and a lease clause.</li>
+        <li><b>🏰 The Landlord &amp; 💀 Death (v2.1).</b> The Landlord: hand over his demands, then three rounds where you let each grievance go or argue it (odds from Reputation); regulars at 2+ ❤️ are one-time co-signer cards. Pay, then renew or try to buy the shop. Death: a best-of-five card duel; each sin is one of his cards, your regulars, relics, candles and fare are yours, and you can cut the deck once. The 🕯️ Sins chip counts your sins; in week 4 you can atone. Test saves: <code>?lease=w2</code>, <code>?lease=w3</code>, <code>?lease=w4</code>.</li>
         <li><b>Weekly Challenge.</b> One fixed seed, shopkeeper and two modifiers for the whole ISO week. Your best score is kept on this device; copy the result to compare with friends.</li>
       </ul>
       <button class="btn primary" data-act="closemodal">Got it</button>`);
     if (ui.modal === 'news') return shell(`
       <h2>What&rsquo;s new in v${P.VERSION}</h2>
+      <h3>v2.1: real finales</h3>
+      <ul>
+        <li><b>🏰 The Landlord is a fight:</b> meet his demands (~15% off each), then three rounds of grievances. Let each one go or ⚖️ argue (odds shown). Your regulars are one-time co-signer cards: a discount, a block or an extra round. Then renew safely, or try to <b>buy the shop</b>.</li>
+        <li><b>💀 Death plays cards:</b> best of five. Your sins are his cards; your regulars, relics, candles and fare are yours. Every card shows its odds, and you can cut the deck once. In week 4 you can atone.</li>
+        <li><b>🕯️ Sins chip</b> on the HUD, and a confirm before you sell a known curse. <b>📜 Deliver</b> buttons on the requester&rsquo;s card and on the shelf.</li>
+        <li>Interlude relics suit the weeks ahead (7 new lease-only relics), 3 clauses to choose from, stolen-goods tells, Grimshaw&rsquo;s live bill, a 💘 lot Vex wants, a 📒 Lease ledger, and fixes (requesters buy what they asked for, size-up picks a buyer, Bestiary count, Docks unlock, eviction night).</li>
+      </ul>
       <h3>v2.0: 📜 The Long Lease</h3>
       <ul>
         <li><b>A four-week campaign</b> (5/6/6/7 nights) from the title screen. It is saved after every night, so you can Continue later.</li>

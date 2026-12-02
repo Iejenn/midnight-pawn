@@ -170,3 +170,14 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
 - Finale: `beginFinale(s, kind)`: rent = base + k × (wealth − base), with k 0.4 for the Landlord and 0.75 for Death. 3 demands (`campDemands`): each one met gives credit rent×0.12, each one missed adds rent×0.07. Co-signers −4%. Death adds 20g/sin + 25% of rent for a soul. `finaleGive`/`finaleDeck`/`finalePay`.
 - Death triggers when `campSins > 3` or a soul was sold (`E.campDeath`).
 - Saves: `midnightpawn.lease.v1` (the live lease) and `midnightpawn.lease.week.v1` (the week-start snapshot, for "Retry week" at H0). Debug: `?boss=inspector|rival|landlord|death[&h=N]` → `E.newCampaignAt(kind)`, not saved.
+
+## v2.1 systems (real finales)
+
+- **Sins** (`E.campSins`): cursed sales this lease − atoned − 1 with the Rosary. 4+ (or a sold soul) means Death in week 4. Shown as a HUD chip; a known curse asks before it's sold.
+- **Landlord** (`E.LORD`): bill = base + 0.75 × (wealth − base). Demands: met −15% (Old Deed 20%), unmet +5%. Haggle: 3 rounds; each raises the bill by a grievance (12–20%). Argue odds = clamp(0.3 + 0.05 × Rep, 0.15, 0.9); win −6%, lose +1.5× the raise. Co-signer cards from regulars at 2+ ❤️ (top 3): discount 10% (15% at 3 ❤️), block, extra round (arguing can't backfire). Then renew (+300) or buy at 1.2 × base rent (90% with an unplayed card, else 70%; refused: he keeps half).
+- **Death** (`E.DEATH`): his five cards are 2,3,4,5,6; each sin raises one (+1) and is named after the curse sold; a sold soul is an 11. Your cards: regulars at 1+ ❤️ (top 4, 1 + 2 × hearts), relics (5; Obol 8, Rosary 7), candles 4 and 3, and the fare (3 + gold/120, max 8). He plays in a hidden order; ties to him; first to 3. Cut the deck once: a 1–10 draw (Obol: best of two).
+- **Atonement** (week 4): bury a known curse, pay a priest 40 + 20 × sins (once a night), or buy the soul back (160g).
+- **Relic choices** (`E.campRelicChoices`): none for beaten bosses; one for next week's boss, one for a later boss, one general. Lease-only relics are excluded from single runs and the Back Room.
+- **Grimshaw:** stolen items carry a tell; Appraise and the Loupe reveal them. Owning up on a clean item costs max(5, 6% of its value). `E.auditProjection` drives the live bill.
+- **Vex:** one lot is wanted (her limit ×1.15); winning it counts double against poaching. Paddle: ties to you.
+- **Debug saves:** `E.newCampaignWeek(w)` builds week w by running `E.nextWeek` from a plausible carried state (`E.DEBUG_WEEK`); the UI saves it like a real lease.

@@ -534,3 +534,20 @@ Normal runs are unchanged (sim_boss: smart H0 42%, H1 29%).
 The older playtests (v15–v18, v1.8.1) and all engine tests (v1.1–v2.0) still pass.
 
 Known limits: weeks 2–4 have been played end to end only by the sim. Through the UI, only the debug jumps have been tested.
+
+## v2.1 (Soccie round 10, the Long Lease over several evenings)
+
+**What she said:** the finales were accounting screens: the Landlord was a bill with ticks, Death a bill with a shuffle. Sins were invisible until Death turned up, and request deliveries hid in the brief. Bugs: Pemberton refused the toys he'd asked for, Size up hit the wrong buyer, Bestiary 16/15, the Docks lock with 453 Ink, "night 6/7" on an eviction, dawn hiding the pre-cap gold, and returned curses still on the shelf.
+
+**Fixes:** see the v2.1 changelog. All of the above are fixed. The Landlord is a demands → three-round haggle (argue or concede, co-signer cards) → pay → renew-or-buy fight, and Death is a best-of-five card duel with odds on every card, plus atonement in week 4.
+
+**Tests:** `node tools/test_v21.js` (engine: sins, requests, size-up, Landlord cards/argue/deed/eviction, the duel, atonement, relic choices, stolen tells, Vex's wanted lot, `newCampaignWeek`) and `tools/playtest_v21.py` (desktop and 390px, no page errors, no overflow). All earlier tests and playtests pass (v17 now taps the Docks twice).
+
+### Campaign sim (smart bot, H0, 3,000 leases)
+| lease won | survived wk1 / 2 / 3 / 4 | boss loss: Collector / Grimshaw / Vex / Landlord / Death | endings lease / deed / bargain / taken / evicted / fell |
+|---|---|---|---|---|
+| 30% | 66% / 55% / 48% / 30% | 23% / 9% / 7% / 26% / 43% | 26% / 2% / 2% / 1% / 10% / 59% |
+
+Without atonement (1,000 leases), Death shows up in 26% of finales and wins 35% of them; the lease win rate is unchanged (31%). The bot atones whenever it can, so Death is rare in the default row (7% of finales). Full tables: `v21_campaign*.md` in the notes folder.
+
+**Still to watch:** buying the shop is rare for the bot (2%) because it needs the price in gold after paying the lease; a human who plans for it will see it more. Death's odds depend a lot on regulars' hearts, so a lonely lease is much harder against him.
