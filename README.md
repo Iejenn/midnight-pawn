@@ -1,9 +1,10 @@
 # 🕯️ Midnight Pawn
 
-A haggling roguelite. **v1.8.1** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
+A haggling roguelite. **v2.0** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
 
 **▶ Play:** https://iejenn.github.io/midnight-pawn/
 
+- **📜 The Long Lease (v2.0):** a four-week campaign (5/6/6/7 nights) with a boss each week: the Collector, Inspector Grimshaw's audit, Madame Vex's auction, and the Landlord (or Death, if you sold your soul or more than 3 curses). Relics, regulars, upgrades and debts carry over. Between weeks you pick a relic, a district and a lease clause. It is saved every night. Debug jumps: `?boss=inspector`, `?boss=rival`, `?boss=landlord`, `?boss=death`.
 - ~10 minutes per run, lots of ways to lose, a Back Room of permanent upgrades, 4 shopkeepers, a Daily Haunt and a **Weekly Challenge** (fixed seed + modifiers each ISO week, with a briefing card), and a shareable **result card** image with your best flip and an epitaph.
 - Regular ghosts who remember you (and post **requests**), a **Ghost Bestiary** of tells, **shop upgrades**, **run modifiers & achievements**, **estate sets**, and a night-7 boss haggle with **the Collector**: labelled offers, a price strip where his ask falls while his floor rises, a demanded item, a twist, an inspection, a coin at his floor, and a different Collector for each Haunting level.
 - **Four districts** (Old Town, Gaslight Row, The Docks, The Carnival), each with its own ghosts, items, events and rule quirk, plus **night omens** (Blood Moon, Fog, Festival, Tax Night…) on about one night in three. 110 items, 131 named ghosts, 25 events.
@@ -14,6 +15,14 @@ A haggling roguelite. **v1.8.1** You run the only pawn shop in the afterlife: bu
 - Plain static site (HTML/CSS/JS), no build step. Open `index.html` or serve the folder.
 
 See [DESIGN.md](DESIGN.md), [PLAYTEST.md](PLAYTEST.md) and [CHANGELOG.md](CHANGELOG.md).
+
+![Between weeks: relic, district, lease clause (v2.0)](docs-shots/v20-week-end-clause.png)
+
+![Inspector Grimshaw's audit (v2.0)](docs-shots/v20-inspector.png)
+
+![Madame Vex's auction (v2.0)](docs-shots/v20-rival.png)
+
+![The Landlord (v2.0)](docs-shots/v20-landlord.png)
 
 ![The Collector's price strip (v1.8)](docs-shots/v18-boss-history.png)
 

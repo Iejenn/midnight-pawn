@@ -504,3 +504,33 @@ The v1.5–v1.8 playtests still pass.
 
 Screens: `docs-shots/v181-boss-forgery.png`, `v181-later-buyers.png`, `v181-fragment.png`, `v181-starter-relic.png`.
 
+
+
+## v2.0 (The Long Lease)
+
+**Sim:** `node tools/sim_campaign.js 1000 0,1`, 1,000 seeded leases per row. Output is in `grok-game-notes/v20_campaign.md`. Bots play every boss: the Inspector bot vouches only for appraised, séanced, clean, non-stolen items; the Rival bot reads her, then bids to its value; the finale bot fills demands and pays.
+
+| bot | H | lease won | survived wk1 / 2 / 3 / 4 | boss loss: Collector / Grimshaw / Vex / Landlord / Death | non-boss deaths wk1/2/3/4 | Death share of finales |
+|---|---|---|---|---|---|---|
+| smart | 0 | **29%** | 65% / 52% / 45% / 29% | 22% / 10% / 7% / 26% / 31% | 17% / 7% / 3% / 5% | 25% |
+| smart | 1 | 11% | 56% / 39% / 27% / 11% | 32% / 17% / 16% / 39% / 46% | 18% / 9% / 7% / 8% | 22% |
+| careless | 0 | 0% | 32% / 11% / 4% / 0% | 41% / 35% / 28% / 100% / 75% | 46% / 16% / 6% / 3% | 73% |
+| careless | 1 | 0% | 15% / 3% / 0% / 0% | 55% / 39% / 60% / – / – | 67% / 11% / 2% / 0% | – |
+
+Tuning history:
+1. In the first build about 30% of runs died early in week 2: players came out of the Collector broke. Fix: each week starts with at least your starting gold × 1.4, and rent restarts each week from an additive base.
+2. The Landlord and Death were trivial, because week-4 survivors held 500–1,500g. Fix: the finale sum now grows with your wealth, like the Collector's Debt (40% of the surplus for the Landlord, 75% for Death).
+3. Gold floor sweep: ×1.25 gives 26%, ×1.4 gives 29% (chosen), ×1.5 gives 32%.
+
+Normal runs are unchanged (sim_boss: smart H0 42%, H1 29%).
+
+**UI (Playwright, `tools/playtest_v20.py`, desktop 1100×820 and 390×900):** no page or console errors and no horizontal overflow on either viewport. The bot:
+- signs the lease
+- plays week 1 (5 nights) by clicking the buttons and beats the Collector
+- checks that the week-end interlude locks "Open week 2" until a relic, a district (with omen strip) and a clause are picked
+- starts week 2 (W2/4, 6 nights), reloads, and Continues from the title
+- then runs the 4 debug bosses: audits every item (vouch/own up), pays Grimshaw, reads Vex, bids, folds and wins 2 of 3, closes the auction into the midnight trade, gives the Landlord a demand and pays (ending + result card), and shuffles Death's deck and fails (Taken by Death)
+
+The older playtests (v15–v18, v1.8.1) and all engine tests (v1.1–v2.0) still pass.
+
+Known limits: weeks 2–4 have been played end to end only by the sim. Through the UI, only the debug jumps have been tested.

@@ -159,3 +159,14 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
   - Ledger: `loanLimit` share +0.15, `markerAmt` ×1.5, rent ×1.02.
   - `save.starterTaken`.
 
+
+
+## v2.0 systems (The Long Lease)
+- `js/campaign.js` loads after engine.js (browser script tag; in Node, engine.js requires it). Constants: `P.CAMPAIGN` (weeks 5/6/6/7, bosses, rentK/rentAdd, floorK 1.4, bossK, goldCap 150, capShare 0.25, stockSale 0.6, endBonus), `P.CAMP_BOSSES`, `P.CLAUSES` (9), `P.LETTERS`.
+- State: `s.campaign` = {week, seed, char, asc, clause, deposit, scores, cursedSales, soul, seal, poached, log, sold, districts, ending, total, …}. `s.len` = the week's nights; `E.lastNight(s)` replaces every hard-coded 7.
+- Flow: `E.newCampaign(o)` → nights (`E.campNight` adds stolen goods and applies clauses) → boss (`E.weekBoss`: collector | inspector | rival | landlord | death) → `E.campFinish` (in `finish`) → `E.closeWeek` (stock sale, gold cap, deposit, offers) → `E.weekPick` ×3 → `E.nextWeek` (carries regs, upgrades, rep, relics, marker parts; gold floor).
+- Inspector: `beginInspector`, `auditChoose(s, 'vouch'|'declare')`, `finishAudit`. Fines and rebates go into `dueFor`. The Seal makes `questPay` ×1.5.
+- Rival: on night 6 of week 3, `setupRival` puts 3 lots (base ×1.35) on the night, plus 2 lot-hunter buyers. `rivalBid`/`rivalMin`/`rivalFold`/`rivalNext`/`rivalClose`. Poaching happens when you win < 2 lots; regulars at 3 ❤️ are safe.
+- Finale: `beginFinale(s, kind)`: rent = base + k × (wealth − base), with k 0.4 for the Landlord and 0.75 for Death. 3 demands (`campDemands`): each one met gives credit rent×0.12, each one missed adds rent×0.07. Co-signers −4%. Death adds 20g/sin + 25% of rent for a soul. `finaleGive`/`finaleDeck`/`finalePay`.
+- Death triggers when `campSins > 3` or a soul was sold (`E.campDeath`).
+- Saves: `midnightpawn.lease.v1` (the live lease) and `midnightpawn.lease.week.v1` (the week-start snapshot, for "Retry week" at H0). Debug: `?boss=inspector|rival|landlord|death[&h=N]` → `E.newCampaignAt(kind)`, not saved.

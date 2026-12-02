@@ -36,7 +36,7 @@ try:
       pg.on('dialog', lambda d: d.accept())
       pg.goto(f'http://localhost:{PORT}/index.html'); pg.evaluate("localStorage.clear()")
       fresh(pg, '{"ink": 60}')
-      if not pg.evaluate("PAWN.VERSION").startswith('1.8'): errs.append('version')
+      if not pg.evaluate("PAWN.VERSION").startswith(('1.8', '2.')): errs.append('version')
       need(pg, '📚 Codex', 'title codex button')
       # ---- Collector rehearsal H0: offers, strip, round-1 refusal ----
       pg.goto(f'http://localhost:{PORT}/index.html?boss=1'); pg.wait_for_timeout(700)

@@ -34,13 +34,15 @@
   const hasRelic = (s, id) => !!(s.relics && s.relics.includes(id)); // v1.8 relics (equipped this run)
   E.hasRelic = hasRelic;
   E.hasMod = hasMod;
-  E.shelfMax = (s) => 6 + (s.extraShelf || 0) + (has(s, 'shelf') ? 2 : 0) + (s.ups && s.ups.shelf ? 2 : 0) - (hasMod(s, 'cramped') ? 2 : 0);
+  E.clause = (s) => (s && s.campaign && s.campaign.clause) || null; // v2.0 lease clause for this week
+  E.shelfMax = (s) => 6 + (s.extraShelf || 0) + (has(s, 'shelf') ? 2 : 0) + (s.ups && s.ups.shelf ? 2 : 0) - (hasMod(s, 'cramped') ? 2 : 0) - (E.clause(s) === 'window' ? 1 : 0);
   E.worth = (it) => (it.real ? it.base : Math.max(5, Math.round(it.base * 0.15)));
   E.rentFor = function (s, night) {
     const hm = P.HAUNT_RENT ? P.HAUNT_RENT[Math.min(s.asc || 0, P.HAUNT_RENT.length - 1)] : 1 + 0.12 * s.asc;
     let r = P.RENT[night - 1] * hm * (s.char.rentMult || 1);
     if (has(s, 'cashbox')) r *= 0.9;
     if (hasRelic(s, 'ledger')) r *= 1.02;
+    if (s.campaign && E.campRent) r = E.campRent(s, night, r); // v2.0 The Long Lease: rent restarts each week from a higher base
     if (night === 1 && s.metaRent) r = 0;
     return Math.round(r);
   };
@@ -196,7 +198,8 @@
       while (s.estates.length < 4) s.estates.push(os.splice(Math.floor(rnd(s) * os.length), 1)[0]); }
     // v1.7 night omens: about 1 night in 3, never night 1 or 7, never the same twice in a row
     s.nmods = {};
-    if (!E.NO_NMODS) { const ids = Object.keys(P.NIGHT_MODS); let prev = null; for (let n = 2; n <= 6; n++) { if (rnd(s) < 0.36) { const id = pick(s, ids.filter((x) => x !== prev)); s.nmods[n] = id; prev = id; } else prev = null; } }
+    if (opts.nmods) s.nmods = Object.assign({}, opts.nmods); // v2.0: the campaign rolls a week's omens ahead (shown when you pick the district)
+    else if (!E.NO_NMODS) { const ids = Object.keys(P.NIGHT_MODS); let prev = null; for (let n = 2; n <= s.len - 1; n++) { if (rnd(s) < 0.36) { const id = pick(s, ids.filter((x) => x !== prev)); s.nmods[n] = id; prev = id; } else prev = null; } }
     s.bossWant = pick(s, Object.keys(P.CATS));
     s.legend = null;
     if (!opts.noLegend && !E.NO_LEGEND && P.LEGENDS) { const ls = Object.keys(P.LEGENDS).filter((id) => E.runBatches(s).includes(P.LEGENDS[id].batch)); if (ls.length && rnd(s) < (E.LEGEND_P != null ? E.LEGEND_P : 1)) s.legend = { id: pick(s, ls), night: ri(s, 2, 4), stage: 0 }; }
@@ -207,6 +210,8 @@
       s.perks.push(pick(s, opts2));
     }
     applyPerkInstant(s);
+    if (opts.carry) Object.assign(s, JSON.parse(JSON.stringify(opts.carry))); // v2.0: a campaign week starts with last week's gold, upgrades, debt…
+    s.startGold = s.gold;
     E.startNight(s);
     return s;
   };
@@ -258,7 +263,7 @@
   }
   E.startNight = function (s) {
     s.night += 1;
-    s.focus = Math.max(1, E.focusMax(s) - s.focusPenalty + (s.focusBonus || 0) + (isN(s, 'still') ? 1 : 0) + (hasRelic(s, 'hourglass') ? 1 : 0));
+    s.focus = Math.max(1, E.focusMax(s) - s.focusPenalty + (s.focusBonus || 0) + (isN(s, 'still') ? 1 : 0) + (hasRelic(s, 'hourglass') ? 1 : 0) + (E.clause(s) === 'owl' ? 1 : 0));
     s.focusPenalty = 0; s.focusBonus = 0;
     const D = E.district(s), nm = E.nmod(s);
     if (nm) see(s, 'omens', nm);
@@ -266,12 +271,13 @@
     s.nightStats = { bought: 0, sold: 0, spent: 0, earned: 0, reqEarned: 0, profit: 0, goldStart: s.gold };
     s.mid = null; s.rentInfo = null; s.perkChoices = null; s.cur = null;
     const night = s.night;
-    const nS = (nm === 'market' ? 1 : 0) + 4 + (has(s, 'stool') ? 1 : 0) - (s.rep <= 2 ? 1 : 0) + (night >= 4 && !E.NO5TH ? 1 : 0); // v1.5: a 5th seller once late nights add Focus
-    const nB = 3 + (has(s, 'window') ? 1 : 0) + (s.rep >= 8 ? 1 : 0);
+    const nS = (nm === 'market' ? 1 : 0) + 4 + (has(s, 'stool') ? 1 : 0) - (s.rep <= 2 ? 1 : 0) + (night >= 4 && !E.NO5TH ? 1 : 0) + (E.clause(s) === 'lantern' ? 1 : 0); // v1.5: a 5th seller once late nights add Focus
+    const nB = 3 + (has(s, 'window') ? 1 : 0) + (s.rep >= 8 ? 1 : 0) + (E.clause(s) === 'window' ? 1 : 0);
     const dealIdx = s.asc >= 1 ? -1 : Math.floor(rnd(s) * nS); // one Desperate seller with a genuine item per night (Haunting 0 only)
     s.sellers = []; s.buyers = [];
     const sw = [['honest', 3], ['con', 2], ['desperate', 2], ['greedy', 2], ['mystic', night >= 2 ? 2 : 0.8]].map(([k, w]) => [k, D.sellerW && D.sellerW[k] != null ? D.sellerW[k] : w]);
-    const regP = D.regChance || 0.33, inRun = (k) => E.runBatches(s).includes(P.REGULARS[k].batch || 'oldtown');
+    const poached = (s.campaign && s.campaign.poached) || [];
+    const regP = (D.regChance || 0.33) + (E.clause(s) === 'lounge' ? 0.15 : 0), inRun = (k) => E.runBatches(s).includes(P.REGULARS[k].batch || 'oldtown');
     const regMax = night >= 4 ? 2 : 1;
     let regS = 0;
     const usedReg = {};
@@ -279,7 +285,7 @@
       let regId = null;
       const isDeal = i === dealIdx;
       if (!isDeal && regS < regMax && rnd(s) < regP) {
-        const pool = Object.keys(P.REGULARS).filter((k) => P.REGULARS[k].kind === 'seller' && !usedReg[k] && inRun(k));
+        const pool = Object.keys(P.REGULARS).filter((k) => P.REGULARS[k].kind === 'seller' && !usedReg[k] && inRun(k) && !poached.includes(k));
         if (pool.length) { regId = pick(s, pool); usedReg[regId] = 1; regS++; }
       }
       const pk = i === 0 && s.peek && s.peek.night === night ? s.peek : null; // v1.8 Ghost Lantern: the seller you saw last night
@@ -306,7 +312,7 @@
       if (isDeal) reserve = Math.min(reserve, Math.max(5, Math.round(item.base * 0.55)));
       s.sellers.push({
         id: i, type, regId, favour, name: R ? R.name : sn ? sn[0] : pick(s, def.names), avatar: R ? R.avatar : sn ? sn[1] : pick(s, def.avatar), demeanor: pick(s, def.demeanor), line: pick(s, def.line),
-        item, ask, reserve, patience: Math.max(1, def.patience + (has(s, 'smooth') ? 1 : 0) + fx.pat - (nm === 'downpour' ? 1 : 0) - (hasRelic(s, 'hourglass') ? 1 : 0)), read: false,
+        item, ask, reserve, patience: Math.max(1, def.patience + (has(s, 'smooth') ? 1 : 0) + fx.pat - (nm === 'downpour' ? 1 : 0) - (hasRelic(s, 'hourglass') ? 1 : 0) - (E.clause(s) === 'owl' ? 1 : 0)), read: false,
         readRange: [reserve, reserve]
       });
     }
@@ -335,7 +341,7 @@
     for (let i = 0; i < nB; i++) {
       let regId = null;
       if (regB < regMax && rnd(s) < regP) {
-        const pool = Object.keys(P.REGULARS).filter((k) => P.REGULARS[k].kind === 'buyer' && !usedReg[k] && inRun(k) && bw.find((w) => w[0] === P.REGULARS[k].type)[1] > 0);
+        const pool = Object.keys(P.REGULARS).filter((k) => P.REGULARS[k].kind === 'buyer' && !usedReg[k] && inRun(k) && !poached.includes(k) && bw.find((w) => w[0] === P.REGULARS[k].type)[1] > 0);
         if (pool.length) { regId = pick(s, pool); usedReg[regId] = 1; regB++; }
       }
       const R = regId ? P.REGULARS[regId] : null;
@@ -368,10 +374,12 @@
     const leg = s.inv.find((it) => it.legendary);
     if (leg && !s.buyers.some((b) => b.legendHunter)) { extraBuyer(s, 'collector'); const hb = s.buyers[s.buyers.length - 1]; hb.want = leg.cat; hb.legendHunter = true; hb.mult = rr(s, 1.05, 1.25); hb.name = 'A legend-hunter'; }
     if (hasRelic(s, 'hbell')) for (const b of s.buyers) b.patience += 1;
+    if (E.clause(s) === 'appraiser') for (const b of s.buyers) b.patience = Math.max(1, b.patience - 1);
+    if (s.campaign && E.campNight) E.campNight(s); // v2.0: the Rival's auction night, stolen goods
     for (const x of s.sellers) { see(s, 'ghosts', x.name); if (!x.item.frag) see(s, 'items', x.item.noun); if (x.regId) see(s, 'regulars', x.regId); }
     for (const b of s.buyers) { see(s, 'ghosts', b.name); if (b.regId) see(s, 'regulars', b.regId); }
     // the Collector's collection, foreshadowed from night 6
-    if (night >= 6 && !s.bossOwned) { const cs = Object.keys(P.CATS); const a = pick(s, cs); s.bossOwned = [a, pick(s, cs.filter((x) => x !== a))]; }
+    if (night >= E.lastNight(s) - 1 && !s.bossOwned) { const cs = Object.keys(P.CATS); const a = pick(s, cs); s.bossOwned = [a, pick(s, cs.filter((x) => x !== a))]; }
     questsForNight(s);
     s.phase = 'brief';
   };
@@ -471,12 +479,12 @@
       }
     }
     const open = s.quests.filter((q) => q.state === 'open');
-    if (s.night > 5 || open.length >= 2) return;
+    if (s.night > E.lastNight(s) - 2 || open.length >= 2) return;
     if (rnd(s) > (s.night === 1 ? 0.7 : 0.5)) return;
     const pool = Object.keys(P.QUESTS).filter((id) => E.runBatches(s).includes((P.REGULARS[id] && P.REGULARS[id].batch) || 'oldtown') && !s.quests.some((q) => q.regId === id && q.state === 'open') && E.rel(s, id) > -2);
     if (!pool.length) return;
     const regId = pick(s, pool), Q = P.QUESTS[regId];
-    const q = { id: (s.quests.length + 1), regId, cat: Q.cursed ? null : pick(s, Object.keys(P.CATS)), due: Math.min(7, s.night + (Q.cursed ? 3 : 2)), state: 'open', posted: s.night };
+    const q = { id: (s.quests.length + 1), regId, cat: Q.cursed ? null : pick(s, Object.keys(P.CATS)), due: Math.min(E.lastNight(s), s.night + (Q.cursed ? 3 : 2)), state: 'open', posted: s.night };
     s.quests.push(q);
   }
   E.questFits = function (s, q, it) {
@@ -486,11 +494,11 @@
   };
   E.questFor = function (s, it) { // the best open request this item could fill (v1.6)
     let best = null;
-    for (const q of (s.quests || [])) { if (q.state !== 'open' || !E.questFits(s, q, it)) continue; const pay = E.questPay(it, P.QUESTS[q.regId]); if (!best || pay > best.pay) best = { q, pay, regId: q.regId, name: P.REGULARS[q.regId].name }; }
+    for (const q of (s.quests || [])) { if (q.state !== 'open' || !E.questFits(s, q, it)) continue; const pay = E.questPay(it, P.QUESTS[q.regId], s); if (!best || pay > best.pay) best = { q, pay, regId: q.regId, name: P.REGULARS[q.regId].name }; }
     return best;
   };
   E.questCap = (it) => Math.max(it.paid * 2, it.paid + 30);
-  E.questPay = (it, Q) => Math.max(10, Math.min(Math.round((Q.basis === 'worth' ? E.worth(it) : it.base) * Q.pay), E.questCap(it)));
+  E.questPay = (it, Q, s) => Math.round(Math.max(10, Math.min(Math.round((Q.basis === 'worth' ? E.worth(it) : it.base) * Q.pay), E.questCap(it))) * (s && s.campaign && s.campaign.seal ? 1.5 : 1)); // v2.0: Grimshaw's Seal: requests pay +50%
   E.deliverQuest = function (s, qid, itemId) {
     if (!['brief', 'midnight'].includes(s.phase)) return { ok: false, msg: 'Requests are handled before opening or at the witching hour.' };
     const q = (s.quests || []).find((x) => x.id === qid && x.state === 'open');
@@ -503,7 +511,7 @@
       bumpReg(s, q.regId, -2, 'You tried to fob ' + R.pron + ' off with a forged ' + it.name + '.');
       return { ok: false, caught: true, msg: R.name + ' sees through the fake ' + it.name + '. Request failed. (−2 ❤️, −1 Reputation)' };
     }
-    const pay = E.questPay(it, Q);
+    const pay = E.questPay(it, Q, s);
     s.gold += pay; s.inv = s.inv.filter((x) => x !== it);
     s.totalProfit += pay - it.paid; s.bestSale = Math.max(s.bestSale, pay - it.paid);
     if (s.nightStats) { s.nightStats.earned += pay; s.nightStats.reqEarned = (s.nightStats.reqEarned || 0) + pay; s.nightStats.profit += pay - it.paid; s.nightStats.sold++; }
@@ -601,7 +609,7 @@
     return { ok: true };
   };
 
-  E.beginBuying = function (s) { s.phase = 'buy'; s.sIdx = 0; openSeller(s); };
+  E.beginBuying = function (s) { if (s.rival && !s.rival.done && E.beginRival) return E.beginRival(s); s.phase = 'buy'; s.sIdx = 0; openSeller(s); };
   function openSeller(s) {
     if (s.sIdx >= s.sellers.length) return E.beginSelling(s);
     const sel = s.sellers[s.sIdx];
@@ -617,6 +625,7 @@
     const freeKey = { appraise: 'loupe', seance: 'candle', read: 'spectacles' }[tool];
     if (has(s, freeKey) && !s.used[tool]) return 0;
     if (tool === 'appraise' && hasRelic(s, 'glass') && !s.used.appraise) return 0; // v1.8 Pawnbroker's Glass
+    if (tool === 'appraise' && E.clause(s) === 'appraiser' && !s.used.appraise) return 0; // v2.0 lease clause
     // v1.6: a second look at the same item (Appraise after Séance or vice versa) is free
     const c = s.cur, it = c && c.kind === 'seller' && c.sel && c.sel.item;
     if (!E.NOFREE2 && it && ((tool === 'appraise' && it.seanced) || (tool === 'seance' && it.appraised))) return 0;
@@ -870,6 +879,8 @@
     }
     if (!it.real && b.type === 'tourist' && rnd(s) < 0.35) s.reviews.push(it.name);
     if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type) && rnd(s) < 0.4) s.troubles.push(it.name);
+    s.catSold = s.catSold || {}; s.catSold[it.cat] = (s.catSold[it.cat] || 0) + 1;
+    if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type)) s.cursedSales = (s.cursedSales || 0) + 1; // v2.0: Death keeps a ledger of every curse you pass on
     return { outcome: 'sold', msg: c.msg, price, profit: c.profit };
   }
   E.acceptCounterFor = function (s, itemId) {
@@ -916,7 +927,7 @@
 
   /* ---------- midnight ---------- */
   E.beginMidnight = function (s) {
-    s.phase = 'midnight'; s.cur = null;
+    s.phase = 'midnight'; s.cur = null; s.insured = false;
     const lines = [];
     // reviews
     for (const nm of s.reviews || []) {
@@ -932,6 +943,7 @@
     else if (!has(s, 'salt')) {
       for (const it of [].concat(...s.inv.filter((i) => i.cursed).map((i) => (hasRelic(s, 'blackcat') ? [i, i] : [i])))) {
         if (!it.cursed || !s.inv.includes(it)) continue;
+        if (E.clause(s) === 'insurance' && !s.insured) { s.insured = true; lines.push({ t: 'good', txt: '🧿 Ghost Insurance pays out: the ' + it.name + '\u2019s curse does nothing tonight.' }); continue; }
         if (s.ups && s.ups.saltjar) { s.ups.saltjar = 0; lines.push({ t: 'good', txt: '🧂 Your salt jar swallows the ' + it.name + '\u2019s curse for tonight. (Salt jar used up)' }); continue; }
         const k = 1 + 0.15 * (s.night - 1);
         const eff = pick(s, ['till', 'till', 'vanish', 'mare']);
@@ -1130,12 +1142,15 @@
   /* ---------- v1.5: pawn advance (a loan against your shelves) ---------- */
   E.loanLimit = (s) => Math.max(0, r5((P.LOAN.share + (hasRelic(s, 'ledger') ? 0.15 : 0)) * s.inv.reduce((a, it) => a + (it.est[0] + it.est[1]) / 2, 0))); // v1.8.1 Ledger: +1 credit tier
   E.loanRepay = (amt, s) => (s && hasRelic(s, 'ledger') ? amt : Math.ceil(amt * (1 + P.LOAN.fee)));
-  E.canLoan = (s) => !s.loan && s.night <= 5 && ['brief', 'midnight', 'firesale'].includes(s.phase) && E.loanLimit(s) >= 10;
+  E.canLoan = (s) => !s.loan && s.night <= E.lastNight(s) - 2 && ['brief', 'midnight', 'firesale'].includes(s.phase) && E.loanLimit(s) >= 10;
   E.markerAmt = (s) => Math.round((20 + 5 * s.night) * (hasRelic(s, 'ledger') ? 1.5 : 1)); // v1.6: a once-per-run unsecured marker (Ledger: +50%)
   // v1.7 (round 7): 15% interest from night 4 (30% before), repaid in two halves over the next two dawns (one if the second would be night 7)
   E.markerRepay = (s, amt) => (hasRelic(s, 'ledger') ? amt : Math.ceil(amt * (1 + (s.night >= 4 ? 0.15 : P.LOAN.fee))));
-  E.markerParts = (s, total) => (s.night + 2 <= 6 ? [[s.night + 1, Math.ceil(total / 2)], [s.night + 2, total - Math.ceil(total / 2)]] : [[s.night + 1, total]]);
-  E.canMarker = (s) => !s.loan && !s.markerUsed && s.night <= 5 && ['brief', 'midnight', 'firesale', 'buy', 'sell'].includes(s.phase);
+  E.markerParts = (s, total) => { const L = E.lastNight(s), h = Math.ceil(total / 2);
+    if (s.night + 2 <= L - 1) return [[s.night + 1, h], [s.night + 2, total - h]];
+    if (s.campaign && s.campaign.week < 4) return [[s.night + 1, h], [L + 1, total - h]]; // v2.0: the second half carries into next week's first dawn
+    return [[s.night + 1, total]]; };
+  E.canMarker = (s) => !s.loan && !s.markerUsed && s.night <= E.lastNight(s) - 2 && ['brief', 'midnight', 'firesale', 'buy', 'sell'].includes(s.phase);
   E.takeMarker = function (s) {
     if (!E.canMarker(s)) return { ok: false, msg: s.markerUsed ? 'The pawnbroker\u2019s pawnbroker only trusts you once.' : s.loan ? 'Repay your advance first.' : 'Not now.' };
     const amt = E.markerAmt(s), total = E.markerRepay(s, amt), parts = E.markerParts(s, total);
@@ -1145,7 +1160,7 @@
     return out;
   };
   E.takeLoan = function (s, amt) {
-    if (!E.canLoan(s)) return { ok: false, msg: s.loan ? 'You already owe the pawn advance.' : s.night > 5 ? 'No advances this close to the Collector.' : 'Not enough stock to borrow against.' };
+    if (!E.canLoan(s)) return { ok: false, msg: s.loan ? 'You already owe the pawn advance.' : s.night > E.lastNight(s) - 2 ? 'No advances this close to the end of the week.' : 'Not enough stock to borrow against.' };
     amt = Math.max(10, Math.min(E.loanLimit(s), Math.round(amt || E.loanLimit(s))));
     s.gold += amt; s.loan = { amt, repay: E.loanRepay(amt, s), dueNight: s.night + 1 }; s.loansTaken = (s.loansTaken || 0) + 1;
     if (s.phase === 'firesale' && s.gold >= s.fire.due) settleRent(s, s.fire.due);
@@ -1153,14 +1168,20 @@
   };
   E.taxFor = (s, night) => (E.nmod(s, night) === 'tax' && night === s.night && s.nightStats ? Math.round(0.1 * Math.max(0, (s.nightStats.earned || 0) - (s.nightStats.reqEarned || 0))) : 0); // v1.8: request payouts are tax-free
   E.loanDue = (s, night) => (!s.loan ? 0 : s.loan.parts ? s.loan.parts.filter((p) => p[0] === night).reduce((a, p) => a + p[1], 0) : s.loan.dueNight === night ? s.loan.repay : 0);
-  E.dueFor = (s, night) => E.rentFor(s, night) + E.loanDue(s, night) + E.taxFor(s, night);
+  E.dueFor = (s, night) => E.rentFor(s, night) + E.loanDue(s, night) + E.taxFor(s, night) + (s.audit && s.audit.done && night === E.lastNight(s) ? s.audit.fines - s.audit.rebate : 0); // v2.0: Grimshaw's fines and rebates
+  E.weekBoss = (s) => (s && s.campaign && E.campBoss ? E.campBoss(s) : 'collector'); // v2.0: who comes on the week's last night
   E.payRent = function (s) {
     if (s.hold) E.forfeitHold(s);
-    if (s.night >= E.lastNight(s) && !(s.boss && s.boss.done)) return E.beginBoss(s);
+    if (s.night >= E.lastNight(s)) {
+      const k = E.weekBoss(s);
+      if (k === 'collector' && !(s.boss && s.boss.done)) return E.beginBoss(s);
+      if (k === 'inspector' && !(s.audit && s.audit.done)) return E.beginInspector(s);
+      if ((k === 'landlord' || k === 'death') && !(s.finale && s.finale.done)) return E.beginFinale(s, k);
+    }
     const due = E.dueFor(s, s.night);
     if (s.gold < due && (s.inv.length || E.canMarker(s))) {
       const pot = s.inv.reduce((a, it) => a + E.fireValue(it), 0);
-      const credit = (E.canMarker(s) ? E.markerAmt(s) : 0) + (E.canLoan(s) || (!s.loan && s.night <= 5 && E.loanLimit(s) >= 10) ? E.loanLimit(s) : 0);
+      const credit = (E.canMarker(s) ? E.markerAmt(s) : 0) + (E.canLoan(s) || (!s.loan && s.night <= E.lastNight(s) - 2 && E.loanLimit(s) >= 10) ? E.loanLimit(s) : 0);
       if (s.gold + pot + credit >= due) { s.phase = 'firesale'; s.fire = { due }; return { firesale: true }; }
       for (const it of s.inv.slice()) fireOne(s, it);
     }
@@ -1431,7 +1452,8 @@
     s.soulSold = true; B.done = true; B.how = 'soul'; B.rounds = Math.max(1, B.round);
     s.rentInfo = { due: B.D, fire: s.fireLog.splice(0), fireTotal: 0, paid: 0, ok: true, boss: true, how: 'soul', items: [] };
     s.phase = 'rent';
-    finish(s, false);
+    if (s.campaign) { s.nightsDone = s.night; s.history.push({ night: s.night, gold: s.gold }); } // v2.0: the week goes on; Death will remember
+    finish(s, !!s.campaign);
     return { outcome: 'deal', soul: true };
   };
   E.bossWalk = function (s, override) {
@@ -1482,7 +1504,7 @@
       const curse = s.mid && s.mid.lines && s.mid.lines.find((l) => l.t === 'bad' && /cursed/.test(l.txt));
       const cm = curse && curse.txt.match(/The cursed (.+?) (rattles|dissolves|fills)/);
       if (s.soulSold) epitaph = 'Sold their soul for a clean ledger';
-      else if (s.night >= 7) epitaph = 'Collected by the Collector';
+      else if (s.night >= E.lastNight(s)) epitaph = E.bossEpitaph ? E.bossEpitaph(s) : 'Collected by the Collector';
       else if (cm) epitaph = 'Haunted by a cursed ' + cm[1];
       else if (short > 0 && short <= 10) epitaph = 'Evicted over ' + short + ' measly gold';
       else if (ri.loan) epitaph = 'Owed the pawnbroker\u2019s pawnbroker';
@@ -1491,7 +1513,9 @@
     }
     s.result = { practice: !!s.practice, district: s.district || 'oldtown', win, diedNight: win ? null : s.night, epitaph, bestFlip: s.bestFlip || null, friends: Object.values(s.regs || {}).filter((r) => r.rel >= 2).length, bossPaid: s.boss && s.boss.paid != null ? s.boss.paid : (s.boss && s.boss.walked && s.rentInfo ? s.rentInfo.paid : null), score: fscore, ink, nights: s.nightsDone, profit: s.totalProfit, gold: s.gold, rep: s.rep, soul: !!s.soulSold, bossBonus: !!s.bossBonus, walked: !!(s.boss && s.boss.walked), mods: (s.mods || []).slice(), quests: s.questsDone || 0, saved, weekly: s.weekly || null, coin: !!(s.boss && (s.boss.coinWon || s.boss.coinLost)),
       reachedBoss: !!s.boss, bossRounds: s.boss ? s.boss.rounds || s.boss.round : null, legend: s.legend ? { id: s.legend.id, stage: s.legend.stage, reward: s.legend.reward || null, relic: s.legend.relic || null } : null, relics: (s.relics || []).slice() };
+    if (s.campaign && E.campFinish) E.campFinish(s, win); // v2.0 The Long Lease: close the week
   }
+  E.finish = finish;
   /* v1.4: weekly seeded challenge (same character, modifiers and ghosts for everyone, all ISO week) */
   E.isoWeek = function (date) {
     const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -1547,4 +1571,5 @@
   E.newAchievements = function (s, L, have) {
     return Object.keys(E.achChecks).filter((id) => !(have && have[id]) && E.achChecks[id](s, L || {}));
   };
+  if (typeof module !== 'undefined' && typeof require === 'function') require('./campaign.js'); // v2.0 The Long Lease (browser: <script> tag)
 })();

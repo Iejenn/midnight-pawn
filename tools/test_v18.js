@@ -11,7 +11,7 @@ function toBoss(seed, asc, gold, extra, opts) {
   s.bossWant = 'jewelry'; s.bossOwned = ['weapons', 'art'];
   if (extra) extra(s); E.beginBoss(s); return s;
 }
-A(/^1\.8/.test(P.VERSION) && P.STATE_V === 3, 'version 1.8, state v3');
+A(/^(1\.8|2\.)/.test(P.VERSION) && P.STATE_V === 3, 'version 1.8+, state v3');
 // A) boss bugs
 { let acc = 0; for (let i = 0; i < 200; i++) { const s = toBoss('a' + i, i % 5, 2000); const B = s.boss; const r = E.bossOffer(s, Math.min(s.gold, B.claimed + 50), B.variant === 'demanding' ? [B.demandId] : []); if (r && r.outcome === 'deal') acc++; }
   A(acc === 0, 'round 1 is never accepted, even above his claim (all variants)'); }

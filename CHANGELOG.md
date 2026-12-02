@@ -1,5 +1,43 @@
 # Changelog
 
+## v2.0 — 2 December 2026: The Long Lease
+
+A four-week campaign alongside normal runs, the Daily, the Weekly and the Collector rehearsal. Start it from the title screen (📜 The Long Lease). It is saved after every night, and **Continue The Long Lease** picks it up again.
+
+### Structure
+- **Four weeks of 5 / 6 / 6 / 7 nights.** Each week ends with a different boss:
+  1. 🎩 **The Collector**: the night-7 haggle you know, on night 5.
+  2. 🧐 **Inspector Grimshaw** audits your shelves item by item. For each one, *swear it's clean* (clean: a stamp and −25g off the rent; fake, cursed or stolen: a large fine, −1 Rep, and the item is confiscated) or *own up* (smaller fixed fines, stolen goods confiscated without a fine). Three clean stamps earn his **Seal**, so requests pay +50% next week.
+  3. 🦊 **Madame Vex, the Rival**: an auction for 3 lots in one night. She opens, you raise by her step, ties go to her, and you pay only for what you win. **Read Her** (1 ⚡) shows how high she will go. If she wins 2 of 3, she poaches one of your regulars for the rest of the lease. A regular at 3 ❤️ won't go.
+  4. 🏰 **The Landlord**: the whole lease in one sum (it grows with your wealth), plus 3 demands drawn from the whole campaign: a category you sold, a piece from a district you worked, a condition, and so on. Each demand you meet takes 12% off; each one you miss adds 7%. Regulars at 2+ ❤️ co-sign for −4% each.
+  - 💀 **Death comes instead** if you sold your soul or made more than 3 cursed sales during the lease. He asks the lease plus 20g per sin, and more for a sold soul. Hand back cursed items (worth 1.5×) or shuffle the deck (±30%). Paying him is the *bargain* ending.
+- **Endings:** the Long Lease is yours (+300) · a bargain with Death (+150) · taken by Death · evicted · fell in week N.
+- **Stolen goods:** in the campaign, cons and desperate sellers sometimes bring stolen items ("No bill of sale…", asked about 15% lower). Grimshaw fines them.
+
+### Between weeks
+- **Leftover stock sells at 60%.** You carry at most 150g + 25% of the surplus. The rest goes into a **lease deposit** that counts toward your score. Each new week starts with at least your shopkeeper's starting gold × 1.4.
+- **Rent restarts each week** from a higher base: +10g, +15g and then +20g on top of the normal curve, which climbs a little less steeply.
+- **Choose 3 things:** a **relic** left by the boss, the **district** for next week (2 choices, each showing its omen mix), and a **lease clause** (2 of 9; each has one perk and one drawback for that week). Then read the Landlord's letter.
+- **Carried between weeks:** relics (1 slot in week 1, then 2, then 3), regulars and their hearts, shop upgrades, Reputation, the Codex, marker debt and your sins.
+- **Lease clauses:** Late Hours, Bay Window, Ghost Insurance, House Appraiser, Rent Holiday, Regulars' Lounge, Consignment Deal, Night Owl, Signing Bonus.
+- **Losing a week** ends the lease, but you keep your Ink and Codex. At Haunting 0 you can **retry the week** from its save.
+- The **result card** and share text show the weeks survived, the ending and the lease total. Endless, Daily and Weekly are unchanged.
+
+### Debug jumps (not saved)
+- `?boss=inspector`, `?boss=rival`, `?boss=landlord`, `?boss=death` (add `&h=1`…`&h=5` for a Haunting level).
+
+### Balance (1,000 simulated leases per row)
+| bot | H | lease won | survived wk1 / 2 / 3 / 4 | boss loss: Collector / Grimshaw / Vex / Landlord / Death |
+|---|---|---|---|---|
+| smart | 0 | **29%** | 65% / 52% / 45% / 29% | 22% / 10% / 7% / 26% / 31% |
+| smart | 1 | 11% | 56% / 39% / 27% / 11% | 32% / 17% / 16% / 39% / 46% |
+| careless | 0 | 0% | 32% / 11% / 4% / 0% | 41% / 35% / 28% / 100% / 75% |
+
+Normal runs are unchanged: smart H0 42%, H1 29%.
+
+### Tech
+- New `js/campaign.js` (rules and state). `E.lastNight(s)` replaces every hard-coded night 7. New tests are in `tools/test_v20.js`, and the campaign sim is `tools/sim_campaign.js`. The Playwright run is `tools/playtest_v20.py` (desktop and 390px): it plays week 1 through the Collector, does the interlude, starts week 2, reloads and Continues, then tests the 4 debug bosses.
+
 ## v1.8.1 — 2 December 2026: round 9 polish
 
 Soccie round 9: "the best version so far". She won a full H0 run (score 856), the Collector read clearly, and no bug blocked play. These are her fixes.

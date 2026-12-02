@@ -15,6 +15,7 @@ const mid = (it) => (it.est[0] + it.est[1]) / 2;
 function playNight(s, strat) {
   questsAndUpgrades(s, strat);
   E.beginBuying(s);
+  if (s.phase === 'rival') rivalBot(s, strat); // v2.0 campaign week 3
   const wants = s.buyers.map((b) => b);
   const occ = s.buyers.some((b) => b.type === 'occultist');
   while (s.phase === 'buy') {
@@ -91,6 +92,8 @@ function playNight(s, strat) {
   E.payRent(s);
   if (s.phase === 'firesale') E.autoFire(s);
   if (s.phase === 'boss') bossBot(s, strat);
+  if (s.phase === 'inspector') { auditBot(s, strat); E.payRent(s); if (s.phase === 'firesale') E.autoFire(s); }
+  if (s.phase === 'finale') finaleBot(s, strat);
   E.afterRent(s);
   if (s.phase === 'perk') E.pickPerk(s, s.perkChoices[0]);
 }
@@ -125,6 +128,62 @@ function bossBot(s, strat) {
     }
   }
   if (s.phase === 'boss') E.bossWalk(s);
+}
+/* ---------- v2.0 campaign bosses ---------- */
+const BILL = 'No bill of sale';
+function rivalBot(s, strat) {
+  let g = 0;
+  while (s.phase === 'rival' && g++ < 60) {
+    const R = s.rival;
+    if (R.done) { E.rivalClose(s); break; }
+    const L = E.rivalLot(s), it = L.item;
+    if (L.state !== 'open') { E.rivalNext(s); continue; }
+    if (strat !== 'careless' && s.focus > 0 && !it.appraised) E.useTool(s, 'appraise');
+    if (strat !== 'careless' && s.focus > 0 && !it.seanced && it.tells.length) E.useTool(s, 'seance');
+    const fake = it.appraised ? !it.real : false, cursed = it.seanced && it.cursed;
+    const v = it.appraised ? E.worth(it) : mid(it);
+    const reserve = strat === 'careless' ? 0 : Math.round(E.rentFor(s, s.night) * 0.6);
+    const cap = strat === 'careless' ? v * 1.1 : fake ? 0 : v * (cursed ? 0.6 : +(process.env.RIVAL_K || 0.95));
+    const min = E.rivalMin(s);
+    if (min > cap || min > s.gold - reserve || s.inv.length >= E.shelfMax(s)) { E.rivalNext(s); continue; }
+    E.rivalBid(s, min);
+    if (L.state !== 'open') E.rivalNext(s);
+  }
+}
+function auditBot(s, strat) {
+  let g = 0;
+  while (s.audit && !s.audit.done && g++ < 30) {
+    const it = E.auditItem(s); if (!it) break;
+    const hot = it.tells.some((t) => t.indexOf(BILL) === 0);
+    const clean = it.appraised && it.real && it.seanced && !it.cursed && !hot;
+    E.auditChoose(s, strat === 'careless' ? 'vouch' : clean ? 'vouch' : 'declare');
+  }
+}
+function finaleBot(s, strat) {
+  const F = s.finale;
+  if (F.kind === 'death') {
+    for (const it of s.inv.filter((x) => x.cursed && (x.seanced || x.whispered))) E.finaleGive(s, 0, it.id);
+    if (strat === 'careless' || (E.finaleTotal(s) > s.gold + s.inv.reduce((a, it) => a + E.fireValue(it), 0))) E.finaleDeck(s);
+  } else {
+    F.demands.forEach((d, i) => { const fit = s.inv.filter((it) => E.finaleFits(s, d, it) && !F.demands.some((o) => o.item === it.id)).sort((a, b) => E.worth(a) - E.worth(b))[0]; if (fit && (strat === 'careless' || E.fireValue(fit) < d.credit + d.pen || E.worth(fit) * 0.9 < d.credit + d.pen)) E.finaleGive(s, i, fit.id); });
+  }
+  E.finalePay(s);
+}
+function campaign(strat, seed, char, asc, meta) {
+  let s = E.newCampaign({ seedStr: 'c' + seed, char: char || 'quill', asc: asc || 0, meta: meta || {}, relics: process.env.RELICS ? process.env.RELICS.split(',') : [] });
+  const order = (process.env.CLAUSES || 'owl,lantern,window,appraiser,consign,lounge,insurance,holiday,bonus').split(',');
+  let guard = 0;
+  while (guard++ < 40) {
+    while (s.phase !== 'win' && s.phase !== 'over' && guard++ < 40) playNight(s, strat);
+    const C = s.campaign;
+    if (C.over || s.phase === 'over') return s;
+    const W = s.weekEnd;
+    E.weekPick(s, 'district', W.districts[0]);
+    E.weekPick(s, 'clause', strat === 'careless' ? W.clauses[0] : W.clauses.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b))[0]);
+    if (W.relics.length) E.weekPick(s, 'relic', W.relics[0]);
+    s = E.nextWeek(s);
+  }
+  return s;
 }
 function questsAndUpgrades(s, strat) {
   if (E.canAssemble(s) && !process.env.NOLEGENDPLAY) E.assemble(s, process.env.LEGEND_RELIC ? 'relic' : 'keep');
