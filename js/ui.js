@@ -53,12 +53,12 @@
     const stage = document.querySelector('.stage');
     if (stage && ui.fx) { stage.classList.add(ui.fx); ui.fx = ''; }
     const sig = ui.screen + (G ? G.phase + G.night + G.sIdx + G.bIdx : '');
-    if (sig !== ui.lastSig) { ui.lastSig = sig; window.scrollTo({ top: 0 }); }
+    if (sig !== ui.lastSig) { ui.lastSig = sig; window.scrollTo({ top: 0 }); const fi = document.querySelector('.stage') || $app.firstElementChild; if (fi) fi.classList.add('fade-in'); }
   }
 
   function titleScreen() {
     const run = G && G.phase !== 'over' && G.phase !== 'win' ? G : null;
-    return `<div class="title fade-in">
+    return `<div class="title">
       <div class="moon">🌙</div>
       <div class="logo"><small>A HAGGLING ROGUELITE</small>MIDNIGHT<br>PAWN</div>
       <p class="tagline">You run the only pawn shop in the afterlife. Buy from shady ghosts, spot the fakes, dodge the curses, sell at midnight &mdash; and pay the rent for seven nights. Or join the customers.</p>
@@ -81,10 +81,10 @@
         <span class="ico">${c.avatar}</span><b>${c.name}</b><span class="dim">${c.blurb}</span>
         ${un ? '' : `<span class="tag gold">🔒 Unlock in the Back Room · ${c.cost} Ink</span>`}</button>`;
     }).join('');
-    return `<div class="col fade-in" style="padding-top:10px">
+    return `<div class="col" style="padding-top:10px">
       <div class="row"><button class="btn sm" data-act="title">← Back</button><h2>Choose your shopkeeper</h2></div>
       <div class="cards">${chars}</div>
-      ${save.maxAsc > 0 ? `<div class="panel row"><b>Haunting level</b><button class="btn sm" data-act="asc" data-d="-1">−</button><b class="gold">${s.asc}</b><button class="btn sm" data-act="asc" data-d="1">+</button><span class="dim">Rent +${s.asc * 10}% (win to unlock higher levels)</span></div>` : ''}
+      ${save.maxAsc > 0 ? `<div class="panel row"><b>Haunting level</b><button class="btn sm" data-act="asc" data-d="-1">−</button><b class="gold">${s.asc}</b><button class="btn sm" data-act="asc" data-d="1">+</button><span class="dim">Rent +${s.asc * 12}%, sellers +${s.asc * 5}% stingier${s.asc >= 3 ? ', −1 Focus' : ''} (win to unlock higher levels)</span></div>` : ''}
       <div class="panel row"><label for="seed" class="dim">Custom seed (optional, same seed = same ghosts)</label><input id="seed" class="seedin" value="${esc(s.seed)}" placeholder="random" maxlength="24" style="background:#0006;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit"></div>
       <button class="btn primary big" data-act="start" ${save.chars[s.char] ? '' : 'disabled'}>Open the shop 🕯️</button>
     </div>`;
@@ -99,7 +99,7 @@
     const chars = Object.entries(P.CHARS).filter(([id, c]) => c.cost).map(([id, c]) =>
       `<div class="panel row"><span style="font-size:2rem">${c.avatar}</span><div style="flex:1;min-width:180px"><b>${c.name}</b><div class="dim">${c.blurb}</div></div>
       ${save.chars[id] ? '<span class="tag good">Hired</span>' : `<button class="btn sm primary" data-act="buychar" data-id="${id}" ${save.ink < c.cost ? 'disabled' : ''}>${c.cost} ✒️</button>`}</div>`).join('');
-    return `<div class="col fade-in" style="padding-top:10px">
+    return `<div class="col" style="padding-top:10px">
       <div class="row"><button class="btn sm" data-act="title">← Back</button><h2>The Back Room</h2><span class="spacer"></span><span class="tag gold" style="font-size:1rem">${save.ink} ✒️ Soul Ink</span></div>
       <p class="dim" style="margin:0">Every run earns Soul Ink &mdash; even the ones that end badly. Spend it on permanent upgrades.</p>
       <h3>Upgrades</h3>${items}<h3>Shopkeepers</h3>${chars}</div>`;
@@ -128,13 +128,13 @@
 
   /* ---- game ---- */
   function hud() {
-    const s = G, due = E.rentFor(s, Math.min(s.night, 7));
+    const s = G, due = E.rentFor(s, Math.min(s.night + (s.phase === 'perk' ? 1 : 0), 7));
     const nights = Array.from({ length: 7 }, (_, i) => '<i class="' + (i + 1 < s.night ? 'done' : i + 1 === s.night ? 'now' : '') + '"></i>').join('');
     return `<div class="hud">
       <div class="chip"><div class="nights" title="Night ${s.night} of 7">${nights}</div></div>
       <div class="chip" id="goldchip">🪙 ${s.gold}g</div>
       <div class="chip" title="Reputation: affects customers and prices">⭐ ${s.rep}<small>/10</small></div>
-      <div class="chip" title="Focus: spent on Appraise, Séance, Read Them">⚡ ${pips(s.focus, Math.max(s.focus, s.focusBase + (E.has(s, 'tea') ? 1 : 0)))} </div>
+      <div class="chip" title="Focus: spent on Appraise, Séance, Read Them">⚡ ${pips(s.focus, Math.max(s.focus, s.focusBase + (E.has(s, 'tea') ? 1 : 0) - (s.asc >= 3 ? 1 : 0)))} </div>
       <div class="chip" title="Rent due at dawn">🏚️ ${due}g<small> due</small></div>
       <button class="btn sm menu-btn" data-act="menu" aria-label="Menu">☰</button></div>`;
   }
@@ -160,7 +160,7 @@
     else if (s.phase === 'midnight') body = midnightPanel();
     else if (s.phase === 'perk') body = perkPanel();
     else if (s.phase === 'over' || s.phase === 'win') body = endPanel();
-    return hud() + `<div class="layout"><div class="stage">${body}</div>${shelf()}</div>`;
+    return hud() + `<div class="layout ${s.phase === 'sell' ? 'sellmode' : ''}"><div class="stage">${body}</div>${shelf()}</div>`;
   }
 
   function briefPanel() {
@@ -170,8 +170,8 @@
       return `<div class="qchip"><span class="i">${d.icon}</span><span><b>${d.label}</b>${x.want ? ' wants ' + cat(x.want).icon + ' ' + cat(x.want).label : x.type === 'occultist' ? ' wants 👻 cursed' : x.type === 'tourist' ? ' wants anything spooky' : ''}<br><span class="dim">${esc(d.desc)}</span></span></div>`;
     }).join('');
     return `<div class="phase-title"><h2>Night ${s.night} <span class="dim">of 7</span></h2><span class="dim">${P.NIGHT_TITLES[s.night - 1]}</span></div>
-      <div class="panel col fade-in">
-        <div class="row"><span style="font-size:2rem">🏚️</span><div><b>Rent at dawn: ${g(due)}</b><div class="dim">You have ${g(s.gold)}.${s.night === 7 ? ' <b class="red">Final night.</b>' : ''}</div></div></div>
+      <div class="panel col">
+        <div class="row" style="flex-wrap:nowrap"><span style="font-size:2rem">🏚️</span><div><b>Rent at dawn: ${g(due)}</b><div class="dim">You have ${g(s.gold)}.${s.night === 7 ? ' <b class="red">Final night.</b>' : ''}</div></div></div>
         <div><b>🔮 Tonight&rsquo;s buyers (they arrive at midnight)</b><div class="queue" style="margin-top:8px;flex-direction:column">${b}</div></div>
         <div class="hint">${s.night <= 2 ? 'Tip: buy stock these buyers want, cheap enough to leave a profit. ' : ''}${s.sellers.length} sellers will visit you at dusk. You have ${s.focus} ⚡ Focus tonight.</div>
         <button class="btn primary big" data-act="open">Open the shop 🔔</button>
@@ -206,7 +206,7 @@
     }
     return `<div class="phase-title"><h2>🌆 Dusk <span class="dim">· seller ${s.sIdx + 1}/${s.sellers.length}</span></h2></div>
       <div class="queue">${queue}</div>
-      <div class="panel col fade-in" id="sellercard">
+      <div class="panel col" id="sellercard">
         <div class="person"><div class="avatar">${sel.avatar}</div><div style="flex:1"><b style="font-size:1.1rem">${esc(sel.name)}</b> ${sel.read ? `<span class="tag">${def.label}</span>` : ''}<div class="dim" style="font-size:.88rem">${esc(sel.demeanor)}</div>
           <div class="bubble ${msgCls}">${esc(c.msg)}</div></div></div>
         ${readBox}
@@ -241,7 +241,7 @@
     }
     return `<div class="phase-title"><h2>🌙 Midnight <span class="dim">· buyer ${s.bIdx + 1}/${s.buyers.length}</span></h2></div>
       <div class="queue">${queue}</div>
-      <div class="panel col fade-in">
+      <div class="panel col">
         <div class="person"><div class="avatar buyer">${def.icon}</div><div style="flex:1"><b style="font-size:1.1rem">${esc(b.name)}</b> <span class="tag">${def.label}</span>
           <div class="dim" style="font-size:.88rem">${esc(def.desc)}</div>
           <div class="row" style="margin-top:4px">${wants}<span class="tag">Dressed ${b.dress}</span><span class="pat">Patience ${pips(c.patience, b.patience, 'p')}</span></div>
@@ -255,11 +255,11 @@
     const lines = m.lines.length ? m.lines.map((l) => `<div class="l ${l.t}">${esc(l.txt)}</div>`).join('') : '<div class="l good">The night is quiet. The shop creaks, but nothing worse.</div>';
     let evHtml = '';
     if (ev) {
-      evHtml = `<div class="panel col" style="border-color:var(--purple)"><div class="row"><span style="font-size:2.4rem">${ev.icon}</span><div><h3>${esc(ev.title)}</h3><div>${esc(ev.text)}</div></div></div>
+      evHtml = `<div class="panel col" style="border-color:var(--purple)"><div class="row" style="flex-wrap:nowrap"><span style="font-size:2.4rem">${ev.icon}</span><div><h3>${esc(ev.title)}</h3><div>${esc(ev.text)}</div></div></div>
         ${m.resolved ? `<div class="report"><div class="l ${/\(\+|lose|Nothing lost|adores|chase/i.test(ev.outcome) ? 'good' : ''}">${esc(ev.outcome)}</div></div>` : `<div class="actions">${ev.choices.map((c) => `<button class="btn" data-act="event" data-id="${c.id}">${esc(c.label)}</button>`).join('')}</div>`}</div>`;
     }
     return `<div class="phase-title"><h2>🕛 The witching hour</h2></div>
-      <div class="panel col fade-in"><div class="sum"><div><b>${s.nightStats.sold}</b><span>sold</span></div><div><b>${s.nightStats.bought}</b><span>bought</span></div><div><b>${s.gold - s.nightStats.goldStart >= 0 ? '+' : ''}${s.gold - s.nightStats.goldStart}g</b><span>net tonight</span></div></div>
+      <div class="panel col"><div class="sum"><div><b>${s.nightStats.sold}</b><span>sold</span></div><div><b>${s.nightStats.bought}</b><span>bought</span></div><div><b>${s.gold - s.nightStats.goldStart >= 0 ? '+' : ''}${s.gold - s.nightStats.goldStart}g</b><span>net tonight</span></div></div>
       <div class="report">${lines}</div></div>${evHtml}
       <button class="btn primary big" data-act="dawn" ${m.resolved ? '' : 'disabled'}>Dawn breaks — pay the rent 🏚️</button>`;
   }
@@ -268,22 +268,22 @@
     const s = G, r = s.rentInfo;
     const fire = r.fire.length ? `<div class="report"><div class="l bad">🔥 Fire sale! You had to dump: ${r.fire.map((f) => f.icon + ' ' + esc(f.name) + ' (' + f.v + 'g)').join(', ')}</div></div>` : '';
     const win = s.phase === 'win';
-    return `<div class="phase-title"><h2>☀️ Dawn</h2></div><div class="panel col fade-in">
-      ${r.ok ? `<div class="row"><span style="font-size:2.4rem">${s.night === 7 ? '💀' : '🏚️'}</span><div><b style="font-size:1.2rem">${s.night === 7 ? 'The Collector takes the Debt' : 'Rent paid'}: ${g(r.paid)}</b><div class="dim">You have ${g(s.gold)} left.</div></div></div>${fire}`
-        : `<div class="row"><span style="font-size:2.4rem">🔒</span><div><b class="red" style="font-size:1.2rem">You can&rsquo;t pay the ${r.due}g.</b><div class="dim">You only have ${s.gold}g and nothing left to sell.</div></div></div>${fire}`}
+    return `<div class="phase-title"><h2>☀️ Dawn</h2></div><div class="panel col">
+      ${r.ok ? `<div class="row" style="flex-wrap:nowrap"><span style="font-size:2.4rem">${s.night === 7 ? '💀' : '🏚️'}</span><div><b style="font-size:1.2rem">${s.night === 7 ? 'The Collector takes the Debt' : 'Rent paid'}: ${g(r.paid)}</b><div class="dim">You have ${g(s.gold)} left.</div></div></div>${fire}`
+        : `<div class="row" style="flex-wrap:nowrap"><span style="font-size:2.4rem">🔒</span><div><b class="red" style="font-size:1.2rem">You can&rsquo;t pay the ${r.due}g.</b><div class="dim">You only have ${s.gold}g and nothing left to sell.</div></div></div>${fire}`}
       <button class="btn primary big" data-act="afterrent">${r.ok ? (win ? 'See what happens →' : 'Continue →') : 'The lights go out →'}</button></div>`;
   }
 
   function perkPanel() {
     const s = G;
     return `<div class="phase-title"><h2>🎁 Pick a perk</h2><span class="dim">Night ${s.night} survived. Choose how your shop evolves.</span></div>
-      <div class="cards fade-in">${s.perkChoices.map((id) => { const p = P.PERKS[id]; return `<button class="perk" data-act="perk" data-id="${id}"><span class="ico">${p.icon}</span><b>${p.name}</b><span class="dim">${p.desc}</span></button>`; }).join('')}</div>
+      <div class="cards">${s.perkChoices.map((id) => { const p = P.PERKS[id]; return `<button class="perk" data-act="perk" data-id="${id}"><span class="ico">${p.icon}</span><b>${p.name}</b><span class="dim">${p.desc}</span></button>`; }).join('')}</div>
       <div class="row"><button class="btn sm ghost" data-act="perk" data-id="">Skip</button>${s.perks.length ? '<span class="dim">Owned: ' + s.perks.map((p) => P.PERKS[p].icon).join(' ') + '</span>' : ''}</div>`;
   }
 
   function endPanel() {
     const s = G, r = s.result, win = r.win;
-    return `<div class="panel col fade-in" style="text-align:center;align-items:center;padding:26px">
+    return `<div class="panel col" style="text-align:center;align-items:center;padding:26px">
       <div style="font-size:4rem">${win ? '🏆' : '💀'}</div>
       <h2 style="font-size:2rem">${win ? 'You paid the Debt!' : 'The shop goes dark'}</h2>
       <p class="dim" style="max-width:460px">${win ? 'Seven nights, one very satisfied Collector, and a shop full of dubious antiques. You are now officially the afterlife\u2019s finest pawnbroker.' : 'Night ' + (s.night) + ' was one too many. The rent ghost seals the door. A new tenant moves in within the hour.'}</p>

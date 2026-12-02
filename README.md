@@ -1,0 +1,11 @@
+# 🕯️ Midnight Pawn
+
+A haggling roguelite. You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
+
+**▶ Play:** (link added after Pages deploy)
+
+- ~10 minutes per run, lots of ways to lose, a Back Room of permanent upgrades, 4 shopkeepers, a Daily Haunt.
+- Works on desktop and phone. Progress is saved in your browser.
+- Plain static site (HTML/CSS/JS), no build step. Open `index.html` or serve the folder.
+
+See [DESIGN.md](DESIGN.md) and [PLAYTEST.md](PLAYTEST.md).

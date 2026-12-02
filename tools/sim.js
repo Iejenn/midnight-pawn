@@ -9,7 +9,11 @@ function playNight(s, strat) {
   const occ = s.buyers.some((b) => b.type === 'occultist');
   while (s.phase === 'buy') {
     const c = s.cur; const sel = c.sel, it = sel.item;
-    if (strat === 'careless') {
+    if (strat === 'ladder') {
+      const lim = mid(it) * 0.8;
+      for (const f of [0.45, 0.55, 0.65, 0.75]) { if (c.done || s.inv.length >= E.shelfMax(s)) break; const pr = Math.min(sel.ask * f, c.ask * f / 0.45 * 0.45 + 0); if (pr > lim || pr > s.gold) break; E.offerBuy(s, Math.max(1, pr)); }
+      if (!c.done) E.dismissSeller(s);
+    } else if (strat === 'careless') {
       E.offerBuy(s, sel.ask * 0.8); if (!c.done) E.offerBuy(s, c.ask);
     } else {
       const wanted = wants.some((b) => b.want === it.cat || b.type === 'fence' || !b.want);
@@ -68,7 +72,8 @@ function run(strat, seed, char, asc, meta) {
   return s;
 }
 const N = +process.argv[2] || 300;
-for (const strat of ['careless', 'smart', 'oracle']) {
+if (process.argv[5]) { const all={gold1:1,gold2:1,focus:1,rep:1,fair:1,gift:1,rent:1}; for (const strat of ['smart','oracle']) for (const asc of [0,1,2,3,4,5]) { let w=0; for (let i=0;i<N;i++){ if(run(strat,i,'quill',asc,all).phase==='win') w++; } console.log('FULL META',strat,'asc',asc,'win%',(100*w/N).toFixed(0)); } process.exit(0); }
+for (const strat of (process.argv[4] ? [process.argv[4]] : ['careless', 'smart', 'oracle', 'ladder'])) {
   for (const [char, asc] of [['quill', 0], ['gus', 0], ['odile', 0], ['dottie', 0], ['quill', 3]]) {
     let wins = 0, nights = 0, score = 0;
     for (let i = 0; i < N; i++) { const s = run(strat, i, char, asc, { fair: true }); if (s.phase === 'win') wins++; nights += s.nightsDone; score += s.result.score; }

@@ -33,7 +33,7 @@
   E.shelfMax = (s) => 6 + (has(s, 'shelf') ? 2 : 0);
   E.worth = (it) => (it.real ? it.base : Math.max(5, Math.round(it.base * 0.15)));
   E.rentFor = function (s, night) {
-    let r = P.RENT[night - 1] * (1 + 0.1 * s.asc) * (s.char.rentMult || 1);
+    let r = P.RENT[night - 1] * (1 + 0.12 * s.asc) * (s.char.rentMult || 1);
     if (has(s, 'cashbox')) r *= 0.9;
     if (night === 1 && s.metaRent) r = 0;
     return Math.round(r);
@@ -101,7 +101,7 @@
   /* ---------- night setup ---------- */
   E.startNight = function (s) {
     s.night += 1;
-    s.focus = Math.max(1, s.focusBase + (has(s, 'tea') ? 1 : 0) - s.focusPenalty);
+    s.focus = Math.max(1, s.focusBase + (has(s, 'tea') ? 1 : 0) - s.focusPenalty - (s.asc >= 3 ? 1 : 0));
     s.focusPenalty = 0;
     s.used = {};
     s.nightStats = { bought: 0, sold: 0, spent: 0, earned: 0, goldStart: s.gold };
@@ -115,7 +115,7 @@
       const type = wpick(s, sw), def = P.SELLERS[type];
       const item = E.genItem(s, night, type);
       const ask = r5(item.base * rr(s, def.ask[0], def.ask[1]));
-      const reserve = Math.max(5, Math.round(ask * rr(s, def.reserve[0], def.reserve[1])));
+      const reserve = Math.max(5, Math.round(ask * rr(s, def.reserve[0], def.reserve[1]) * (1 + 0.05 * s.asc)));
       s.sellers.push({
         id: i, type, name: pick(s, def.names), avatar: pick(s, def.avatar), demeanor: pick(s, def.demeanor), line: pick(s, def.line),
         item, ask, reserve, patience: def.patience + (has(s, 'smooth') ? 1 : 0), read: false,
@@ -320,11 +320,6 @@
     if (it.cursed && b.type !== 'occultist' && b.type !== 'fence' && rnd(s) < 0.4) s.troubles.push(it.name);
     return { outcome: 'sold', msg: c.msg, price, profit: c.profit };
   }
-  E.acceptCounter = function (s) {
-    const c = s.cur;
-    if (!c || !c.counter) return null;
-    return null; // UI passes selected item via acceptCounterFor
-  };
   E.acceptCounterFor = function (s, itemId) {
     const c = s.cur;
     if (!c || c.kind !== 'buyer' || c.done || !c.counter) return null;

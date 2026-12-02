@@ -1,0 +1,48 @@
+# Midnight Pawn — design notes
+
+## Concept
+You run the only pawn shop in the afterlife. Ghosts bring you things to sell at dusk; other ghosts come to buy at midnight.
+Every item might be a **fake** or **cursed**, every ghost is lying a little, and the rent is due at dawn — for seven nights.
+It's a roguelite about **reading people and imperfect information**: haggling + deduction + push-your-luck, ~10 minutes per run.
+
+Written for a dev who likes browser games with a lot of systems under a text-and-menus skin (text survival, career RPG, crime/economy sims):
+it's a pure UI game, no art needed, everything is stats, choices and consequences.
+
+## Core loop (one night)
+1. **Brief** — see tonight's rent and the **buyer preview** (type + the category they want). Plan your shopping.
+2. **Dusk (buy)** — 4–5 sellers bring one item each. Look at the item's *estimate range* and free *clues* (italic notes, which can lie), then
+   spend limited ⚡ **Focus** on tools:
+   - 🔍 **Appraise**: real/fake + true value
+   - 🕯️ **Séance**: cursed or not
+   - 👁️ **Read Them**: how low the seller will really go
+   Then haggle. Offer ≥ their hidden *reserve* and it's a deal; close and they drop the ask; insulting and they lose patience and leave.
+3. **Midnight (sell)** — buyers arrive. Pick an item from your shelf and name a price against a hidden maximum.
+   Slightly over → counter-offer; way over → they walk. Buyer types change what you can sell:
+   Collector (category, spots fakes), Tourist (can't spot fakes), Occultist (only cursed, pays a fortune), Fence (anything, low), Noble (Good/Mint real only, pays big).
+4. **Witching hour** — unsold cursed items haunt you (steal gold, vanish, nightmares); fake sales can bring one-star reviews; a random event with a choice (burglar, tax clerk, estate crate, critic, a whispering shop deal).
+5. **Dawn** — pay rent (auto fire-sale of stock at 40% if short). Fail = run over.
+6. **Perk draft** — pick 1 of 3 perks (16 total) that bend the rules.
+
+Win = pay the Collector's debt on night 7. Score = gold + half stock value + reputation + bonuses.
+
+## Meta / replayability
+- **Soul Ink** earned every run (even losing) → the **Back Room**: starting gold, +Focus, +Rep, a random starting perk, an "Antiques Fair" pack of 4 more perks, free night-1 rent.
+- **4 shopkeepers** with trade-offs (Gus: rich but expensive rent; Odile: occult specialist; Dottie: patient haggler, less Focus).
+- **Haunting levels** (ascension): each win unlocks +10% rent.
+- **Daily Haunt**: seeded date run, no meta bonuses, best score tracked.
+- Custom seeds: same seed = same ghosts and items (shareable).
+- Everything saved in `localStorage` (run is also auto-saved after every action, so closing the tab is safe).
+
+## Tech
+Static files only: `index.html`, `css/style.css`, `js/{data,engine,audio,ui}.js`. No build step, relative paths, GitHub-Pages ready.
+The engine (`js/engine.js`) is pure and DOM-free so it can be simulated headless (`node tools/sim.js`) for balance checks.
+UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking real buttons).
+
+## What I'd improve next
+- **Tension in selling**: show reaction "tells" for buyers (eyebrow/sweat) to turn max-price guessing into a real read instead of numbers only.
+- **Item synergies / sets**: a full set of a category at midnight gives a bonus, so shelf planning matters more.
+- **More events with consequences across nights** (a rival pawn shop, a recurring ghost who remembers how you treated them).
+- **Boss nights** (night 4 inspector, night 7 Collector with unique rules) instead of only rent pressure.
+- Art pass: replace emoji with a small set of hand-drawn ghost portraits, and a proper music loop.
+- Achievements / run modifiers ("No tools", "Everything cursed") for long-term goals.
+- Accessibility: keyboard shortcuts for offering, colour-blind-safe tags.
