@@ -42,3 +42,37 @@ Bots: *careless* (buys everything at ~ask, no tools) · *ladder* (buys everythin
 Soccie played 3 full human runs: core loop fun, difficulty fair, would replay. This patch is those 16 notes plus a little juice.
 
 Re-tested with `tools/test_v11.js` (200 seeded Read Them deals at exact reserve; tourist prefers vs collector wants-only) and `tools/playtest_v11.py` on desktop 1100×800 and a 390×844 phone viewport. No page/console errors, no horizontal overflow on mobile (`scrollWidth === 390`). "Got it" closes How to play with a real click. Balance simulator (400 runs): first-run smart Quill ~21% win, oracle ~33%; full-meta smart 57% at haunting 0 down to 7% at 5; oracle full-meta still 84% at 0. In the same band as v1.0 — a little variance, no retune.
+
+## v1.2 (Soccie round 2)
+
+**How tested.** `tools/test_v12.js` (engine) and `tools/playtest_v12.py`, which plays 3 full runs in headless Chrome on desktop (1100×820) and again at 390×985 (touch, DPR 2). It covers buying, selling, regulars, the bestiary, a forced fire sale, Shop Whispers and the Collector.
+
+- **Engine tests:**
+  - Seller counters stay within about 10% above the real reserve and never rise.
+  - An offer at 80% of reserve grades "Getting warmer" for every seller (184/184).
+  - The fence has 2 patience pips.
+  - Shop Whispers marks the cursed item.
+  - Fire sale lets you choose items and settles the rent.
+  - Lowballed regulars sour and remember it across 40 runs.
+  - Read Them fills in the bestiary.
+  - The Collector accepts his hidden minimum, is caught out by fakes, takes the full claim when he walks off, and the soul ending works.
+- **UI runs:** 2 of the 3 bot runs beat the Collector (by negotiating). The first run lost on night 5 after the forced fire sale. No console errors.
+  - At 390px there is no horizontal overflow, the bottom bar never covers the shelves when scrolled to the end, and badges never overlap item names.
+  - The Continue label reads "Continue: Ms. Quill, Night 1".
+- **Found and fixed while testing:**
+  - The whisper glow was missing on the display-only shelf.
+  - The boss shelf leaked whether an *unappraised* item was fake (it showed "he'll spot a fake" and counted 0g). It now shows a "~Xg?" estimate.
+  - Neutral regulars showed a stray "Regular ·" badge.
+  - The first counter formula could still sit 48% above reserve when the opening ask was very greedy. It is now capped at about 10%.
+- **Simulator** (`node tools/sim.js 400`, `… meta`):
+
+| bot | v1.1 | v1.2 |
+|---|---|---|
+| smart Quill, H0 | 21% | 23% |
+| oracle Quill, H0 | 34% | 33% |
+| careless Quill, H0 | 5% | 5% |
+| full meta smart, H0→H5 | 57/44/30/22/13/7 | 65/51/37/26/14/11 |
+
+  The boss itself is roughly neutral. Raising his hidden floor from 0.80–0.92 to 0.88–0.98 of the rent barely moved the numbers. The extra wins come from the fairer counters and the Fence fix. Haunting still scales steeply.
+- **Screenshots:** `/workspace/grok-game-shots/v12-*.png` (desktop) and `v12-m-*.png` (390px): boss, boss-result, firesale, codex, buy-regular, buy-knowntell, sell-shelf, whisper-marked, title-continue, end-win.
+- **Not done:** a leaderboard (needs a backend; skipped as agreed). The sim bots ignore regulars, so they don't measure the cross-run friendship bonus. In practice a fully befriended roster makes the game a bit easier for veterans, which is intended, and Haunting offsets it.

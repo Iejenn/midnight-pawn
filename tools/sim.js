@@ -62,8 +62,30 @@ function playNight(s, strat) {
   }
   // midnight
   if (s.mid.event && !s.mid.resolved) E.resolveEvent(s, s.mid.event.choices[Math.floor(E.rnd(s) * s.mid.event.choices.length)].id);
-  E.payRent(s); E.afterRent(s);
+  E.payRent(s);
+  if (s.phase === 'firesale') E.autoFire(s);
+  if (s.phase === 'boss') bossBot(s, strat);
+  E.afterRent(s);
   if (s.phase === 'perk') E.pickPerk(s, s.perkChoices[0]);
+}
+function bossBot(s, strat) {
+  const B = s.boss;
+  const items = () => s.inv.filter((it) => it.real || strat === 'careless').sort((a, b) => E.bossValue(s, b) - E.bossValue(s, a));
+  function offer(total) {
+    let gold = Math.min(s.gold, total), ids = [], rest = total - gold;
+    for (const it of items()) { if (rest <= 0) break; if (!it.real && strat !== 'careless') continue; ids.push(it.id); rest -= E.bossValue(s, it); }
+    return E.bossOffer(s, gold, ids);
+  }
+  if (strat === 'oracle') { offer(B.min); if (s.phase === 'boss') E.bossWalk(s); return; }
+  if (strat === 'careless') { offer(B.claimed); if (s.phase === 'boss') E.bossWalk(s); return; }
+  let f = strat === 'ladder' ? 0.5 : 0.6;
+  let guard = 0;
+  while (s.phase === 'boss' && guard++ < 10) {
+    if (B.grade === 'warm' && s.gold >= B.ask) { E.bossAccept(s); break; }
+    const r = offer(Math.round(B.claimed * f));
+    f = Math.min(1, f + 0.1);
+  }
+  if (s.phase === 'boss') E.bossWalk(s);
 }
 function run(strat, seed, char, asc, meta) {
   const s = E.newRun({ seedStr: 's' + seed, char, asc, meta });

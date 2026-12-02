@@ -30,7 +30,7 @@ with sync_playwright() as p:
     # version visible
     ver = pg.inner_text('.ver')
     print('version', ver)
-    assert '1.1' in ver, ver
+    assert ver.startswith('v1.'), ver
 
     # BUG 1: Got it must close the modal
     pg.click('[data-act=how]')

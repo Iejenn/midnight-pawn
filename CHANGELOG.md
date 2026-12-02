@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.2 — 2 December 2026
+
+From Soccie's round-2 playtest (Odile, checked at 390×985 in DevTools).
+
+### New
+- **Regulars with memory.** Eight named ghosts (Old Marrow, Fast Eddie, Madame Mabel, Baron Von Grasp, Prof. Pemberton, Chad, Knuckles, Ash) keep coming back, across nights *and* runs. Each one has a ❤️/💀 standing and a one-line memory ("Remembers you lowballed her."). Friends bring genuine items, ask less, pay more and wait longer. Insulted regulars ask more, lose patience faster, and a sour one may try to slip you a fake.
+- **Ghost Bestiary (tells codex).** Every Read Them teaches you a seller type's tell. Learned tells name the seller type for free in future runs. The bestiary tracks fake rate, curse rate and how often the cold breath was real, across all runs. Open it from the title or the menu. Completing a type gives +5 Soul Ink; the full book gives +15 more.
+- **Night 7: the Collector.** The last rent is a boss haggle. He lies about his minimum, accepts items as payment (real ×1.2, cursed ×1.5), and gets furious at fakes. Your regulars vouch for you or whisper against you, and your reputation moves his real floor. Run out his patience and he takes the full claimed Debt. Or offer your soul: you win, at half score. Settling well below the rent earns +5 Soul Ink.
+
+### Fixes
+- Seller counters land near their real lowest price plus a small margin (at most about 10%) and keep dropping each round, instead of bouncing back toward the opening ask.
+- "So close / Getting warmer / Not even close" is now graded only by distance to the seller's real reserve, so it means the same thing for every seller.
+- Selling to the Fence starts at about 55% of the estimate, and he has 2 patience pips (was 1).
+- Mobile: the sticky bottom bar no longer covers the last shelf row (dynamic bottom padding). Shelf badges sit on their own line, and long item names wrap instead of hiding under badges.
+- The Shop Whispers event names the item it cursed and marks it 👻 (whispers) with a purple glow on your shelf.
+- Fire sale: when you're short on rent you **pick** which items to dump (40% of real worth each) instead of losing your best piece automatically.
+- Continue on the title screen shows the shopkeeper and night, e.g. "Continue: Ms. Quill, Night 3".
+- During the Collector haggle, unappraised items show an estimate, not their real value.
+
+### Balance
+- Simulator (400 runs per row): smart-bot Quill wins 23% at Haunting 0 (v1.1: 21%). With the full meta, smart-bot wins drop steadily by Haunting level: 65 / 51 / 37 / 26 / 14 / 11% (v1.1: 57 / 44 / 30 / 22 / 13 / 7). Haunting still scales; v1.2 is slightly kinder, mostly because of the fairer counters and the Fence's extra patience.
+
 ## v1.1 — 2 December 2026
 
 Thanks to Soccie's playtest (3 full runs: core loop fun, difficulty fair, would replay).

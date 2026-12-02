@@ -38,6 +38,20 @@ Static files only: `index.html`, `css/style.css`, `js/{data,engine,audio,ui}.js`
 The engine (`js/engine.js`) is pure and DOM-free so it can be simulated headless (`node tools/sim.js`) for balance checks.
 UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking real buttons).
 
+## v1.2 systems
+- **Regulars** (`P.REGULARS`, `save.regulars`): standing −3..+3 plus a memory string, persisted across runs.
+  - As sellers: reserve ×(1 − 0.06·standing) and patience ±1. At ≥2 they bring a guaranteed genuine item; at ≤−2 there's a 50% chance of a fake.
+  - As buyers: pay ×(1 + 0.05·standing).
+  - Standing goes up when you pay fair or sell them good stuff, and down when you insult them, get caught selling fakes, or sell them curses.
+- **Ghost Bestiary** (`save.codex`): tells learned per seller type plus lifetime rates (fake %, curse %, how often the cold breath was real). Learned tells identify the seller type on sight. Ink rewards: +5 per type, +15 for the whole book.
+- **The Collector** (night 7 replaces the last rent).
+  - Hidden floor = rent × U(0.88, 0.98), shifted ∓3% per friend/foe and by reputation.
+  - Claims 1.3× the rent and has 4 patience.
+  - Takes items at his appraisal (real ×1.2, cursed ×1.5); a fake costs patience.
+  - If patience runs out he takes the full claim. The soul option wins at half score.
+  - Paying ≤85% of the rent gives +5 Ink.
+- **Fire sale** is now a phase. You choose the items (40% of worth each) as long as your shelf can cover the shortfall. If it can't, everything goes and you lose.
+
 ## What I'd improve next
 - **Tension in selling**: show reaction "tells" for buyers (eyebrow/sweat) to turn max-price guessing into a real read instead of numbers only.
 - **Item synergies / sets**: a full set of a category at midnight gives a bonus, so shelf planning matters more.

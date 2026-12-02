@@ -1,7 +1,7 @@
 /* Midnight Pawn — static data */
 (function () {
   const P = (globalThis.PAWN = globalThis.PAWN || {});
-  P.VERSION = '1.1';
+  P.VERSION = '1.2';
 
   P.CATS = {
     jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },
@@ -37,19 +37,19 @@
 
   /* Sellers (ghosts who bring you stuff) */
   P.SELLERS = {
-    honest:    { label: 'Honest Soul',  avatar: ['👵', '🧓', '👨‍🌾'], names: ['Widow Marrow', 'Old Tobias', 'Granny Wren', 'Farmer Elm'], ask: [0.85, 1.05], reserve: [0.5, 0.65], patience: 3, fake: 0.05, curse: 0.08, demeanor: ['Wrings her hands nervously.', 'Smiles shyly and clutches a handkerchief.', 'Looks you straight in the eye.'], line: ['I need this gone. It was my husband\u2019s.', 'A fair price is all I ask.', 'It has been in the family for ages.'] },
-    con:       { label: 'Con Artist',   avatar: ['🕴️', '🤡', '🦹'], names: ['Slick Eddie', 'Honest Abe (no relation)', 'Fingers Finnegan', 'Duke Dupe'], ask: [1.1, 1.5], reserve: [0.35, 0.5], patience: 3, fake: 0.55, curse: 0.1, demeanor: ['Smiles a little too much.', 'Keeps polishing a very new-looking ring.', 'Winks. Twice.'], line: ['Friend! Have I got a deal for you.', 'Museum quality. Absolutely genuine. Cross my heart.', 'Between you and me, I shouldn\u2019t even be selling this.'] },
+    honest:    { label: 'Honest Soul',  avatar: ['👵', '🧓', '👨‍🌾'], names: ['Old Tobias', 'Granny Wren', 'Farmer Elm'], ask: [0.85, 1.05], reserve: [0.5, 0.65], patience: 3, fake: 0.05, curse: 0.08, demeanor: ['Wrings her hands nervously.', 'Smiles shyly and clutches a handkerchief.', 'Looks you straight in the eye.'], line: ['I need this gone. It was my husband\u2019s.', 'A fair price is all I ask.', 'It has been in the family for ages.'] },
+    con:       { label: 'Con Artist',   avatar: ['🕴️', '🤡', '🦹'], names: ['Honest Abe (no relation)', 'Fingers Finnegan', 'Duke Dupe'], ask: [1.1, 1.5], reserve: [0.35, 0.5], patience: 3, fake: 0.55, curse: 0.1, demeanor: ['Smiles a little too much.', 'Keeps polishing a very new-looking ring.', 'Winks. Twice.'], line: ['Friend! Have I got a deal for you.', 'Museum quality. Absolutely genuine. Cross my heart.', 'Between you and me, I shouldn\u2019t even be selling this.'] },
     desperate: { label: 'Desperate',    avatar: ['😰', '🥺', '🧎'], names: ['Dale Pennywhistle', 'Poor Penny', 'Nervous Nate', 'Hollow-Eyed Hal'], ask: [0.5, 0.75], reserve: [0.6, 0.78], patience: 2, fake: 0.15, curse: 0.22, demeanor: ['Keeps glancing at the door.', 'Sweating, even though ghosts shouldn\u2019t.', 'Won\u2019t say where it came from.'], line: ['I need money. Tonight. Please.', 'Just take it. Take it away from me.', 'No questions, yeah?'] },
-    greedy:    { label: 'Greedy Noble', avatar: ['🤴', '👸', '🧛'], names: ['Baron Von Grasp', 'Lady Coffer', 'Count Cashmere', 'Duchess Dearly'], ask: [1.4, 2.0], reserve: [0.38, 0.5], patience: 3, fake: 0.1, curse: 0.08, demeanor: ['Looks down their nose at your shop.', 'Wears three monocles.', 'Sniffs at the smell of the place.'], line: ['This is worth a fortune, naturally.', 'I do not haggle. I merely\u2026 consider.', 'You should be honoured I came.'] },
-    mystic:    { label: 'Mystic',       avatar: ['🧙‍♀️', '🔮', '🧝'], names: ['Mystic Mabel', 'Madame Murk', 'Seer Solstice', 'Hex-Hannah'], ask: [0.7, 1.0], reserve: [0.5, 0.65], patience: 3, fake: 0.08, curse: 0.42, demeanor: ['Eyes rolled back, humming softly.', 'Wears a shawl of moths.', 'Speaks in riddles.'], line: ['The spirits say you will want this.', 'It has... opinions.', 'Do not look at the back of it.'] }
+    greedy:    { label: 'Greedy Noble', avatar: ['🤴', '👸', '🧛'], names: ['Lady Coffer', 'Count Cashmere', 'Duchess Dearly'], ask: [1.4, 2.0], reserve: [0.38, 0.5], patience: 3, fake: 0.1, curse: 0.08, demeanor: ['Looks down their nose at your shop.', 'Wears three monocles.', 'Sniffs at the smell of the place.'], line: ['This is worth a fortune, naturally.', 'I do not haggle. I merely\u2026 consider.', 'You should be honoured I came.'] },
+    mystic:    { label: 'Mystic',       avatar: ['🧙‍♀️', '🔮', '🧝'], names: ['Madame Murk', 'Seer Solstice', 'Hex-Hannah'], ask: [0.7, 1.0], reserve: [0.5, 0.65], patience: 3, fake: 0.08, curse: 0.42, demeanor: ['Eyes rolled back, humming softly.', 'Wears a shawl of moths.', 'Speaks in riddles.'], line: ['The spirits say you will want this.', 'It has... opinions.', 'Do not look at the back of it.'] }
   };
 
   /* Buyers (ghosts who come to buy at midnight) */
   P.BUYERS = {
-    collector: { label: 'Collector',  icon: '🧐', names: ['Prof. Pemberton', 'Dr. Vellum', 'Ms. Archibald', 'Curator Crowe'], desc: 'Wants one kind of thing. Pays well. Spots fakes.', patience: 2, mult: [1.3, 1.8] },
-    tourist:   { label: 'Tourist',    icon: '📸', names: ['Chad from Ohio', 'Brenda & Phil', 'Lost Tourist', 'Selfie Steve'], desc: 'Likes shiny things. Can\u2019t spot fakes.', patience: 2, mult: [1.0, 1.4] },
-    occultist: { label: 'Occultist',  icon: '🕯️', names: ['Brother Ash', 'Sister Sable', 'The Hooded One', 'Cultist Carl'], desc: 'Only buys cursed items. Pays a fortune.', patience: 3, mult: [1.7, 2.5] },
-    fence:     { label: 'Fence',      icon: '🕶️', names: ['Knuckles', 'Nod the Fence', 'Silent Sid', 'Mags'], desc: 'Takes anything, even fakes and curses. Pays low.', patience: 1, mult: [0.6, 0.85] },
+    collector: { label: 'Collector',  icon: '🧐', names: ['Dr. Vellum', 'Ms. Archibald', 'Curator Crowe'], desc: 'Wants one kind of thing. Pays well. Spots fakes.', patience: 2, mult: [1.3, 1.8] },
+    tourist:   { label: 'Tourist',    icon: '📸', names: ['Brenda & Phil', 'Lost Tourist', 'Selfie Steve'], desc: 'Likes shiny things. Can\u2019t spot fakes.', patience: 2, mult: [1.0, 1.4] },
+    occultist: { label: 'Occultist',  icon: '🕯️', names: ['Sister Sable', 'The Hooded One', 'Cultist Carl'], desc: 'Only buys cursed items. Pays a fortune.', patience: 3, mult: [1.7, 2.5] },
+    fence:     { label: 'Fence',      icon: '🕶️', names: ['Nod the Fence', 'Silent Sid', 'Mags'], desc: 'Takes anything, even fakes and curses. Pays low.', patience: 2, mult: [0.6, 0.85] },
     noble:     { label: 'Noble Patron', icon: '🎩', names: ['Lord Aldous', 'Lady Veridian', 'Sir Reginald', 'Madame Orchid'], desc: 'Only Good or Mint real items in the category they want. Pays big.', patience: 2, mult: [1.5, 2.0] }
   };
 
@@ -91,6 +91,18 @@
     { id: 'gift',  name: 'Parting Gift',     icon: '🎁', desc: 'Start each run with a random perk.', cost: 45 },
     { id: 'rent',  name: 'Landlady\u2019s Soft Spot', icon: '🏚️', desc: 'Night 1 rent is waived.', cost: 25 }
   ];
+
+  /* Regular ghosts: recur across nights and runs, and remember how you treated them */
+  P.REGULARS = {
+    marrow:    { kind: 'seller', type: 'honest', name: 'Widow Marrow',    avatar: '👵', pron: 'her' },
+    eddie:     { kind: 'seller', type: 'con',    name: 'Slick Eddie',     avatar: '🕴️', pron: 'him' },
+    mabel:     { kind: 'seller', type: 'mystic', name: 'Mystic Mabel',    avatar: '🧙‍♀️', pron: 'her' },
+    baron:     { kind: 'seller', type: 'greedy', name: 'Baron Von Grasp', avatar: '🧛', pron: 'him' },
+    pemberton: { kind: 'buyer', type: 'collector', name: 'Prof. Pemberton', pron: 'him' },
+    chad:      { kind: 'buyer', type: 'tourist',   name: 'Chad from Ohio',  pron: 'him' },
+    knuckles:  { kind: 'buyer', type: 'fence',     name: 'Knuckles',        pron: 'him' },
+    ash:       { kind: 'buyer', type: 'occultist', name: 'Brother Ash',     pron: 'him' }
+  };
 
   P.RENT = [20, 30, 45, 65, 90, 120, 165];
   P.NIGHT_TITLES = ['Landlady Grimsby wants her rent', 'The rent ghost knocks', 'Rent night', 'The rent keeps climbing', 'Rent night, again', 'Almost there', 'The Collector comes for the Debt'];
