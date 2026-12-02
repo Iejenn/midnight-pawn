@@ -1,4 +1,4 @@
-// v2.0 The Long Lease: campaign bot sim. node tools/sim_campaign.js [runs] [levels]
+// v2.0/v2.1 The Long Lease: campaign bot sim. node tools/sim_campaign.js [runs] [levels]
 // Reports campaign win %, the per-week survival curve, boss loss per boss (of those who reach it), endings, and nights per week.
 process.argv[2] = process.argv[2] || '400';
 const N = +process.argv[2];
@@ -7,9 +7,10 @@ const src = require('fs').readFileSync(__dirname + '/sim.js', 'utf8').replace(/^
 const m = new module.constructor(); m.paths = module.paths; m._compile(src, __dirname + '/_simcamp.js');
 const { campaign, E, P } = m.exports;
 if (process.env.RK) P.CAMPAIGN.rentK = JSON.parse(process.env.RK); if (process.env.RA) P.CAMPAIGN.rentAdd = JSON.parse(process.env.RA); if (process.env.LWK) E.LORD_WK = +process.env.LWK; if (process.env.DWK) E.DEATH_WK = +process.env.DWK; if (process.env.FK) P.CAMPAIGN.floorK = +process.env.FK; if (process.env.BK) Object.assign(P.CAMPAIGN.bossK, JSON.parse(process.env.BK));
+if (process.env.DBASE) E.DEATH.base = JSON.parse(process.env.DBASE); if (process.env.DSIN) E.DEATH.sinUp = +process.env.DSIN; if (process.env.LCRED) E.LORD.credit = +process.env.LCRED; if (process.env.LPEN) E.LORD.pen = +process.env.LPEN; if (process.env.LRK) E.LORD.raiseK = +process.env.LRK; if (process.env.LARG) E.LORD.argue = +process.env.LARG;
 const strats = (process.env.STRATS || 'smart,careless').split(',');
 const pct = (x, d) => (d ? Math.round(100 * x / d) + '%' : '-');
-console.log('| bot | H | campaign win | survived wk1 / wk2 / wk3 / wk4 | boss loss: Collector / Grimshaw / Vex / Landlord / Death | non-boss deaths wk1/2/3/4 | endings lease / bargain / taken / evicted / fell | Death share of finales | avg score (winners) |');
+console.log('| bot | H | campaign win | survived wk1 / wk2 / wk3 / wk4 | boss loss: Collector / Grimshaw / Vex / Landlord / Death | non-boss deaths wk1/2/3/4 | endings lease / deed / bargain / taken / evicted / fell | Death share of finales | avg score (winners) |');
 console.log('|---|---|---|---|---|---|---|---|---|');
 for (const strat of strats) for (const asc of levels) {
   let win = 0; const surv = [0, 0, 0, 0], reach = {}, lost = {}, nonBoss = [0, 0, 0, 0], end = {}; let finales = 0, deaths = 0, sc = 0;
@@ -24,8 +25,8 @@ for (const strat of strats) for (const asc of levels) {
       if (w.week === 4 && reached) { finales++; if (w.boss === 'death') deaths++; }
     }
     end[C.ending] = (end[C.ending] || 0) + 1;
-    if (C.ending === 'lease' || C.ending === 'bargain') { win++; sc += C.total; }
+    if (C.ending === 'lease' || C.ending === 'deed' || C.ending === 'bargain') { win++; sc += C.total; }
   }
   const bl = ['collector', 'inspector', 'rival', 'landlord', 'death'].map((b) => pct(lost[b] || 0, reach[b] || 0) + (reach[b] ? '' : ''));
-  console.log(`| ${strat} | H${asc} | ${pct(win, N)} | ${surv.map((x) => pct(x, N)).join(' / ')} | ${bl.join(' / ')} | ${nonBoss.map((x) => pct(x, N)).join(' / ')} | ${['lease', 'bargain', 'taken', 'evicted', 'fell'].map((k) => pct(end[k] || 0, N)).join(' / ')} | ${pct(deaths, finales)} | ${win ? Math.round(sc / win) : '-'} |`);
+  console.log(`| ${strat} | H${asc} | ${pct(win, N)} | ${surv.map((x) => pct(x, N)).join(' / ')} | ${bl.join(' / ')} | ${nonBoss.map((x) => pct(x, N)).join(' / ')} | ${['lease', 'deed', 'bargain', 'taken', 'evicted', 'fell'].map((k) => pct(end[k] || 0, N)).join(' / ')} | ${pct(deaths, finales)} | ${win ? Math.round(sc / win) : '-'} |`);
 }

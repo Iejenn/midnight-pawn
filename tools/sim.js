@@ -150,24 +150,48 @@ function rivalBot(s, strat) {
     if (L.state !== 'open') E.rivalNext(s);
   }
 }
+const HOT = ['No bill of sale', 'Suspiciously cheap', 'No provenance'];
 function auditBot(s, strat) {
   let g = 0;
   while (s.audit && !s.audit.done && g++ < 30) {
     const it = E.auditItem(s); if (!it) break;
-    const hot = it.tells.some((t) => t.indexOf(BILL) === 0);
+    const hot = it.stolenKnown || it.tells.some((t) => HOT.some((h) => t.indexOf(h) === 0));
     const clean = it.appraised && it.real && it.seanced && !it.cursed && !hot;
-    E.auditChoose(s, strat === 'careless' ? 'vouch' : clean ? 'vouch' : 'declare');
+    const likely = !hot && (it.appraised ? it.real : true) && (it.seanced ? !it.cursed : !it.tells.some((t) => P.CURSE_TELLS.includes(t)));
+    E.auditChoose(s, strat === 'careless' ? 'vouch' : clean || (process.env.AUDIT_GAMBLE && likely) ? 'vouch' : 'declare');
   }
 }
 function finaleBot(s, strat) {
   const F = s.finale;
   if (F.kind === 'death') {
-    for (const it of s.inv.filter((x) => x.cursed && (x.seanced || x.whispered))) E.finaleGive(s, 0, it.id);
-    if (strat === 'careless' || (E.finaleTotal(s) > s.gold + s.inv.reduce((a, it) => a + E.fireValue(it), 0))) E.finaleDeck(s);
+    if (strat !== 'careless') for (const it of s.inv.filter((x) => x.cursed && (x.seanced || x.whispered))) E.finaleGive(s, 0, it.id);
+    let g = 0;
+    while (F.stage === 'duel' && g++ < 12) {
+      const mine = F.mine.map((c, i) => ({ c, i })).filter((x) => !x.c.used);
+      if (strat === 'careless') { E.duelPlay(s, mine[Math.floor(E.rnd(s) * mine.length)].i); continue; }
+      const need = E.DEATH.need - F.me, left = F.order.length - F.round;
+      const odds = mine.map((x) => ({ ...x, p: E.duelOdds(s, x.c.v) })).sort((a, b) => a.c.v - b.c.v);
+      const best = Math.max(...odds.map((x) => x.p));
+      if (!F.cut && E.cutOdds(s) > best) { E.duelCut(s); continue; }
+      if (best < 0.35 && left > need) { E.duelPlay(s, odds[0].i); continue; } // sacrifice the weakest card
+      const pickc = odds.find((x) => x.p >= best - 0.1);
+      E.duelPlay(s, pickc.i);
+    }
   } else {
     F.demands.forEach((d, i) => { const fit = s.inv.filter((it) => E.finaleFits(s, d, it) && !F.demands.some((o) => o.item === it.id)).sort((a, b) => E.worth(a) - E.worth(b))[0]; if (fit && (strat === 'careless' || E.fireValue(fit) < d.credit + d.pen || E.worth(fit) * 0.9 < d.credit + d.pen)) E.finaleGive(s, i, fit.id); });
+    E.finaleTalk(s);
+    let g = 0;
+    while (F.stage === 'haggle' && g++ < 12) {
+      if (strat !== 'careless') {
+        const m = E.lordMove(s), free = F.cards.map((c, i) => ({ c, i })).filter((x) => !x.c.used);
+        const blk = free.find((x) => x.c.kind === 'block'), dsc = free.find((x) => x.c.kind === 'discount'), rnd2 = free.find((x) => x.c.kind === 'round');
+        if (blk && m.pct >= 0.08) E.lordCard(s, blk.i); else if (dsc) E.lordCard(s, dsc.i); else if (rnd2) E.lordCard(s, rnd2.i); else if (blk && !m.extra) E.lordCard(s, blk.i);
+      }
+      E.lordRespond(s, strat !== 'careless' && (E.lordOdds(s) >= 0.5 || E.lordMove(s).extra || F.blocked) ? 'argue' : 'concede');
+    }
   }
-  E.finalePay(s);
+  const r = E.finalePay(s);
+  if (r && r.renew) E.finaleRenew(s, strat !== 'careless' && E.deedOdds(s) >= 0.9 && s.gold >= E.deedPrice(s) ? 'buy' : 'renew');
 }
 function campaign(strat, seed, char, asc, meta) {
   let s = E.newCampaign({ seedStr: 'c' + seed, char: char || 'quill', asc: asc || 0, meta: meta || {}, relics: process.env.RELICS ? process.env.RELICS.split(',') : [] });
@@ -189,6 +213,11 @@ function questsAndUpgrades(s, strat) {
   if (E.canAssemble(s) && !process.env.NOLEGENDPLAY) E.assemble(s, process.env.LEGEND_RELIC ? 'relic' : 'keep');
   if (strat !== 'smart' && strat !== 'oracle') return;
   if (E.canCleanse(s)) { const c = E.cleansable(s)[0]; if (c) E.cleanse(s, c.id); }
+  if (s.campaign && E.canAtone && E.canAtone(s) && !process.env.NOATONE) { // v2.1: atone in week 4 to keep Death away
+    const C = s.campaign;
+    for (const it of s.inv.filter((x) => x.cursed && (x.seanced || x.whispered))) if (E.campDeath(C, s) && !C.soul && !s.soulSold) E.atone(s, 'return', it.id);
+    if (E.campDeath(C, s) && !C.soul && !s.soulSold && E.campSins(C, s) - 1 <= 3 && s.gold - E.cleanseCost(s) > E.rentFor(s, s.night) * 1.5) E.atone(s, 'cleanse');
+  }
   for (const q of (s.quests || []).filter((q) => q.state === 'open')) {
     const it = s.inv.find((x) => E.questFits(s, q, x) && (strat === 'oracle' ? x.real : (x.appraised ? x.real : !P.QUESTS[q.regId].real || true)));
     if (it) E.deliverQuest(s, q.id, it.id);

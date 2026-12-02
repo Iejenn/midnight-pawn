@@ -266,10 +266,10 @@
     return false;
   };
   /* ---------- week 4: the Landlord (a negotiation) or Death (a card duel) — v2.1 ---------- */
-  E.LORD = { credit: 0.15, pen: 0.05, rounds: 3, argue: 0.06, failK: 1.5 };
+  E.LORD = { credit: 0.15, pen: 0.05, rounds: 3, argue: 0.06, failK: 1.5, raiseK: 1 };
   const GRIEVANCES = [
-    ['“Wear and tear on my floorboards.”', 0.08], ['“The neighbours complain about the moaning.”', 0.06], ['“Interest, tenant. For my patience.”', 0.1],
-    ['“That smell from the cellar. Don\u2019t tell me it\u2019s the drains.”', 0.07], ['“Inflation. Even the dead feel it.”', 0.09], ['“My solicitor\u2019s fee. He bills by the century.”', 0.08]];
+    ['“Wear and tear on my floorboards.”', 0.16], ['“The neighbours complain about the moaning.”', 0.12], ['“Interest, tenant. For my patience.”', 0.2],
+    ['“That smell from the cellar. Don\u2019t tell me it\u2019s the drains.”', 0.14], ['“Inflation. Even the dead feel it.”', 0.18], ['“My solicitor\u2019s fee. He bills by the century.”', 0.16]];
   const CARD_TXT = { discount: 'vouches for you: −{v}% off the bill', block: 'stares him down: cancels this round\u2019s raise', round: 'keeps him talking: one extra round where arguing can\u2019t backfire' };
   function lordCards(s) {
     const C = s.campaign, regs = s.regs || {};
@@ -281,7 +281,7 @@
   }
   E.cardText = (c) => CARD_TXT[c.kind].replace('{v}', Math.round(c.v * 100));
   /* Death's game: his five cards (each sin makes one stronger) against yours (regulars by hearts, relics, candles, the ferryman's fare) */
-  E.DEATH = { base: [2, 3, 4, 5, 6], sinUp: 2, soul: 11, need: 3, cutMax: 10 };
+  E.DEATH = { base: [2, 3, 4, 5, 6], sinUp: 1, soul: 11, need: 3, cutMax: 10 };
   const DEATH_NAMES = ['The Hourglass', 'The Shroud', 'The Raven', 'The Bell', 'The Scythe'];
   function deathHand(s) {
     const C = s.campaign, D = E.DEATH, sins = E.campSins(C, s), names = (C.sinNames || []).concat(s.sinNames || []);
@@ -301,7 +301,7 @@
   }
   E.beginFinale = function (s, kind) {
     const C = s.campaign, base = E.rentFor(s, E.lastNight(s));
-    const rent = Math.round(base + (kind === 'death' ? (E.DEATH_WK || 0.75) : (E.LORD_WK || 0.4)) * Math.max(0, E.bossWealth(s) - base)); // like the Debt, the lease grows with your wealth
+    const rent = Math.round(base + (kind === 'death' ? (E.DEATH_WK || 0.75) : (E.LORD_WK || 0.75)) * Math.max(0, E.bossWealth(s) - base)); // like the Debt (v2.1: 75% of your wealth above the lease, but demands, co-signers and arguments cut it back), the lease grows with your wealth
     if (kind === 'death') {
       const his = deathHand(s), t = { rng: E.hashSeed(C.seed + '-death-' + s.night) };
       const order = his.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd(t) * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -352,7 +352,7 @@
   };
   E.lordRounds = (F) => F.moves.length + F.extra;
   E.lordMove = (s) => { const F = s.finale; if (!F || F.stage !== 'haggle') return null; return F.round < F.moves.length ? F.moves[F.round] : { txt: '“…Well? Say your piece.”', pct: 0, extra: true }; };
-  E.lordRaise = (s) => { const F = s.finale, m = E.lordMove(s); return m && !F.blocked ? r5(F.bill * m.pct) : 0; };
+  E.lordRaise = (s) => { const F = s.finale, m = E.lordMove(s); return m && !F.blocked && m.pct ? r5(F.bill * m.pct * (E.LORD.raiseK || 1)) : 0; };
   E.lordOdds = (s) => { const m = E.lordMove(s); return Math.max(0.15, Math.min(0.9, 0.3 + 0.05 * (s.rep || 0) + (m && m.extra ? 0.2 : 0))); };
   E.lordCard = function (s, i) {
     const F = s.finale; if (!F || F.stage !== 'haggle') return { ok: false, msg: 'Not now.' };
@@ -443,7 +443,7 @@
   };
 
   /* ---------- week 4: atonement (lower your sins before Death counts them) ---------- */
-  E.cleanseCost = (s) => r5(30 + 15 * E.campSins(s.campaign, s));
+  E.cleanseCost = (s) => r5(40 + 20 * E.campSins(s.campaign, s));
   E.SOUL_PRICE = 160;
   E.canAtone = (s) => !!(s.campaign && s.campaign.week >= 4 && ['brief', 'midnight'].includes(s.phase) && s.night < E.lastNight(s) + 1);
   E.atone = function (s, how, id) {
@@ -485,7 +485,7 @@
     if (s.boss && s.boss.done) wk.paid = s.boss.paid != null ? s.boss.paid : s.rentInfo && s.rentInfo.paid;
     if (s.finale) { wk.finale = s.finale.kind; if (s.finale.kind === 'death') wk.duel = s.finale.me + '–' + s.finale.him; if (s.finale.deed) wk.deed = s.finale.deed; }
     C.log.push(wk); C.scores.push(wk.score);
-    if (!win) { C.ending = C.week === 4 ? (boss === 'death' ? 'taken' : 'evicted') : 'fell'; C.over = true; }
+    if (!win) { C.ending = C.week === 4 && s.night >= E.lastNight(s) ? (boss === 'death' ? 'taken' : 'evicted') : 'fell'; C.over = true; }
     else if (C.week === 4) { C.ending = boss === 'death' ? 'bargain' : C.deed ? 'deed' : 'lease'; C.over = true; }
     else closeWeek(s);
     C.total = C.scores.reduce((a, b) => a + b, 0) + C.deposit + (P.CAMPAIGN.endBonus[C.ending] || 0) + (C.ending === 'deed' ? 2 * C.deed : 0);
@@ -556,6 +556,34 @@
     return s;
   };
 
+
+  /* ---------- v2.1 debug saves: ?lease=w2|w3|w4 starts a real, saved lease at the start of that week, with a plausible carried state ---------- */
+  E.DEBUG_WEEK = { 2: { gold: 175, rep: 6, deposit: 40, sins: 1, regs: { marrow: 2, pemberton: 1, chad: 1 }, ups: { shelf: 1 } },
+    3: { gold: 205, rep: 6, deposit: 95, sins: 2, regs: { marrow: 2, pemberton: 2, chad: 1, ash: 1 }, ups: { shelf: 1, lamp: 1 } },
+    4: { gold: 240, rep: 7, deposit: 160, sins: 3, regs: { marrow: 3, pemberton: 2, chad: 1, ash: 2, eddie: 1 }, ups: { shelf: 1, lamp: 1, bell: 1 } } };
+  E.newCampaignWeek = function (w, o) {
+    const D = E.DEBUG_WEEK[w]; if (!D) return null;
+    o = Object.assign({ seedStr: 'lease-w' + w + '-' + Math.floor(Math.random() * 1e6) }, o || {});
+    const s0 = E.newCampaign(o), C = s0.campaign, t = { rng: E.hashSeed(C.seed + '-jump') }, K = P.CAMPAIGN;
+    const dists = ['oldtown', 'victorian', 'docks', 'carnival'];
+    C.districts = [C.district];
+    for (let k = 1; k < w; k++) {
+      const d = C.districts[k - 1], boss = K.bosses[k - 1];
+      C.log.push({ week: k, district: d, boss, ok: true, nights: C.weeks[k - 1], len: C.weeks[k - 1], score: 240 + Math.floor(rnd(t) * 80), clause: C.clause, jump: true });
+      C.scores.push(C.log[C.log.length - 1].score);
+      if (k > 1) { const cl = pick(t, Object.keys(P.CLAUSES)); C.clause = cl; C.clauses.push(cl); }
+      if (k < w - 1) C.districts.push(pick(t, dists.filter((x) => x !== d)));
+      C.week = k; const rel = E.campRelicChoices(t, C, C.relics, 2)[0]; if (rel && C.relics.length < 3) C.relics.push(rel);
+    }
+    C.week = w - 1; C.deposit = D.deposit; C.cursedSales = D.sins; C.sinNames = ['Haunted Music Box', 'Weeping Portrait', 'Cursed Pocket Watch'].slice(0, D.sins); C.jump = w;
+    const regs = JSON.parse(JSON.stringify(s0.regs || {}));
+    for (const k in D.regs) regs[k] = Object.assign({ rel: 0, mem: '', met: 0 }, regs[k] || {}, { rel: Math.max((regs[k] || {}).rel || 0, D.regs[k]), met: Math.max(2, (regs[k] || {}).met || 0) });
+    const prevD = C.districts[C.districts.length - 1], nd = pick(t, dists.filter((x) => x !== prevD));
+    const clause = pick(t, Object.keys(P.CLAUSES).filter((c) => !['bonus', 'consign'].includes(c)));
+    const prev = { weekEnd: { nmods: { [nd]: rollNmods(C.seed + '-w' + w + '-' + nd, C.weeks[w - 1]) }, pick: { district: nd, clause, relic: 'none' } }, campaign: C, gold: D.gold, rep: D.rep, ups: D.ups, upsBought: Object.keys(D.ups).length, regs, codex: s0.codex, relicsOwned: s0.relicsOwned, loan: null, setsDone: {}, len: C.weeks[w - 2] };
+    return E.nextWeek(prev);
+  };
+
   /* ---------- debug jumps: ?boss=inspector|rival|landlord|death ---------- */
   E.CAMP_DEBUG = { inspector: { week: 2, gold: 150 }, rival: { week: 3, gold: 260 }, landlord: { week: 4, gold: 240 }, death: { week: 4, gold: 240 } };
   E.newCampaignAt = function (kind, o) {
@@ -566,7 +594,8 @@
     const dists = ['oldtown', 'victorian', 'docks', 'carnival'];
     for (let w = 1; w < D.week; w++) { C.log.push({ week: w, district: C.districts[w - 1], boss: P.CAMPAIGN.bosses[w - 1], ok: true, nights: C.weeks[w - 1], len: C.weeks[w - 1], score: 300, debug: true }); C.scores.push(300); C.districts.push(dists[w]); }
     C.week = D.week; C.district = C.districts[D.week - 1]; s.district = C.district;
-    if (kind === 'death') C.cursedSales = 4;
+    if (kind === 'death') { C.cursedSales = 4; C.sinNames = ['Haunted Music Box', 'Weeping Portrait', 'Cursed Pocket Watch', 'Drowned Doll']; }
+    if (D.week >= 4) { s.regs = JSON.parse(JSON.stringify(s.regs || {})); const R0 = E.DEBUG_WEEK[4].regs; for (const k in R0) s.regs[k] = Object.assign({ rel: 0, mem: '', met: 2 }, s.regs[k] || {}, { rel: Math.max((s.regs[k] || {}).rel || 0, R0[k]), met: 2 }); }
     s.len = C.weeks[D.week - 1];
     s.nmods = {}; s.bossOwned = null;
     s.night = s.len - 1; s.nightsDone = s.len - 1;
