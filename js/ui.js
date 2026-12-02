@@ -1059,7 +1059,10 @@
     x.fillStyle = '#9d93c9'; x.font = '600 30px system-ui, sans-serif'; x.fillText('score', 66 + sw + 18, 390);
     const C = P.CHARS[G.charId] || {}, mods = (G.mods || []).map((m) => P.MODS[m].name).join(' + ') || 'no modifiers';
     x.fillStyle = '#ece7ff'; x.font = '700 30px system-ui, sans-serif';
-    const Dd = E.district(G); x.fillText((C.avatar || '') + ' ' + (C.name || '') + '  ·  ' + Dd.icon + ' ' + Dd.name + '  ·  H' + (G.asc || 0) + '  ·  ' + r.nights + '/7 nights paid' + (mods !== 'no modifiers' ? '  ·  ' + mods : ''), 70, 448);
+    const Dd = E.district(G); let meta = (C.avatar || '') + ' ' + (C.name || '') + '  ·  ' + Dd.icon + ' ' + Dd.name + '  ·  H' + (G.asc || 0) + '  ·  ' + r.nights + '/7 nights paid' + (mods !== 'no modifiers' ? '  ·  ' + mods : '');
+    const maxW = W - 140; let fs = 30; while (fs > 20 && x.measureText(meta).width > maxW) { fs -= 1; x.font = '700 ' + fs + 'px system-ui, sans-serif'; }
+    while (x.measureText(meta).width > maxW && meta.length > 10) meta = meta.slice(0, -2) + '…';
+    x.fillText(meta, 70, 448);
     const hooks = [];
     const bf = r.bestFlip; if (bf && bf.profit > 0) hooks.push('💰 Best flip: ' + bf.name + ', ' + bf.paid + 'g → ' + bf.price + 'g');
     if (r.win && r.bossPaid != null) hooks.push(r.saved > 0 ? '🎩 Paid the Collector ' + r.bossPaid + 'g (saved ' + r.saved + 'g)' : '🎩 Paid the Collector ' + r.bossPaid + 'g');
