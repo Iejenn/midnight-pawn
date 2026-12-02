@@ -6,7 +6,7 @@
      Collector (win or lose), or bought in the Back Room with Soul Ink. Off in the Daily and the Weekly. */
   P.RELICS = {
     monocle:   { name: 'Cracked Monocle', icon: '🧐', ink: 30, desc: 'Your first Size up each night shows exact top prices (normally a range).' },
-    ledger:    { name: 'Debtor\u2019s Ledger', icon: '📒', ink: 30, desc: 'Your marker and pawn advance cost no interest. Rent is 5% higher.' },
+    ledger:    { name: 'Debtor\u2019s Ledger', icon: '📒', ink: 30, desc: 'A bigger credit line: advances up to 50% of your shelves (not 35%) and a 50% larger marker, all with no interest. Rent is 2% higher.' },
     lantern:   { name: 'Ghost Lantern', icon: '🏮', ink: 35, desc: 'At the witching hour, see one of tomorrow\u2019s sellers and what they carry.' },
     hbell:     { name: 'Haggler\u2019s Bell', icon: '🔔', ink: 30, desc: 'Buyers have +1 patience, but your price box starts empty (no suggested price).' },
     blackcat:  { name: 'Black Cat Statue', icon: '🐈\u200d⬛', ink: 35, desc: 'Cursed items sell for 30% more to every buyer. Curses strike twice at midnight.' },

@@ -150,4 +150,12 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
   - `s.len` / `E.lastNight(s)`: a 5-night week 1 is `newRun({len: 5})`.
   - `s.campaign` (null for now) will hold week, lease clauses, carried debt and regulars.
   - Relics are already carried as ids, and the serialized state round-trips.
+- **v1.8.1:**
+  - `E.acceptFrom(s)` (H0: 4, else 2; override `E.ACCEPT_FROM`) and `E.inspectAt(s)` (H0: 2, else 3).
+  - `hist[].pen {creep, demand, fake}`, `hist[].cost`, `hist[].gold/items/disc`; `B.coinHeads`/`B.coinFire`.
+  - `E.sizeUp(s, buyerId)` sets `b.sized`/`b.exact` on any later buyer.
+  - `c.lastChance`: a buyer's one counter at patience 1.
+  - `legend.back1`/`back2`/`f2night`: each fragment returns once.
+  - Ledger: `loanLimit` share +0.15, `markerAmt` ×1.5, rent ×1.02.
+  - `save.starterTaken`.
 

@@ -1,6 +1,7 @@
 // v1.4 engine tests: node tools/test_v14.js
 require('../js/data.js'); require('../js/engine.js');
 const P = globalThis.PAWN, E = P.E;
+E.ACCEPT_FROM = 2; // these tests use the v1.8 round-2 rule; v1.8.1's H0 round-4 rule is tested in test_v181.js
 let fails = 0; const A = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } else console.log('ok  ', m); };
 function toBoss(seed, asc, gold, extra) {
   const s = E.newRun({ seedStr: seed, meta: {}, asc: asc || 0 });

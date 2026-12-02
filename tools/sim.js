@@ -76,8 +76,9 @@ function playNight(s, strat) {
     if (best) {
       const first = strat === 'oracle' ? E.maxPay(s, b, best) : bv * 1.15;
       const r = E.offerSell(s, best.id, first);
-      if (r && r.outcome === 'close') E.acceptCounterFor(s, best.id);
-      else if (r && r.outcome === 'insult' && !c.done) { const r2 = E.offerSell(s, best.id, bv * 0.85); if (r2 && r2.outcome === 'close') E.acceptCounterFor(s, best.id); }
+      if (r && r.outcome === 'close' && (!c.lastChance || strat === 'careless' || r.counter >= bv * 0.8)) E.acceptCounterFor(s, best.id); // v1.8.1: a last-chance counter is only taken if it's near what the bot hoped for
+      else if (c.lastChance) { /* let them go */ }
+      else if (r && r.outcome === 'insult' && !c.done) { const r2 = E.offerSell(s, best.id, bv * 0.85); if (r2 && r2.outcome === 'close' && (!c.lastChance || strat === 'careless' || r2.counter >= bv * 0.8)) E.acceptCounterFor(s, best.id); }
     }
     if (!c.done) E.skipBuyer(s);
     E.next(s);
@@ -108,7 +109,7 @@ function bossBot(s, strat) {
     let o = pack(Math.round(B.claimed * 0.85)); E.bossOffer(s, o.gold, o.ids);
     while (s.phase === 'boss' && guard++ < 8) {
       if (B.coin) { E.bossCoin(s); break; }
-      const oa = pack(B.ask); if (!oa.short) { E.bossAccept(s, oa.ids); break; }
+      const oa = pack(B.ask); if (!oa.short && B.round + 1 >= E.acceptFrom(s)) { E.bossAccept(s, oa.ids); break; }
       o = pack(1e9); E.bossOffer(s, o.gold, o.ids);
     }
   } else { // smart: open at ~65% of his claim, then offer ~92% of his ask; accept once his ask stops falling much or offers run low
@@ -117,7 +118,7 @@ function bossBot(s, strat) {
     let prev = B.claimed;
     while (s.phase === 'boss' && guard++ < 10) {
       const drop = prev - B.ask, oa = pack(B.ask);
-      if (!oa.short && (B.offers <= 2 || B.atFloor || drop < 0.03 * B.D)) { E.bossAccept(s, oa.ids); break; }
+      if (!oa.short && B.round + 1 >= E.acceptFrom(s) && (B.offers <= 2 || B.atFloor || drop < 0.03 * B.D)) { E.bossAccept(s, oa.ids); break; }
       if (process.env.BOSS_COIN && B.coin) { E.bossCoin(s); break; }
       prev = B.ask;
       o = pack(Math.round(B.ask * step)); E.bossOffer(s, o.gold, o.ids);

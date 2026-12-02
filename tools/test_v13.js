@@ -1,5 +1,6 @@
 require('../js/data.js'); require('../js/engine.js');
 const P = globalThis.PAWN, E = P.E;
+E.ACCEPT_FROM = 2; // these tests use the v1.8 round-2 rule; v1.8.1's H0 round-4 rule is tested in test_v181.js
 let fails = 0; const A = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } };
 const firstSeller = (seed, opts) => { const s = E.newRun(Object.assign({ seedStr: seed, meta: {} }, opts || {})); E.beginBuying(s); return s; };
 

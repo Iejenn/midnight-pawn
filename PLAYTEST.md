@@ -461,3 +461,46 @@ The v1.5–v1.7 playtests still pass on both viewports.
 
 Screens: `docs-shots/v18-boss-history.png` (price strip), `v18-relic-pick.png`, `v18-codex.png`, `v18-legend.png`, `v18-card-title.png`, `v18-m-relic-pick.png`.
 
+## v1.8.1 (Soccie round 9)
+
+Soccie won a full H0 run (856). Her notes became the fixes in the changelog. Sims after the changes (Quill, Old Town, first run):
+
+| bot | H | win | reach boss | boss loss (of reached) | rounds 1/2/3/4/5/6+ | median rounds | ended: deal/coin/walk-paid/lost | paid ÷ claim | legend whole |
+|---|---|---|---|---|---|---|---|---|---|
+| smart | H0 | 42% | 58% | 28% | 0% / 0% / 12% / 73% / 15% / 0% | 4 | 72% / 0% / 0% / 28% | 0.76 | 54% |
+| smart | H1 | 27% | 47% | 41% | 0% / 2% / 24% / 52% / 22% / 0% | 4 | 58% / 0% / 0% / 41% | 0.79 | 48% |
+| smart | H2 | 19% | 36% | 45% | 0% / 2% / 24% / 52% / 22% / 0% | 4 | 55% / 0% / 0% / 45% | 0.78 | 43% |
+| smart | H3 | 11% | 29% | 63% | 0% / 0% / 36% / 36% / 28% / 0% | 4 | 35% / 0% / 1% / 63% | 0.82 | 42% |
+| smart | H4 | 6% | 20% | 72% | 0% / 37% / 29% / 33% / 0% / 0% | 3 | 28% / 0% / 0% / 72% | 0.84 | 35% |
+| smart | H5 | 2% | 10% | 77% | 0% / 38% / 27% / 35% / 0% / 0% | 3 | 23% / 0% / 0% / 77% | 0.83 | 25% |
+| careless | H0 | 10% | 21% | 49% | 1% / 0% / 34% / 45% / 20% / 0% | 4 | 43% / 3% / 6% / 49% | 0.80 | 34% |
+| careless | H1 | 3% | 6% | 54% | 1% / 32% / 43% / 5% / 18% / 0% | 3 | 40% / 5% / 0% / 54% | 0.81 | 21% |
+| careless | H2 | 1% | 5% | 73% | 1% / 20% / 48% / 9% / 23% / 0% | 3 | 24% / 3% / 1% / 73% | 0.82 | 18% |
+| careless | H3 | 1% | 4% | 78% | 0% / 11% / 65% / 5% / 19% / 0% | 3 | 19% / 3% / 0% / 78% | 0.80 | 16% |
+| careless | H4 | 0% | 2% | 81% | 0% / 68% / 3% / 29% / 0% / 0% | 2 | 16% / 3% / 0% / 81% | 0.83 | 14% |
+| careless | H5 | 0% | 2% | 96% | 0% / 57% / 9% / 35% / 0% / 0% | 2 | 0% / 4% / 0% / 96% | 0.48 | 12% |
+
+- **H0 boss tuning.** With settle-from-round-4 and the round-2 inspection, H0 smart boss loss is **28%** (target 25–30%) and fights still last 3–5 rounds (median 4). With the v1.8 rule (round 2) it was also 28%. The extra rounds cost the bot little because his floor creeps slowly at H0.
+- **One-shot buyers.** At first the change made the sim *harder* (H1 27% → 18%): the bot took every last-chance counter, even a Fence's lowball for a good piece. A human can say no, so the bot now takes a last-chance counter only if it's ≥80% of what it hoped for. That puts it back at 42% / 27%. This is a bot-policy fix, not a balance change.
+- **Ledger** with +5% rent was a −4 point trap in the sim. With the bigger credit line and +2% rent it's neutral for the bot (41% / 27%) and better for players who borrow.
+
+| Quill (Old Town) | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| smart, first run: v1.8 → **v1.8.1** | 42 → **42** | 27 → **27** | 19 → **18** | 9 → **11** | 4 → **5** | 3 → **3** |
+| careless, first run | 12 → **10** | 5 → **3** | 3 → **3** | 2 → **1** | 1 → **0** | 1 → **0** |
+| smart, full meta | 82 → **84** | 72 → **68** | 56 → **58** | 40 → **40** | 29 → **29** | 17 → **20** |
+
+Districts at H0 smart: Old Town 42%, Gaslight Row 40%, Docks 41%, Carnival 41%.
+
+UI: `tools/playtest_v181.py` (desktop + 390 px) checks:
+- a forgery costs two offers, the strip has the forgery and every-round lines, and the fake leaves the table
+- the known-fake confirmation, and the one total
+- the coin fire-sale warning
+- the starter relic (offered once, then equipped)
+- the HUD legend chip, the gold fragment frame and line, and the live hold hint
+- sizing up a later buyer, the one-shot tell, the curse warning on the last buyer, and Codex district names
+
+The v1.5–v1.8 playtests still pass.
+
+Screens: `docs-shots/v181-boss-forgery.png`, `v181-later-buyers.png`, `v181-fragment.png`, `v181-starter-relic.png`.
+

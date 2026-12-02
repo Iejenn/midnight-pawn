@@ -1,6 +1,7 @@
 // v1.8 engine tests: node tools/test_v18.js  (boss overhaul, relics, legends, codex, round-8 fixes)
 require('../js/data.js'); require('../js/engine.js');
 const P = globalThis.PAWN, E = P.E;
+E.ACCEPT_FROM = 2; // these tests use the v1.8 round-2 rule; v1.8.1's H0 round-4 rule is tested in test_v181.js
 let fails = 0; const A = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } else console.log('ok  ', m); };
 const run = (seed, o) => E.newRun(Object.assign({ seedStr: seed, meta: {}, asc: 0 }, o || {}));
 const next = (s) => { s.phase = 'perk'; E.startNight(s); return s; };
@@ -10,7 +11,7 @@ function toBoss(seed, asc, gold, extra, opts) {
   s.bossWant = 'jewelry'; s.bossOwned = ['weapons', 'art'];
   if (extra) extra(s); E.beginBoss(s); return s;
 }
-A(P.VERSION === '1.8' && P.STATE_V === 3, 'version 1.8, state v3');
+A(/^1\.8/.test(P.VERSION) && P.STATE_V === 3, 'version 1.8, state v3');
 // A) boss bugs
 { let acc = 0; for (let i = 0; i < 200; i++) { const s = toBoss('a' + i, i % 5, 2000); const B = s.boss; const r = E.bossOffer(s, Math.min(s.gold, B.claimed + 50), B.variant === 'demanding' ? [B.demandId] : []); if (r && r.outcome === 'deal') acc++; }
   A(acc === 0, 'round 1 is never accepted, even above his claim (all variants)'); }
@@ -63,7 +64,7 @@ A(P.RELIC_SLOTS(0) === 1 && P.RELIC_SLOTS(1) === 2 && P.RELIC_SLOTS(3) === 3, 'r
 { const base = run('rh'), hg = run('rh', { relics: ['hourglass'] }); A(hg.focus === base.focus + 1 && hg.sellers.every((x, i) => x.patience <= base.sellers[i].patience), 'Hourglass: +1 Focus, sellers less patient');
   const hb = run('rb', { relics: ['hbell'] }), b0 = run('rb'); A(hb.buyers.every((b, i) => b.patience === b0.buyers[i].patience + 1), 'Haggler\u2019s Bell: buyers +1 patience');
   const gl = run('rg', { relics: ['glass'] }); E.beginBuying(gl); A(E.toolCost(gl, 'appraise') === 0, 'Jeweller\u2019s Glass: first Appraise free');
-  const lg = run('rl', { relics: ['ledger'] }); A(E.loanRepay(100, lg) === 100 && E.loanRepay(100, run('x')) > 100 && E.rentFor(lg, 3) === Math.round(E.rentFor(run('rl'), 3) * 1.05) || Math.abs(E.rentFor(lg, 3) - E.rentFor(run('rl'), 3) * 1.05) <= 1, 'Debtor\u2019s Ledger: no interest, rent +5%'); }
+  const lg = run('rl', { relics: ['ledger'] }); A(E.loanRepay(100, lg) === 100 && E.loanRepay(100, run('x')) > 100 && E.rentFor(lg, 3) === Math.round(E.rentFor(run('rl'), 3) * 1.02) || Math.abs(E.rentFor(lg, 3) - E.rentFor(run('rl'), 3) * 1.02) <= 1, 'Debtor\u2019s Ledger: no interest, rent +5%'); }
 { const s = run('mo', { relics: ['monocle'] }); s.inv = [E.genItem(s, 2, 'honest')]; s.inv[0].real = true; s.phase = 'sell'; s.cur = { kind: 'buyer', b: s.buyers[0] }; s.focus = 3;
   E.sizeUp(s); const r = E.sizeUpRange(s, s.inv[0]); A(r[0] === r[1] && r[0] === E.maxPay(s, s.cur.b, s.inv[0]), 'Cracked Monocle: first Size up is exact'); }
 { const s = run('bc'), c = run('bc', { relics: ['blackcat'] }), cd = run('bc', { relics: ['candle'] }); const it = E.genItem(s, 3, 'honest'); it.real = true; it.cursed = true;
@@ -83,7 +84,7 @@ A(Object.keys(P.LEGENDS).length >= 4 && Object.values(P.LEGENDS).every((L) => L.
     s.phase = 'brief'; if (!E.canAssemble(s)) continue; const r = E.assemble(s, i % 2 ? 'relic' : 'keep');
     if (i % 2 ? r.relic && s.relics.includes(r.relic) : s.inv.some((x) => x.legendary) && s.buyers.some((b) => b.legendHunter)) done++; }
   A(tries >= 15 && done === tries, 'legend: seller brings fragment 1, the regular brings fragment 2, assemble for an item or a relic (' + done + '/' + tries + ')'); }
-{ const s = run('lgx'); if (s.legend) { while (s.night < s.legend.night) next(s); next(s); A(s.legend.stage === -1, 'skipping fragment 1 ends the trail'); } }
+{ const s = run('lgx'); if (s.legend) { while (s.night < s.legend.night) next(s); next(s); A(s.legend.stage === 1 && s.legend.back1 && s.sellers.some((x) => x.legend === 1 && x.back), 'v1.8.1: a passed fragment comes back once'); next(s); A(s.legend.stage === -1, 'skipping it twice ends the trail'); } }
 // F) codex
 { const seen = { items: {}, ghosts: {}, events: {}, omens: {}, regulars: {}, legends: {} }; const p0 = E.codexPct(seen, {});
   A(p0.n === 0 && p0.t > 200 && p0.pages.length >= 12 && p0.pages.every((p) => p.reward && p.total > 0), 'codex: ' + p0.pages.length + ' pages, ' + p0.t + ' entries, every page has a reward');

@@ -288,7 +288,7 @@ with sync_playwright() as p:
                 if B.get('coin') and not did['coin']:
                     did['coin'] = True; shot(pg, 'boss-twist-%d' % run); notes.append('twist: ' + B['twist'][:120])
                     if run == 2: click(pg, '[data-act=bosscoin]'); notes.append('flipped the coin → ' + ('won' if pg.evaluate("__pawn.G.boss.coinWon") else 'lost')); continue
-                if B.get('countered') and G['gold'] + table_val >= B['ask'] and B['round'] >= 2 and pg.query_selector('[data-act=bossaccept]'):
+                if B.get('countered') and G['gold'] + table_val >= B['ask'] and B['round'] + 1 >= pg.evaluate("PAWN.E.acceptFrom(__pawn.G)") and pg.query_selector('[data-act=bossaccept]:not([disabled])'):
                     click(pg, '[data-act=bossaccept]'); notes.append('accepted Collector at %dg in round %d (claimed %d)' % (B['ask'], B['round'] + 1, B['claimed'])); continue
                 if pg.query_selector('[data-act=bosswalk]'): click(pg, '[data-act=bosswalk]'); continue
                 frac = ([0.35, 0.45, 0.8, 0.9, 1.05] if run == 2 else [0.55, 0.7, 0.8, 0.9, 1.05])[min(4, B['round'])]

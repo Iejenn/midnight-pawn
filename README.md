@@ -1,6 +1,6 @@
 # 🕯️ Midnight Pawn
 
-A haggling roguelite. **v1.8** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
+A haggling roguelite. **v1.8.1** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
 
 **▶ Play:** https://iejenn.github.io/midnight-pawn/
 

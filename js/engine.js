@@ -40,7 +40,7 @@
     const hm = P.HAUNT_RENT ? P.HAUNT_RENT[Math.min(s.asc || 0, P.HAUNT_RENT.length - 1)] : 1 + 0.12 * s.asc;
     let r = P.RENT[night - 1] * hm * (s.char.rentMult || 1);
     if (has(s, 'cashbox')) r *= 0.9;
-    if (hasRelic(s, 'ledger')) r *= 1.05;
+    if (hasRelic(s, 'ledger')) r *= 1.02;
     if (night === 1 && s.metaRent) r = 0;
     return Math.round(r);
   };
@@ -82,16 +82,17 @@
     seen = seen || {}; const has = (k, key) => !!(seen[k] && seen[k][key]);
     const pages = [];
     const uniq = (arr) => { const m = new Map(); for (const e of arr) if (!m.has(e.key)) m.set(e.key, e); return Array.from(m.values()); };
+    const dname = (b) => { const d = Object.values(P.DISTRICTS || {}).find((x) => x.batch === b.id); return d ? d.icon + ' ' + d.name : (b.icon || '') + ' ' + (b.name || b.id); };
     for (const b of Object.values(P.BATCHES)) {
       const items = [];
       if (b.id === 'oldtown') for (const [cid, c] of Object.entries(P.CATS)) for (const n of c.items) items.push({ key: n[0], name: n[0], icon: n[1], cat: cid });
       for (const [cid, arr] of Object.entries(b.items || {})) for (const n of arr) items.push({ key: n[0], name: n[0], icon: n[1], cat: cid });
-      pages.push({ id: 'items:' + b.id, group: 'Items', title: (b.icon || '') + ' ' + (b.name || b.id) + ' items', entries: uniq(items).map((e) => Object.assign(e, { seen: has('items', e.key) })) });
+      pages.push({ id: 'items:' + b.id, group: 'Items', title: dname(b) + ' items', entries: uniq(items).map((e) => Object.assign(e, { seen: has('items', e.key) })) });
       const gh = [];
       if (b.id === 'oldtown') { for (const d of Object.values(P.SELLERS)) d.names.forEach((n, i) => gh.push({ key: n, name: n, icon: d.avatar[i % d.avatar.length] })); for (const d of Object.values(P.BUYERS)) d.names.forEach((n) => gh.push({ key: n, name: n, icon: d.icon })); }
       for (const arr of Object.values(b.sellers || {})) arr.forEach((x) => gh.push({ key: x[0], name: x[0], icon: x[1] }));
       for (const [type, arr] of Object.entries(b.buyers || {})) arr.forEach((n) => gh.push({ key: n, name: n, icon: P.BUYERS[type] ? P.BUYERS[type].icon : '👻' }));
-      pages.push({ id: 'ghosts:' + b.id, group: 'Ghosts', title: (b.icon || '') + ' ' + (b.name || b.id) + ' ghosts', entries: uniq(gh).map((e) => Object.assign(e, { seen: has('ghosts', e.key) })) });
+      pages.push({ id: 'ghosts:' + b.id, group: 'Ghosts', title: dname(b) + ' ghosts', entries: uniq(gh).map((e) => Object.assign(e, { seen: has('ghosts', e.key) })) });
     }
     pages.push({ id: 'regulars', group: 'Regulars', title: '❤️ Regulars', entries: Object.entries(P.REGULARS).map(([id, R]) => ({ key: id, name: R.name, icon: R.avatar || (P.BUYERS[R.type] && P.BUYERS[R.type].icon) || '👻', seen: has('regulars', id) || has('ghosts', R.name) })) });
     const evs = [];
@@ -402,14 +403,30 @@
       sel.line = '“Half of something grand, this. Belonged to a legend, they say.”';
       L.stage = 1;
     } else if (L.stage === 1 && n === L.night + 1) {
-      if (!hasFrag(s, 1)) { L.stage = -1; L.why = 'You let the ' + D.frags[0][0] + ' go, and the trail went cold.'; return; }
+      if (!hasFrag(s, 1)) {
+        if (!L.back1) { // v1.8.1: a passed fragment comes back once, dearer
+          L.back1 = true; L.night = n; const idx = s.sellers.length > 1 ? ri(s, 1, s.sellers.length - 1) : 0, sel = s.sellers[idx];
+          sel.item = fragItem(s, L, 1); sel.regId = null; sel.favour = null; sel.legend = 1; sel.back = true;
+          sel.ask = r5(rr(s, 30, 40) * (1 + 0.1 * (n - 2)) * 1.35); sel.reserve = Math.max(5, Math.round(sel.ask * rr(s, 0.65, 0.75))); sel.readRange = [sel.reserve, sel.reserve];
+          sel.line = '“Back again. Nobody else wanted half a legend, but the price went up.”';
+          return;
+        }
+        L.stage = -1; L.why = 'You let the ' + D.frags[0][0] + ' go twice, and the trail went cold.'; return;
+      }
       const def = P.SELLERS.honest, ask = r5(rr(s, 45, 60) * (1 + 0.1 * (n - 3)));
       const reserve = Math.max(5, Math.round(ask * rr(s, 0.65, 0.75)));
       s.sellers.unshift({ id: 0, type: 'honest', regId: null, favour: null, legend: 2, name: D.reg.charAt(0).toUpperCase() + D.reg.slice(1), avatar: '🗝️', demeanor: def.demeanor[0], line: D.ask,
         item: fragItem(s, L, 2), ask, reserve, patience: def.patience + 1, read: false, readRange: [reserve, reserve] });
       s.sellers.forEach((x, i) => { x.id = i; });
-      L.stage = 2;
-    } else if (L.stage === 2 && n > L.night + 1 && !hasFrag(s, 2)) { L.stage = -1; L.why = 'The second fragment slipped away.'; }
+      L.stage = 2; L.f2night = n;
+    } else if (L.stage === 2 && n > (L.f2night || L.night + 1) && !hasFrag(s, 2)) {
+      if (!L.back2 && hasFrag(s, 1)) { // the regular tries once more, for a bigger fee
+        L.back2 = true; L.f2night = n; const def = P.SELLERS.honest, ask = r5(rr(s, 45, 60) * (1 + 0.1 * (n - 3)) * 1.3), reserve = Math.max(5, Math.round(ask * rr(s, 0.7, 0.8)));
+        s.sellers.unshift({ id: 0, type: 'honest', regId: null, favour: null, legend: 2, back: true, name: D.reg.charAt(0).toUpperCase() + D.reg.slice(1), avatar: '🗝️', demeanor: def.demeanor[0], line: '“Last chance, shopkeeper. My fee went up.”',
+          item: fragItem(s, L, 2), ask, reserve, patience: def.patience + 1, read: false, readRange: [reserve, reserve] });
+        s.sellers.forEach((x, i) => { x.id = i; });
+      } else { L.stage = -1; L.why = 'The second fragment slipped away.'; }
+    }
   }
   E.canAssemble = (s) => !!(s.legend && s.legend.stage === 2 && hasFrag(s, 1) && hasFrag(s, 2) && ['brief', 'midnight'].includes(s.phase));
   E.assemble = function (s, choice) {
@@ -436,12 +453,12 @@
     const L = s.legend; if (!L || !P.LEGENDS[L.id]) return null;
     const D = P.LEGENDS[L.id];
     let step;
-    if (L.stage === 0) step = s.night === L.night - 1 ? 'Rumour: ' + D.intro : null;
-    else if (L.stage === 1) step = s.night === L.night ? D.intro + ' (Fragment I of 2: the ' + D.frags[0][0] + '.)' : null;
+    if (L.stage === 0) step = s.night === L.night - 1 ? 'Rumour for tomorrow night: ' + D.intro.replace(/\btonight\b/gi, 'tomorrow night') : null;
+    else if (L.stage === 1) step = s.night === L.night ? (L.back1 ? 'The ' + D.frags[0][0] + ' is back, one last time, and dearer.' : D.intro) + ' (Fragment I of 2: the ' + D.frags[0][0] + '.)' : hasFrag(s, 1) ? 'You hold the ' + D.frags[0][0] + '. The second piece is out there.' : null;
     else if (L.stage === 2) step = hasFrag(s, 2) ? 'You hold both fragments. Assemble the ' + D.name + ' at the witching hour or before opening.' : hasFrag(s, 1) ? D.reg.charAt(0).toUpperCase() + D.reg.slice(1) + ' brings the ' + D.frags[1][0] + ' tonight.' : null;
     else if (L.stage === 3) step = L.reward === 'item' ? 'The ' + D.name + ' is whole.' : null;
     else if (L.stage === -1) step = L.why || 'The legend slipped away.';
-    return { id: L.id, name: D.name, icon: D.icon, stage: L.stage, step, frags: D.frags, have: [hasFrag(s, 1), hasFrag(s, 2)] };
+    return { id: L.id, name: D.name, icon: D.icon, stage: L.stage, step, frags: D.frags, have: [hasFrag(s, 1), hasFrag(s, 2)], open: L.stage >= 0 && L.stage < 3 && (L.stage > 0 || s.night >= L.night - 1) };
   };
 
   /* ---------- v1.3: regular requests (quests) ---------- */
@@ -714,7 +731,7 @@
   function openBuyer(s) {
     if (s.bIdx >= s.buyers.length) return E.beginMidnight(s);
     const b = s.buyers[s.bIdx];
-    s.cur = { kind: 'buyer', b, patience: b.patience, counter: null, done: false, outcome: null, msg: buyerGreeting(b) };
+    s.cur = { kind: 'buyer', b, patience: b.patience, counter: null, done: false, outcome: null, msg: buyerGreeting(b), sized: !!b.sized, exact: !!b.exact };
     if (b.regId) { bumpReg(s, b.regId, 0, null); s.regs[b.regId].met++; }
   }
   function buyerGreeting(b) {
@@ -793,6 +810,13 @@
     c.offeredId = it.id;
     if (c.counter && price > c.counter && price > max) { return leave(s, '“Enough games. Goodbye.”'); }
     if (price <= max) return finishSell(s, it, price);
+    // v1.8.1 (round 9): a buyer with one shot left never walks on your FIRST offer: they name their price once
+    if (c.patience <= 1 && !c.lastChance && !E.NO_LASTCHANCE) {
+      c.lastChance = true; c.counter = Math.max(1, Math.round(max * rr(s, 0.88, 0.97)));
+      c.grade = price <= max * 1.15 ? 'warm' : price <= max * 1.35 ? 'tepid' : 'cold';
+      c.msg = (c.grade === 'warm' ? 'So close! ' : c.grade === 'tepid' ? 'Too high. ' : 'Not even close. ') + '“I\u2019m in a hurry. ' + c.counter + 'g, take it or leave it.” (Last chance: one more miss and they go.)';
+      return { outcome: 'close', msg: c.msg, counter: c.counter, grade: c.grade };
+    }
     if (price <= max * 1.15) {
       c.patience -= 1;
       c.counter = Math.max(1, Math.round(max * rr(s, 0.9, 1.0)));
@@ -856,21 +880,26 @@
     return finishSell(s, it, c.counter);
   };
   /* v1.6 buyer tells: Size Up costs 1 Focus (free with a ❤️ regular) and shows patience + top prices */
-  E.sizeUpCost = (s) => (!(s.used && s.used.sizeup) || (s.cur && s.cur.b && s.cur.b.regId && E.rel(s, s.cur.b.regId) >= 1) ? 0 : 1); // v1.7: first Size up each night is free
-  E.sizeUp = function (s) {
-    const c = s.cur; if (!c || c.kind !== 'buyer' || c.done) return { ok: false, msg: 'Not now.' };
-    if (c.sized) return { ok: false, msg: 'Already sized up.' };
-    const cost = E.sizeUpCost(s); if (s.focus < cost) return { ok: false, msg: 'Out of Focus.' };
-    s.focus -= cost; c.sized = true; s.used.sizeup = true;
-    if (hasRelic(s, 'monocle') && !s.used.monocle) { s.used.monocle = true; c.exact = true; }
-    return { ok: true, msg: cost ? 'You size them up (1⚡).' : 'An old friend: they tell you straight.' };
+  E.sizeUpCost = (s, b) => { b = b || (s.cur && s.cur.b); return (!(s.used && s.used.sizeup) || (b && b.regId && E.rel(s, b.regId) >= 1) ? 0 : 1); }; // v1.7: first Size up each night is free
+  /* v1.8.1 (round 9): size up ANY of tonight's buyers (current or still to come), so the free one isn't wasted on the first */
+  E.sizeUp = function (s, buyerId) {
+    if (s.phase !== 'sell') return { ok: false, msg: 'Not now.' };
+    const c = s.cur, b = buyerId == null ? c && c.b : s.buyers.find((x) => x.id === buyerId);
+    if (!b) return { ok: false, msg: 'Not now.' };
+    if (c && c.b === b) { if (c.done) return { ok: false, msg: 'They have gone.' }; } else { const idx = s.buyers.indexOf(b); if (idx <= s.bIdx) return { ok: false, msg: 'They have gone.' }; }
+    if (b.sized) return { ok: false, msg: 'Already sized up.' };
+    const cost = E.sizeUpCost(s, b); if (s.focus < cost) return { ok: false, msg: 'Out of Focus.' };
+    s.focus -= cost; b.sized = true; s.used.sizeup = true;
+    if (hasRelic(s, 'monocle') && !s.used.monocle) { s.used.monocle = true; b.exact = true; }
+    if (c && c.b === b) { c.sized = true; c.exact = !!b.exact; }
+    return { ok: true, msg: cost ? 'You size them up (1⚡).' : b.regId && E.rel(s, b.regId) >= 1 ? 'An old friend: they tell you straight.' : 'Free tonight: you size them up.' };
   };
   E.sizeUpPrice = (s, it) => { const m = E.maxPay(s, s.cur.b, it); return m > 0 ? Math.max(5, Math.round(m / 5) * 5) : 0; };
   /* v1.8 (round 8): Size up shows a ~20% band that contains their true top price (exact with the Cracked Monocle) */
-  E.sizeUpRange = function (s, it) {
-    const c = s.cur, b = c && c.b; if (!b) return null;
+  E.sizeUpRange = function (s, it, bb) {
+    const c = s.cur, b = bb || (c && c.b); if (!b) return null;
     const m = E.maxPay(s, b, it); if (m <= 0) return [0, 0];
-    if (c.exact) return [m, m];
+    if (b.exact || (!bb && c && c.exact)) return [m, m];
     let h = (it.id * 2654435761 + (b.id + 7) * 40503 + s.night * 97) >>> 0; const u = (h % 1000) / 1000;
     const lo = Math.max(5, Math.floor(m * (1 - 0.2 * u) / 5) * 5), hi = Math.max(lo + 5, Math.ceil((lo + m * 0.2) / 5) * 5);
     return [lo, Math.max(hi, Math.ceil(m / 5) * 5)];
@@ -1099,10 +1128,10 @@
   /* ---------- rent ---------- */
   E.fireValue = (it) => Math.max(5, Math.round(E.worth(it) * 0.4));
   /* ---------- v1.5: pawn advance (a loan against your shelves) ---------- */
-  E.loanLimit = (s) => Math.max(0, r5(P.LOAN.share * s.inv.reduce((a, it) => a + (it.est[0] + it.est[1]) / 2, 0)));
+  E.loanLimit = (s) => Math.max(0, r5((P.LOAN.share + (hasRelic(s, 'ledger') ? 0.15 : 0)) * s.inv.reduce((a, it) => a + (it.est[0] + it.est[1]) / 2, 0))); // v1.8.1 Ledger: +1 credit tier
   E.loanRepay = (amt, s) => (s && hasRelic(s, 'ledger') ? amt : Math.ceil(amt * (1 + P.LOAN.fee)));
   E.canLoan = (s) => !s.loan && s.night <= 5 && ['brief', 'midnight', 'firesale'].includes(s.phase) && E.loanLimit(s) >= 10;
-  E.markerAmt = (s) => 20 + 5 * s.night; // v1.6: a once-per-run unsecured marker
+  E.markerAmt = (s) => Math.round((20 + 5 * s.night) * (hasRelic(s, 'ledger') ? 1.5 : 1)); // v1.6: a once-per-run unsecured marker (Ledger: +50%)
   // v1.7 (round 7): 15% interest from night 4 (30% before), repaid in two halves over the next two dawns (one if the second would be night 7)
   E.markerRepay = (s, amt) => (hasRelic(s, 'ledger') ? amt : Math.ceil(amt * (1 + (s.night >= 4 ? 0.15 : P.LOAN.fee))));
   E.markerParts = (s, total) => (s.night + 2 <= 6 ? [[s.night + 1, Math.ceil(total / 2)], [s.night + 2, total - Math.ceil(total / 2)]] : [[s.night + 1, total]]);
@@ -1192,6 +1221,8 @@
     const cs = Object.keys(P.CATS).filter((c) => c !== s.bossWant);
     const a = pick(s, cs); s.bossOwned = [a, pick(s, cs.filter((x) => x !== a))];
   }
+  E.acceptFrom = (s) => (E.ACCEPT_FROM != null ? E.ACCEPT_FROM : (s.asc || 0) === 0 ? 4 : 2); // v1.8.1: at H0 he only settles from round 4, so the inspection and coin get their turn
+  E.inspectAt = (s) => ((s.asc || 0) === 0 ? 2 : 3);
   E.coinFrom = (s) => Math.max(2, (E.bossVariant(s).coinFrom || 2) - (hasRelic(s, 'horseshoe') ? 1 : 0));
   E.beginBoss = function (s) {
     const V = E.collectorFor(s);
@@ -1291,6 +1322,7 @@
     if (B.coinUsed || B.coin || !B.atFloor || B.round < E.coinFrom(s)) return;
     const stake = E.bossHasDemand(s) ? s.inv.find((x) => x.id === B.demandId) : s.inv.filter((it) => it.real && !it.frag).sort((a, b) => E.worth(b) - E.worth(a))[0];
     B.coin = true; B.coinStakeId = stake ? stake.id : null; B.coinStake = stake ? stake.icon + ' ' + stake.name : null;
+    B.coinHeads = Math.round(B.min * 0.5); B.coinFire = s.gold < B.coinHeads; // v1.8.1: warn if even heads needs a fire sale
     B.coinMsg = '🪙 He flips a black coin across his knuckles. “At my floor, are we? Heads, you pay half of it. Tails, you pay my price' + (stake ? ' AND I keep your ' + stake.name : ', plus a quarter more') + '.”';
   }
   E.bossOffer = function (s, gold, ids) {
@@ -1318,30 +1350,30 @@
     const missing = V.demandRequired && hasDemand && !onTable;
     const itemVal = items.reduce((a, it) => a + E.bossValue(s, it), 0);
     const eff = gold + itemVal + (onTable ? B.disc : 0);
-    if (!fake && r >= 2 && !missing && eff >= B.ask) return bossDeal(s, items, 'haggle', E.bossOwed(s, ids));
+    if (!fake && r >= E.acceptFrom(s) && !missing && eff >= B.ask) return bossDeal(s, items, 'haggle', E.bossOwed(s, ids));
     // rejected: grade the offer against his (hidden) floor
     const ratio = eff / B.min;
     let grade, k, cost = 1;
-    if (fake) { grade = 'cold'; k = 0; fake.appraised = true; }
+    if (fake) { grade = 'cold'; k = 0; cost = 2; fake.appraised = true; } // v1.8.1: a forgery counts as an insult (two offers)
     else if (missing) { grade = 'cold'; k = 0.1; }
     else if (ratio >= 1) { grade = 'warm'; k = 0.55; }
     else if (ratio >= 0.8) { grade = 'tepid'; k = 0.3; }
     else if (ratio >= 0.5) { grade = 'cold'; k = 0.12; }
     else { grade = 'insult'; k = 0; cost = 2; }
     B.offers -= cost;
-    B.hist.push({ round: r, offer: eff, ask: askBefore, grade: fake ? 'fake' : grade });
+    B.hist.push({ round: r, offer: eff, gold, items: itemVal, disc: onTable ? B.disc : 0, ask: askBefore, grade: fake ? 'fake' : grade });
     if (B.offers <= 0) return E.bossWalk(s);
     // his floor rises every round (twice as fast while you hold back the piece he demands)
-    const extra = hasDemand && !onTable && !V.goldOnly ? B.creep : 0;
-    B.min += B.creep + extra + (fake ? B.creep : 0);
+    const extra = hasDemand && !onTable && !V.goldOnly ? B.creep : 0, fakeAdd = fake ? B.creep : 0;
+    B.min += B.creep + extra + fakeAdd;
     let ask = grade === 'insult' || fake ? B.ask + B.creep : Math.round(B.ask - k * (B.ask - Math.max(B.min, Math.min(eff, B.ask))));
     ask = Math.max(B.min, Math.min(B.claimed, ask));
     B.atFloor = ask <= B.min + Math.max(2, Math.round(B.D * 0.012));
     if (B.atFloor) ask = B.min;
     B.ask = ask; B.countered = true; B.grade = grade === 'insult' ? 'cold' : grade;
-    Object.assign(B.hist[B.hist.length - 1], { askAfter: ask, floor: B.min, extra: extra > 0 });
+    Object.assign(B.hist[B.hist.length - 1], { askAfter: ask, floor: B.min, extra: extra > 0, pen: { creep: B.creep, demand: extra, fake: fakeAdd }, cost });
     const left = B.offers + ' offer' + (B.offers === 1 ? '' : 's') + ' left';
-    if (fake) B.msg = '“A FORGERY? You offer ME a forged ' + fake.name + '?” The candles gutter. His floor jumps. ' + B.ask + 'g. (' + left + ')';
+    if (fake) B.msg = '“A FORGERY? You offer ME a forged ' + fake.name + '?” The candles gutter. That cost you two offers, and his floor jumps. ' + B.ask + 'g. (' + left + ')';
     else if (missing) B.msg = '“Where is my ' + B.demandName + '? No ' + B.demandName + ', no deal.” Now: ' + B.ask + 'g, and the ' + B.demandName + '. (' + left + ')';
     else if (r === 1 && eff >= askBefore) B.msg = 'He pushes your coins back across the table. “Nobody pays the Collector on the first try. Sit. Haggle.” ' + B.ask + 'g. (' + left + ')';
     else if (B.atFloor) B.msg = '“' + B.ask + 'g. Not a coin lower. That is my floor, and it only rises.” (' + left + ')';
@@ -1351,12 +1383,13 @@
     else B.msg = 'Insulting. “You mock the Collector?” That cost you two offers. ' + B.ask + 'g. (' + left + ')';
     let tw = null;
     if (r === 2) tw = bossTwist(s);
-    if (r === 3) tw = bossInspect(s, ids);
+    if (r === E.inspectAt(s)) { const ins = bossInspect(s, ids); tw = tw ? tw + ' ' + ins : ins; }
     coinCheck(s);
     return { outcome: fake ? 'caught' : grade === 'warm' ? 'close' : grade === 'tepid' ? 'tepid' : grade === 'cold' ? 'cold' : 'insult', msg: B.msg, twist: tw };
   };
   E.bossAccept = function (s, ids) {
     const B = s.boss; if (!B || B.done || !B.countered) return null;
+    if (B.round + 1 < E.acceptFrom(s)) return { outcome: 'invalid', msg: 'He won\u2019t settle yet: haggle until round ' + E.acceptFrom(s) + '.' };
     const V = E.bossVariant(s);
     const all = bossItems(s, ids);
     if (all.some((it) => !it.real || it.frag) || (V.goldOnly && all.length) || all.some((it) => !bossTakes(s, V, B.owned, it))) return E.bossOffer(s, 0, ids);

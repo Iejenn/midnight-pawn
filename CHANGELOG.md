@@ -1,5 +1,38 @@
 # Changelog
 
+## v1.8.1 — 2 December 2026: round 9 polish
+
+Soccie round 9: "the best version so far". She won a full H0 run (score 856), the Collector read clearly, and no bug blocked play. These are her fixes.
+
+### The Collector
+- **A forgery counts as an insult and costs two offers.** It used to cost one, which wasn't written anywhere. The rules line now says so.
+- **Floor rises are itemised.** Each strip card lists them on separate lines: "+9 every round", "+9 demand held back", "+9 forgery". A +55 jump now explains itself.
+- **A called-out fake leaves the table.** Putting a known fake back on and offering it asks for confirmation first.
+- **One total.** "Your offer", his "you Xg" in the strip and the Accept button all use the same total (gold + items at his appraisal + the demanded item's credit), with the parts on a line underneath. Accept reads "Accept his 351g", with "= 280g gold + 36g items + 35g demand credit" below.
+- **The coin warns** when even heads would force a fire sale ("you have 5g: heads may force a fire sale").
+- **H0 shows the new systems.** At Haunting 0 he settles only from round 4 (round 2 above H0) and inspects an item in round 2 (round 3 above). The Accept button says "Accept from round 4" until then. H0 smart boss loss: **28%** (target 25–30%).
+
+### Legends
+- The rumour now says "tomorrow night", since the seller comes the next night.
+- Fragments have a gold ✨ frame and the line "Worthless alone, priceless together" on the seller card and on your shelf.
+- A passed fragment comes back **once**, about 30% dearer. This applies to both pieces.
+- A ✨ HUD chip (0/2, 1/2, 2/2) tracks an open trail.
+
+### Relics
+- **Debtor's Ledger** now also gives +1 credit tier: advances up to 50% of your shelves (was 35%) and a 50% larger marker, both interest-free. The rent penalty drops from +5% to +2%.
+- **A free starting relic:** the New Run screen offers one of Pawnbroker's Glass, Haggler's Bell or Ghost Lantern, once, so single runs can use relics before the campaign.
+
+### Midnight
+- **Size up any buyer.** A "Still to come tonight" panel has a 🔎 button for every later buyer, so the free Size up goes where it's useful. A sized buyer's ranges show right away.
+- **One shot.** A buyer with one patience left no longer walks on your first miss. They name their price once ("take it or leave it"), and a second miss sends them away. Their tell says "one shot".
+- "Each buyer buys at most one item" is stated. On the last buyer, a warning lists the cursed stock still on your shelves and what midnight may do to it.
+
+### Naming
+- The Codex uses district names (🏚️ Old Town, 🎩 Gaslight Row, ⚓ The Docks, 🎪 The Carnival).
+
+### Self-checks
+`tools/test_v181.js` delivers a real request on Tax Night and checks that only the other sales are taxed. It also checks that the hold deposit fits when you're short. `tools/playtest_v181.py` checks the live hold hint in the browser. Both pass.
+
 ## v1.8 — 2 December 2026: the Collector rebuilt, relics, legends, codex
 
 Soccie round 8 (first human test of the Collector): at Haunting 0 the fight wasn't a climax (over in 1–2 rounds, and the coin won it). At H1 it was tense but unreadable (four unlabelled pips, and you never saw his price rise). v1.8 rebuilds the fight and adds the roadmap's relics, legendary items and collection book.
