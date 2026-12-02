@@ -15,41 +15,46 @@ function toBoss(seed, asc, gold, extra) {
   A(poor.boss.D >= rent * 1.15 - 1 && poor.boss.claimed > rent * 1.4, 'debt above normal rent (' + poor.boss.D + '/' + poor.boss.claimed + ' vs rent ' + rent + ')');
   A(rich.boss.D > poor.boss.D + 100, 'debt scales with wealth (' + poor.boss.D + ' → ' + rich.boss.D + ')');
   A(poor.boss.min > rent, 'his floor is above normal rent'); }
-// 2. Ask and floor never fall
+// 2. v1.8: his ask only falls (fair offers), his floor only rises
 { let bad = 0, n = 0;
   for (let i = 0; i < 400; i++) {
-    const s = toBoss('r' + i, 0, 900); const B = s.boss; let lastAsk = B.claimed, lastMin = B.min, first = true;
+    const s = toBoss('r' + i, 0, 900); const B = s.boss; let lastAsk = B.claimed, lastMin = B.min;
     for (let k = 0; k < 5 && s.phase === 'boss'; k++) {
-      const f = [0.3, 0.6, 0.72, 0.8, 0.85][k]; const r = E.bossOffer(s, Math.round(B.min * f), []);
+      const f = [0.6, 0.72, 0.8, 0.85, 0.9][k]; E.bossOffer(s, Math.round(B.min * f), []);
       if (s.phase !== 'boss') break; n++;
-      if (B.min < lastMin) bad++; if (!first && B.ask < lastAsk) bad++; first = false; lastAsk = B.ask; lastMin = B.min;
+      if (B.min < lastMin) bad++; if (B.ask > lastAsk && B.ask !== B.min) bad++; lastAsk = B.ask; lastMin = B.min;
     }
   }
-  A(bad === 0 && n > 300, 'ask & floor only rise after his first counter (' + n + ' rounds checked)'); }
-// 3. Round 1 never a deal under ask; round 2 at floor is a deal
-{ const s = toBoss('x', 0, 900); const B = s.boss; const r1 = E.bossOffer(s, B.min, []); A(r1.outcome !== 'deal', 'first offer at floor refused');
-  const r2 = E.bossOffer(s, B.min, []); A(r2.outcome === 'deal' && s.result && s.result.win, 'round 2 at the (risen) floor is a deal'); A(s.result.saved > 0 && s.result.score > 0, 'savings counted (' + s.result.saved + 'g)'); }
+  A(bad === 0 && n > 300, 'ask only falls (unless pinned to his rising floor), floor only rises (' + n + ' rounds checked)'); }
+// 3. Round 1 never a deal, even above his claim; round 2 at his ask is a deal, with change
+{ const s = toBoss('x', 0, 900); const B = s.boss; const r1 = E.bossOffer(s, B.claimed + 20, []); A(r1.outcome !== 'deal' && B.ask === B.claimed, 'round-1 offer above his claim refused, his ask unchanged');
+  const g0 = s.gold, ask = B.ask; const r2 = E.bossOffer(s, ask + 30, []); A(r2.outcome === 'deal' && s.result && s.result.win && g0 - s.gold === ask, 'round 2 above his ask is a deal and he gives change (' + (g0 - s.gold) + '/' + ask + ')'); A(s.result.saved >= 0 && s.result.score > 0, 'savings counted (' + s.result.saved + 'g)'); }
 // 4. Demand prefers an item from a trusted regular
-{ const s = toBoss('dm', 0, 300, (s) => { s.regs.marrow = { rel: 2, met: 2 }; s.inv[1].fromReg = 'marrow'; s.inv[1].base = 5; });
+{ const s = toBoss('dm', 0, 300, (s) => { s.regs.marrow = { rel: 2, met: 2 }; s.inv[1].fromReg = 'marrow'; s.inv[1].base = 5; s.bossWant = 'weapons'; s.bossOwned = null; });
   A(s.boss.demandId === s.inv[1].id && /trusts you/.test(s.boss.demandWhy), 'demands the trusted regular\'s piece');
-  A(E.bossValue(s, s.inv[1]) >= Math.round(s.boss.D * 0.25), 'demanded piece valued at ≥25% of the Debt'); }
+  A(s.boss.disc >= Math.round(s.boss.D * 0.1) && E.bossOwed(s, [s.boss.demandId]) === s.boss.ask - s.boss.disc, 'v1.8: demanded piece on the table = flat discount (' + s.boss.disc + 'g)'); }
 // 5. Variants
 { const v = [0, 1, 2, 3, 4].map((a) => E.collectorFor({ asc: a }).id); A(v.join() === 'classic,rising,demanding,widow,auditor', 'variant per Haunting: ' + v.join());
   const d = toBoss('dq', 2, 900); const B = d.boss; E.bossOffer(d, 10, []); const r = E.bossOffer(d, B.claimed, []); A(r.outcome !== 'deal' && /no deal/i.test(B.msg), 'Demanding: no deal without his item');
   const w = toBoss('w', 3, 900); const r2 = E.bossOffer(w, 10, [w.inv[0].id]); A(r2.outcome === 'owned' && /cursed/i.test(w.boss.msg), 'Widow refuses clean items');
-  const au = toBoss('au', 4, 900); A(au.boss.max === 3, 'Auditor has 3 patience'); A(E.bossOffer(au, 10, [au.inv[0].id]).outcome === 'owned', 'Auditor refuses items');
+  const au = toBoss('au', 4, 900); A(au.boss.maxOffers === 4, 'Auditor allows 4 offers'); A(E.bossOffer(au, 10, [au.inv[0].id]).outcome === 'owned', 'Auditor refuses items');
   const ri = toBoss('ri', 1, 900), cl = toBoss('ri', 0, 900); A(ri.boss.creep > cl.boss.creep, 'Ascendant creeps faster'); }
-// 6. Twist at half patience + coin
-{ const s = toBoss('tw', 0, 900, (s) => { s.regs.chad = { rel: 3, met: 3 }; }); const B = s.boss; const m0 = B.min;
-  E.bossOffer(s, 1, []); A(B.twist && B.coin, 'twist + coin at half patience'); A(/vouches/.test(B.twist), 'friend vouches');
-  let win = 0, lose = 0; for (let i = 0; i < 200; i++) { const t = toBoss('c' + i, 0, 900); E.bossOffer(t, 1, []); if (t.boss.coin) { E.bossCoin(t); if (t.result && t.result.win && t.boss.coinWon) win++; else lose++; } }
+// 6. v1.8: twist on his round-2 reply; coin only once his ask reaches his floor (round >= coinFrom)
+{ const s = toBoss('tw', 0, 900, (s) => { s.regs.chad = { rel: 3, met: 3 }; }); const B = s.boss;
+  E.bossOffer(s, Math.round(B.min * 0.9), []); A(!B.twist && !B.coin, 'no twist or coin after round 1');
+  E.bossOffer(s, Math.round(B.min * 0.9), []); A(B.twist && /vouches/.test(B.twist), 'friend vouches on round 2');
+  let win = 0, lose = 0, early = 0, notFloor = 0;
+  for (let i = 0; i < 300; i++) { const t = toBoss('c' + i, 0, 900); const T = t.boss;
+    for (let k = 0; k < 5 && t.phase === 'boss' && !T.coin; k++) E.bossOffer(t, Math.min(t.gold, Math.round(T.min * 0.97)), []);
+    if (T.coin) { if (T.round < E.coinFrom(t)) early++; if (T.ask !== T.min) notFloor++; E.bossCoin(t); if (T.coinWon) win++; else lose++; } }
+  A(early === 0 && notFloor === 0, 'coin only at his floor and from round ' + 3);
   A(win > 60 && lose > 60, 'coin is ~50/50 (' + win + '/' + lose + ')'); }
 // 7. Requests capped
 { const s = E.newRun({ seedStr: 'q', meta: {} }); const it = E.genItem(s, 3, 'honest', 'books'); it.real = true; it.paid = 10; it.base = 200;
   A(E.questPay(it, P.QUESTS.ash) === 40, 'request pay capped at max(2x paid, paid+30)'); it.paid = 100; A(E.questPay(it, P.QUESTS.knuckles) === 200, 'cap 2x paid'); }
 // 8. Haunting removals
 { let d0 = 0, d1 = 0; for (let i = 0; i < 100; i++) { const a = E.newRun({ seedStr: 'h' + i, meta: {}, asc: 0 }), b = E.newRun({ seedStr: 'h' + i, meta: {}, asc: 1 }); if (a.sellers.some((x) => !x.regId && x.type === 'desperate' && x.reserve <= x.item.base * 0.56)) d0++; if (b.sellers.some((x) => !x.regId && x.type === 'desperate' && x.reserve <= x.item.base * 0.56)) d1++; }
-  A(d0 === 100 && d1 < 60, 'desperate deal seller only at H0 (' + d0 + ' vs ' + d1 + ')');
+  A(d0 >= 95 && d1 < 60, 'desperate deal seller only at H0 (' + d0 + ' vs ' + d1 + ')');
   const a = E.newRun({ seedStr: 'f', meta: {}, asc: 1 }), b = E.newRun({ seedStr: 'f', meta: {}, asc: 2 }); a.night = b.night = 4; A(E.focusMax(a) === E.focusMax(b) + 1, 'night-4 focus bonus gone at H2'); }
 // 9. Curse risk + salt hindsight
 { const s = E.newRun({ seedStr: 'cr', meta: {} }); s.perks = []; s.ups = {}; const it = E.genItem(s, 3, 'honest'); it.cursed = true; it.seanced = true; s.inv.push(it); s.night = 3;

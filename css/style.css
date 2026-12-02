@@ -310,3 +310,43 @@ details.upgrades[open] summary::before{content:'▾'}
 .hint.iou { border-left: 3px solid #4fe3c1; }
 .practice { border-color: rgba(247,201,72,.4); }
 .practice code { font-size: .8rem; }
+
+/* ---------- v1.8: boss overhaul, relics, legends, codex ---------- */
+.offers{display:flex;align-items:center;gap:8px;font-size:1rem;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);width:max-content;max-width:100%}
+.offers b{color:var(--teal);font-size:1.25rem}.offers.last{border-color:var(--red)}.offers.last b{color:var(--red)}
+.offers .pips i{width:12px;height:16px}
+.price-strip{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:8px 10px;max-width:100%}
+.strip-head{font-size:.82rem;color:var(--dim);margin-bottom:6px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px}
+.step{flex:1 1 116px;max-width:170px;display:flex;flex-direction:column;gap:2px;min-width:116px;padding:6px 8px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:.8rem}
+.step .r{color:var(--dim);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+.step b{font-size:1.05rem}.step .fl{color:var(--dim);font-size:.74rem}.step .you{font-size:.76rem}
+.step.start{border-style:dashed}.step.g-warm{border-color:#f59e42}.step.g-tepid{border-color:var(--gold)}.step.g-cold{border-color:#6aa8ff}.step.g-insult,.step.g-fake{border-color:var(--red)}
+.up{color:var(--red)}.down{color:var(--green)}.flat{color:var(--dim)}
+.walk-warn{border-left:3px solid var(--gold)}.walk-warn.last{border-left-color:var(--red);background:rgba(255,93,115,.08)}
+.coin-offer{border-left:3px solid var(--gold)}
+.relic-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:#2a2150;border:1px solid #6b55c9;font-size:.9rem;cursor:help}
+.relic-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.perk.relic{min-height:120px}.perk.relic.on,.perk.relic.sel{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}.perk.relic.locked{opacity:.6}
+.relic-pick{border-color:var(--gold)}
+.codex-chip{cursor:pointer}
+.codex-line{width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px dashed var(--line);background:var(--bg2);color:var(--txt);cursor:pointer;font:inherit}
+.codex-line:hover{border-color:var(--gold)}
+.book-page summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px;list-style:none}
+.book-page summary::-webkit-details-marker{display:none}
+.book-page .bar{flex:1 1 100%;height:5px;border-radius:3px;background:#2d2455;overflow:hidden}.book-page .bar i{display:block;height:100%;background:var(--gold)}
+.book-page.done{border-color:var(--gold)}
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.entry{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 6px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:.8rem}
+.entry .i{font-size:1.8rem}.entry .n{font-weight:600}.entry .d{color:var(--dim);font-size:.72rem}
+.entry.sil .i{filter:brightness(0) drop-shadow(0 0 1px #6b55c9);opacity:.75}.entry.sil .n{color:var(--dim);letter-spacing:.2em}
+.legend-box{border-color:#d9a8ff;background:linear-gradient(#2d2358,#1f1846)}
+.legend-box .frags{gap:6px}
+.lantern-box{border-color:#f59e42}
+.relic-note{border-left:3px solid #6b55c9}
+.title-badge{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);font-family:var(--serif);font-size:.9rem}
+.hint.iou.live{border-left-width:5px;background:rgba(79,227,193,.08);font-size:1rem}
+.afford:empty{display:none}.afford{color:var(--red);font-size:.9rem;margin-top:4px}
+@media (max-width:480px){.step{min-width:100px}.book-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.offers{font-size:.92rem}}
+.btn.teal .dim{color:inherit;opacity:.8}
+.btn.primary .dim,.btn.gold .dim{color:#3a2a00;opacity:.85}

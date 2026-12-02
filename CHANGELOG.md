@@ -1,5 +1,40 @@
 # Changelog
 
+## v1.8 — 2 December 2026: the Collector rebuilt, relics, legends, codex
+
+Soccie round 8 (first human test of the Collector): at Haunting 0 the fight wasn't a climax (over in 1–2 rounds, and the coin won it). At H1 it was tense but unreadable (four unlabelled pips, and you never saw his price rise). v1.8 rebuilds the fight and adds the roadmap's relics, legendary items and collection book.
+
+### The Collector
+- **Bugs fixed:** a round-1 offer above his claim was accepted without change. Now round 1 is never accepted, and from round 2 he takes exactly his ask and you keep the rest. The ▲ arrow showed when his price had fallen. The rule line appeared twice. The Back Room's `&h=` help didn't match its buttons. It now says `?boss=1` is H0 and `?boss=1&h=1` … `&h=5` pick that level, with a button for each of H0–H5.
+- **Labelled offers:** "3 of 5 offers left" (the Auditor allows 4). An insult (under half his floor) costs two.
+- **Price strip:** his claim, then one card per round showing your offer and how he graded it, his new ask (▼ when it falls) and his floor (~X ▲). His **ask falls toward your offer** (faster when you're above his floor) while his **floor rises every round**. They meet at his floor, usually in round 3–4.
+- **Demanded item:** usually the kind he came for. On the table it takes a flat ~12% of the Debt off his price. Held back, his floor rises twice as fast (the strip marks it). He no longer values it ×2.
+- **Phases:** round 2, a regular's twist (vouch −8% / whisper +8% floor). Round 3, an **inspection**: he holds up one of your unchecked items and calls it fake, cursed or genuine.
+- **Coin only at his floor** (from round 3 at H0, round 2 from H1). It now carries a real stake: heads you pay half his floor, tails you pay his price **and** he keeps the demanded item (or your best piece).
+- **Walking away:** at two offers left, a warning shows what he'd take: your gold plus a fire sale at 40% of his appraisal, and whether you'd survive. The rent fire sale was already 40% of true worth. The "~20%" feeling came from the demanded item's ×2 valuation, which is gone.
+
+### 🗝️ Relics (12)
+Cracked Monocle, Debtor's Ledger, Ghost Lantern, Haggler's Bell, Black Cat Statue, Collector's Calling Card, Lucky Horseshoe, Pawnbroker's Glass, Borrowed Hourglass, Friendship Brooch, Saint's Candle, Fence's Thumb. Each one bends a rule, usually with a cost. You get them by picking 1 of 3 after facing the Collector (win or lose), by trading a legend, or by buying with Ink (25–40) in the Back Room. You can equip 1 (2 after your first win, 3 after three). They are off in the Daily, the Weekly and the rehearsal. Equipped relics show in the HUD and on the result card.
+
+### ✨ Legends (6)
+One per run, told over three nights. A seller brings fragment 1 (night 2–4). The next night the legend's regular brings fragment 2 and asks about it. Assemble it in the brief or at the witching hour: **keep it** (a mint legendary item worth ~90 + 15×night, and a legend-hunter comes to buy) or **trade it** for a relic you don't own (equipped now, kept forever). Fragments are worth ≤15g to anyone else and the Collector won't take them.
+
+### 📚 Codex
+13 pages, 298 entries: items and ghosts for each of the 4 districts, regulars, events, omens, relics, legends. Undiscovered entries are silhouettes. A completed page pays Soul Ink, a **title** (shown on the title screen and the result card) or a **starting perk** (+1 Reputation / +20g). It's on the title screen, in the HUD (📚 %) and on the end screen ("+N new entries this run").
+
+### Round 8 fixes
+- Tax Night no longer taxes request payouts (and says so).
+- Events come only from the district's own set (70%) and Old Town (30%). Old Town gets only Old Town.
+- Size up shows a price range that contains the buyer's true top (exact with the Monocle), and lists the top 4 prices on the buyer card.
+- The hold hint appears the moment you can't afford a seller. Typing a price above your gold warns you.
+- +1 Focus from night 1 (was night 4) at Haunting 0–1. A Read-heavy bot ran out of Focus. It gained +2 points at H0 and +1 at H1. The standard bot didn't change.
+
+### Under the hood (ready for v2.0 "The Long Lease")
+`P.STATE_V = 3` and `E.migrate` v2 → v3 add `relics`, `relicsOwned`, `legend`, `len` (run length; `E.lastNight`), `campaign` and `seen.regulars/legends`. An in-progress v1.7 Collector fight restarts under the new rules. Relics are plain ids checked with `E.hasRelic`, so a campaign can carry them between weeks.
+
+### Tests
+`tools/test_v18.js` (46 checks) covers the boss rules, every relic hook, the legend flow, codex pages and rewards, and the v2 → v3 migration. Boss assertions in `test_v12`/`test_v14`/`test_v17` were updated for the new rules. `tools/sim_boss.js` reports boss stats. `tools/playtest_v18.py` covers desktop and 390 px. The v1.5–v1.7 playtests still pass.
+
 ## v1.7 — 2 December 2026: variety
 
 Ian's concern (via Soccie): after 2–3 runs you've seen it all. v1.7 is the variety pass on the agreed roadmap (v1.8 relics + legendary items + collection book, v2.0 "The Long Lease" campaign).

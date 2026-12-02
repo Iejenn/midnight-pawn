@@ -349,3 +349,115 @@ Night of death (Old Town):
 
 Screens: `docs-shots/v17-district-select.png`, `v17-omen-bloodmoon.png`, `v17-m-omen-brief.png`, `v17-rehearsal.png`, `v17-recap-pass.png`.
 
+## v1.8 (Soccie round 8: the Collector, relics, legends, codex)
+
+**Why the old fight was short.** Running v1.7 through the new boss sim (`tools/sim_boss.js`, 1500 runs per row, Quill, Old Town, first run) confirms Soccie's read. The smart bot finished **71% of H0 fights in round 1** (median 1 round), because his ask rose every round, so the right move was to pay at once. The careless bot paid *more* than his claim (1.07× the claim), because the demanded item counted double.
+
+v1.7:
+
+| bot | H | win | reach boss | boss loss (of reached) | rounds 1/2/3/4/5/6+ | median rounds | ended: deal/coin/walk-paid/lost | paid ÷ claim | legend whole |
+|---|---|---|---|---|---|---|---|---|---|
+| smart | H0 | 42% | 58% | 27% | 71% / 17% / 3% / 9% / 0% / 0% | 1 | 72% / 0% / 0% / 27% | 0.86 | 0% |
+| smart | H1 | 25% | 39% | 36% | 62% / 20% / 4% / 14% / 0% / 0% | 1 | 64% / 0% / 0% / 36% | 0.92 | 0% |
+| smart | H2 | 14% | 28% | 50% | 48% / 29% / 5% / 17% / 0% / 0% | 2 | 50% / 0% / 0% / 50% | 0.87 | 0% |
+| smart | H3 | 8% | 20% | 62% | 33% / 34% / 10% / 23% / 0% / 0% | 2 | 38% / 0% / 0% / 62% | 0.83 | 0% |
+| smart | H4 | 4% | 14% | 74% | 22% / 52% / 26% / 0% / 0% / 0% | 2 | 26% / 0% / 0% / 74% | 0.81 | 0% |
+| smart | H5 | 2% | 7% | 74% | 25% / 48% / 27% / 0% / 0% / 0% | 2 | 26% / 0% / 0% / 74% | 0.81 | 0% |
+| careless | H0 | 12% | 19% | 39% | 73% / 16% / 2% / 9% / 1% / 0% | 1 | 61% / 0% / 0% / 39% | 1.07 | 0% |
+| careless | H1 | 5% | 8% | 42% | 65% / 29% / 2% / 4% / 1% / 0% | 1 | 58% / 0% / 0% / 42% | 1.06 | 0% |
+| careless | H2 | 2% | 6% | 58% | 60% / 29% / 1% / 8% / 1% / 0% | 1 | 42% / 0% / 0% / 58% | 1.07 | 0% |
+| careless | H3 | 1% | 4% | 73% | 19% / 49% / 7% / 22% / 1% / 0% | 2 | 27% / 0% / 0% / 73% | 1.09 | 0% |
+| careless | H4 | 0% | 3% | 87% | 7% / 82% / 9% / 2% / 0% / 0% | 2 | 13% / 0% / 0% / 87% | 0.90 | 0% |
+| careless | H5 | 0% | 2% | 91% | 3% / 73% / 21% / 3% / 0% / 0% | 2 | 9% / 0% / 0% / 91% | 0.92 | 0% |
+
+**v1.8.** His ask now falls toward fair offers while his floor rises, round 1 never closes, and offers are limited and labelled. The smart bot now opens at ~65% of his claim, then offers ~92% of his ask, and accepts when his price stops moving. Its fights take **3–4 rounds in 81% of H0 runs (median 4)**. The careless bot accepts his ask in round 2 (median 2) and pays 0.83× the claim. The coin is offered only at his floor (round 3+ at H0). The smart bot never takes it; the careless bot does in 2–8% of fights.
+
+| bot | H | win | reach boss | boss loss (of reached) | rounds 1/2/3/4/5/6+ | median rounds | ended: deal/coin/walk-paid/lost | paid ÷ claim | legend whole |
+|---|---|---|---|---|---|---|---|---|---|
+| smart | H0 | 42% | 58% | 28% | 0% / 5% / 15% / 66% / 14% / 0% | 4 | 72% / 0% / 0% / 28% | 0.76 | 44% |
+| smart | H1 | 27% | 46% | 40% | 0% / 3% / 23% / 53% / 20% / 0% | 4 | 60% / 0% / 0% / 40% | 0.80 | 41% |
+| smart | H2 | 19% | 38% | 49% | 0% / 3% / 23% / 50% / 25% / 0% | 4 | 51% / 0% / 0% / 49% | 0.79 | 38% |
+| smart | H3 | 10% | 28% | 65% | 0% / 1% / 36% / 37% / 25% / 0% | 4 | 34% / 0% / 1% / 65% | 0.82 | 36% |
+| smart | H4 | 5% | 21% | 76% | 0% / 39% / 26% / 35% / 0% / 0% | 3 | 24% / 0% / 0% / 76% | 0.85 | 32% |
+| smart | H5 | 2% | 11% | 81% | 1% / 48% / 20% / 31% / 0% / 0% | 3 | 19% / 0% / 0% / 81% | 0.84 | 24% |
+| careless | H0 | 12% | 19% | 37% | 0% / 58% / 12% / 6% / 25% / 0% | 2 | 61% / 2% / 0% / 37% | 0.83 | 16% |
+| careless | H1 | 6% | 11% | 48% | 0% / 43% / 24% / 15% / 19% / 0% | 3 | 46% / 6% / 0% / 48% | 0.80 | 12% |
+| careless | H2 | 4% | 8% | 49% | 0% / 42% / 18% / 11% / 29% / 0% | 3 | 49% / 3% / 0% / 49% | 0.82 | 10% |
+| careless | H3 | 2% | 6% | 73% | 2% / 12% / 55% / 11% / 20% / 0% | 3 | 19% / 8% / 1% / 73% | 0.75 | 9% |
+| careless | H4 | 1% | 4% | 76% | 4% / 52% / 11% / 33% / 0% / 0% | 2 | 17% / 7% / 0% / 76% | 0.75 | 9% |
+| careless | H5 | 1% | 3% | 75% | 0% / 75% / 5% / 20% / 0% / 0% | 2 | 20% / 2% / 2% / 75% | 0.86 | 8% |
+
+The boss loss rate (of runs that reach him) is 28% at H0 and rises steadily to 81% at H5, close to v1.7 (27% → 74%). The fight got longer, not harder, which was the brief. H0 smart first run: **42% overall** (35–45% band).
+
+**Win rates vs v1.7** (Quill, Old Town; v1.7 = 1500 runs, v1.8 = 800 runs per cell, `node tools/sim_levels.js 800`):
+
+| Quill (Old Town) | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| smart, first run: v1.7 → **v1.8** | 43 → **42** | 24 → **27** | 17 → **19** | 10 → **9** | 4 → **4** | 2 → **3** |
+| careless, first run | 13 → **12** | 4 → **5** | 3 → **3** | 1 → **2** | 0 → **1** | 0 → **1** |
+| smart, full meta | 79 → **82** | 66 → **72** | 55 → **56** | 40 → **40** | 24 → **29** | 15 → **17** |
+| careless, full meta | 26 → **29** | 13 → **17** | 10 → **14** | 5 → **6** | 3 → **3** | 2 → **3** |
+
+| bot | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| quill first run smart | 42% (5.7n) | 27% (5.3n) | 19% (5.0n) | 9% (4.6n) | 4% (4.3n) | 3% (4.0n) |
+| quill first run careless | 12% (3.6n) | 5% (2.9n) | 3% (2.8n) | 2% (2.7n) | 1% (2.5n) | 1% (2.3n) |
+| quill full meta smart | 82% (6.7n) | 72% (6.5n) | 56% (6.3n) | 40% (6.0n) | 29% (5.8n) | 17% (5.5n) |
+| quill full meta careless | 29% (4.9n) | 17% (4.3n) | 14% (4.1n) | 6% (3.9n) | 3% (3.7n) | 3% (3.5n) |
+
+Districts (H0–H2, 1000 runs, first run). Every district's H0 smart is in the 35–45% band:
+
+| district | bot | H0 | H1 | H2 |
+|---|---|---|---|---|
+| Old Town | smart | 41% | 29% | 21% |
+| Old Town | careless | 11% | 6% | 4% |
+| Gaslight Row | smart | 40% | 26% | 17% |
+| Gaslight Row | careless | 11% | 4% | 2% |
+| The Docks | smart | 41% | 29% | 20% |
+| The Docks | careless | 14% | 6% | 4% |
+| The Carnival | smart | 39% | 23% | 14% |
+| The Carnival | careless | 9% | 3% | 2% |
+
+Night of death (Old Town, 800 runs):
+
+| setup | win | died n1 | died n2 | died n3 | died n4 | died n5 | died n6 | lost to Collector | n5+n6 share of losses |
+|---|---|---|---|---|---|---|---|---|---|
+| H0 smart | 44% | 0% | 0% | 1% | 8% | 15% | 19% | 13% | 61% |
+| H0 careless | 11% | 2% | 9% | 23% | 23% | 16% | 10% | 7% | 29% |
+| H1 smart | 25% | 0% | 0% | 1% | 11% | 21% | 23% | 19% | 59% |
+| H1 careless | 5% | 2% | 12% | 30% | 25% | 13% | 9% | 5% | 23% |
+
+**Tuning notes.**
+- **Legend value:** at 105 + 18×night it pushed H0 smart to 43–46%. At **90 + 15×night** it gives 39–42% across districts. The sim bot buys fragments, never sells them and always assembles "keep". It completes the legend in 44% of H0 runs (the other runs die first or can't afford the second fragment).
+- **Focus:** the standard bot never runs out of Focus, so the "+1 Focus" question was tested with a Read-heavy bot. Base: 54% H0 / 42% H1. With +1 Focus from night 1: 56% / 43%. Adopted, since it's small and it's what Soccie felt. (A cheaper Read moved the numbers less.)
+- **Fire sale:** the rent fire sale stays at 40% of true worth (inside Soccie's 35–40%). The Collector's own fire sale is 40% of *his* appraisal.
+
+**Relics** (smart bot, first run, 800 runs, one relic equipped; no relic = H0 42% / H1 27%). Relics are side-grades. The bot can't use the information relics (Monocle, Calling Card, Glass, Horseshoe), so those show as neutral. Hourglass, Candle and Ledger cost the bot a little because it doesn't play to their upside:
+
+- monocle  H0  win 42%  loss 28% ;  H1  win 26%  loss 43% ; 
+- ledger  H0  win 39%  loss 29% ;  H1  win 24%  loss 45% ; 
+- lantern  H0  win 42%  loss 27% ;  H1  win 30%  loss 39% ; 
+- hbell  H0  win 44%  loss 29% ;  H1  win 26%  loss 44% ; 
+- blackcat  H0  win 43%  loss 28% ;  H1  win 28%  loss 41% ; 
+- card  H0  win 42%  loss 28% ;  H1  win 26%  loss 43% ; 
+- horseshoe  H0  win 42%  loss 28% ;  H1  win 26%  loss 43% ; 
+- glass  H0  win 42%  loss 28% ;  H1  win 26%  loss 43% ; 
+- hourglass  H0  win 37%  loss 30% ;  H1  win 21%  loss 46% ; 
+- brooch  H0  win 42%  loss 28% ;  H1  win 27%  loss 42% ; 
+- candle  H0  win 37%  loss 32% ;  H1  win 22%  loss 50% ; 
+- thumb  H0  win 45%  loss 26% ;  H1  win 28%  loss 41% ;
+
+**UI playtest** (`tools/playtest_v18.py`, desktop + 390 px, no console or page errors). It checks:
+- the round-1 offer above his claim is refused and his ask is unchanged; the meter reads "5 of 5 / 4 of 5 offers left"
+- one rule line; the strip has one card per round, and every falling ask shows ▼ and never ▲
+- the round-2 twist, the round-3 inspection, and the two-offers-left warning with its fire-sale estimate
+- overpaying takes only his ask; Back Room shows H0–H5 buttons and `?boss=1&h=0…5` open the right Collector
+- a real run → the Collector → 3 relic cards → the pick is saved and equipped → the result card shows the title and relics
+- the Codex opens from the end screen (silhouettes for undiscovered); the omens page grants "Weatherwitch"
+- HUD relic and codex chips; the legend box and assemble; the live hold hint and afford warning
+- Size up ranges (exact with the Monocle) and the Haggler's Bell empty price box
+
+The v1.5–v1.7 playtests still pass on both viewports.
+
+Screens: `docs-shots/v18-boss-history.png` (price strip), `v18-relic-pick.png`, `v18-codex.png`, `v18-legend.png`, `v18-card-title.png`, `v18-m-relic-pick.png`.
+

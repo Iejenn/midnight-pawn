@@ -1,7 +1,7 @@
 /* Midnight Pawn — static data */
 (function () {
   const P = (globalThis.PAWN = globalThis.PAWN || {});
-  P.VERSION = '1.7';
+  P.VERSION = '1.8';
 
   P.CATS = {
     jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },
@@ -106,12 +106,14 @@
   };
 
   /* v1.4: the Collector changes with the Haunting level */
+  /* v1.8 boss overhaul: 'offers' replaces patience; his ask falls as you haggle while his floor rises (creep per round);
+     coinFrom = first round he offers the coin (only once his ask has reached his floor). rules = variant-specific only. */
   P.COLLECTORS = [
-    { id: 'classic',   name: 'The Collector',           icon: '🎩', patience: 4, creep: 0.04, rules: 'Never takes a first offer; his floor and his asking price rise every round.' },
-    { id: 'rising',    name: 'The Collector, Ascendant', icon: '🎩', patience: 4, creep: 0.08, rules: 'Haunting 1: his price climbs twice as fast each round.' },
-    { id: 'demanding', name: 'The Demanding Collector', icon: '🎩', patience: 4, creep: 0.05, demandRequired: true, rules: 'Haunting 2: no deal without the one item he demands.' },
-    { id: 'widow',     name: 'The Widow Collector',     icon: '🕸️', patience: 4, creep: 0.05, cursedOnly: true, rules: 'Haunting 3: takes gold and cursed items only (cursed pay ×2).' },
-    { id: 'auditor',   name: 'The Auditor',             icon: '📜', patience: 3, creep: 0.06, goldOnly: true, rules: 'Haunting 4+: gold only, and only 3 patience.' }
+    { id: 'classic',   name: 'The Collector',            icon: '🎩', offers: 5, creep: 0.035, coinFrom: 3, rules: 'The original. Takes gold and items.' },
+    { id: 'rising',    name: 'The Collector, Ascendant', icon: '🎩', offers: 5, creep: 0.06, coinFrom: 2, rules: 'Haunting 1: his floor climbs almost twice as fast.' },
+    { id: 'demanding', name: 'The Demanding Collector',  icon: '🎩', offers: 5, creep: 0.045, coinFrom: 2, demandRequired: true, rules: 'Haunting 2: no deal without the item he demands.' },
+    { id: 'widow',     name: 'The Widow Collector',      icon: '🕸️', offers: 5, creep: 0.045, coinFrom: 2, cursedOnly: true, rules: 'Haunting 3: takes gold and cursed items only (cursed count ×2).' },
+    { id: 'auditor',   name: 'The Auditor',              icon: '📜', offers: 4, creep: 0.05, coinFrom: 2, goldOnly: true, rules: 'Haunting 4+: gold only, and just 4 offers.' }
   ];
 
   P.HAUNT_RENT = [1, 1.06, 1.14, 1.2, 1.3, 1.42, 1.55]; // v1.5: gentler first steps (was +12% per level)
@@ -196,13 +198,13 @@
     fog:       { name: 'Pea-Souper Fog', icon: '🌫️', desc: 'Too foggy to Appraise tonight. Your first Read Them is free.' },
     festival:  { name: 'Festival of Lanterns', icon: '🏮', desc: 'Tourists everywhere: an extra Tourist visits, and most other buyers are Tourists too.' },
     market:    { name: 'Market Day', icon: '🧺', desc: 'An extra seller brings stock tonight.' },
-    tax:       { name: 'Tax Night', icon: '🧾', desc: 'At dawn the Ghost Tax Office takes 10% of tonight\u2019s sales, added to the rent.' },
+    tax:       { name: 'Tax Night', icon: '🧾', desc: 'At dawn the Ghost Tax Office takes 10% of tonight\u2019s sales, added to the rent. Request payouts are tax-free.' },
     fullmoon:  { name: 'Full Moon', icon: '🌕', desc: 'Buyers are calm: +1 patience for every buyer tonight.' },
     still:     { name: 'Still Night', icon: '🤫', desc: 'Nothing stirs at the witching hour (no event). You get +1 ⚡ Focus, and a night-walker drops by as an extra buyer.' },
     downpour:  { name: 'Downpour', icon: '🌧️', desc: 'Soaked sellers want to get home: asks 10% lower, but sellers have 1 less patience.' }
   };
-  P.STATE_V = 2; // run-state version (see E.migrate)
+  P.STATE_V = 3; // run-state version (v3: relics, legend, new boss) (see E.migrate)
   P.NIGHT_TITLES = ['Landlady Grimsby wants her rent', 'The rent ghost knocks', 'Rent night', 'The rent keeps climbing', 'Rent night, again', 'Almost there', 'The Collector comes for the Debt'];
   // Node (tests, sim): load the content batches. The browser loads them with <script> tags.
-  if (typeof module !== 'undefined' && typeof require === 'function') for (const f of ['oldtown', 'victorian', 'sunken', 'carnival']) require('./content/' + f + '.js');
+  if (typeof module !== 'undefined' && typeof require === 'function') for (const f of ['oldtown', 'victorian', 'sunken', 'carnival', 'relics']) require('./content/' + f + '.js');
 })();

@@ -23,6 +23,9 @@ function playNight(s, strat) {
       const lim = mid(it) * 0.8;
       for (const f of [0.45, 0.55, 0.65, 0.75]) { if (c.done || s.inv.length >= E.shelfMax(s)) break; const pr = Math.min(sel.ask * f, c.ask * f / 0.45 * 0.45 + 0); if (pr > lim || pr > s.gold) break; E.offerBuy(s, Math.max(1, pr)); }
       if (!c.done) E.dismissSeller(s);
+    } else if (it.frag && strat !== 'careless' && !process.env.NOLEGENDPLAY) {
+      if (s.inv.length < E.shelfMax(s) && sel.reserve <= s.gold - 20) { E.offerBuy(s, sel.reserve); if (!c.done) E.acceptAsk(s); }
+      if (!c.done) E.dismissSeller(s);
     } else if (strat === 'careless') {
       E.offerBuy(s, sel.ask * 0.8); if (!c.done) E.offerBuy(s, c.ask);
     } else {
@@ -42,7 +45,10 @@ function playNight(s, strat) {
       else exp = Math.max(...wants.map((b) => { if (b.type==='collector'||b.type==='noble') return b.want===it.cat ? val*1.3 : 0; if (b.type==='tourist') return val*1.0*(b.want===it.cat?1:0.75); if (b.type==='occultist') return cursed? val*1.8:0; if (b.type==='junk') return val*0.5; return val*0.6; }));
       if (qWant && (strat === 'smart' || strat === 'oracle')) exp = Math.max(exp, Math.min(val * 1.3, s.gold * 2));
       const target = exp * 0.8;
-      if (ok && s.inv.length < E.shelfMax(s) && target < s.gold) {
+      if (ok && s.inv.length < E.shelfMax(s) && target < s.gold && process.env.READ && (strat === 'smart' || strat === 'oracle') && s.focus > 0 && !sel.read && E.useTool(s, 'read').ok) {
+        if (sel.reserve <= target) E.offerBuy(s, sel.reserve); // Read Them: you know their lowest price
+      }
+      if (ok && s.inv.length < E.shelfMax(s) && target < s.gold && !c.done) {
         let p = Math.max(5, target * 0.7);
         for (let i = 0; i < 4 && !c.done; i++) { E.offerBuy(s, Math.min(p, target)); p = Math.min(target, p * 1.12); }
         if (!c.done && c.ask <= target * 1.1) E.acceptAsk(s);
@@ -58,6 +64,7 @@ function playNight(s, strat) {
     let best = null, bv = 0;
     const later = s.buyers.slice(s.bIdx + 1);
     for (const it of s.inv) {
+      if (it.frag) continue;
       if (!it.real && (b.type === 'collector' || b.type === 'noble')) continue;
       // low payers (fence / junk ghost): smart bots only dump stock no later buyer wants
       if (strat !== 'careless' && (b.type === 'junk' || b.type === 'fence') && later.some((L) => E.maxPay(s, L, it) > E.maxPay(s, b, it) * 1.2)) continue;
@@ -87,34 +94,39 @@ function playNight(s, strat) {
   if (s.phase === 'perk') E.pickPerk(s, s.perkChoices[0]);
 }
 function bossBot(s, strat) {
-  const B = s.boss, V = E.bossVariant(s);
-  const usable = () => s.inv.filter((it) => (it.real || strat === 'careless') && E.bossTakes(s, it)).sort((a, b) => (b.id === B.demandId) - (a.id === B.demandId) || E.bossValue(s, b) - E.bossValue(s, a));
-  const valOf = (ids) => ids.reduce((a, id) => a + E.bossValue(s, s.inv.find((x) => x.id === id)), 0);
-  function pack(total) { // demanded item first, then items, then gold
-    let ids = [], rest = total;
-    const items = usable();
-    if (B.demandId && items.length && items[0].id === B.demandId) { ids.push(B.demandId); rest -= E.bossValue(s, items[0]); }
-    let gold = Math.min(s.gold, Math.max(0, rest)); rest -= gold;
-    for (const it of items) { if (rest <= 0) break; if (ids.includes(it.id)) continue; if (!it.real && strat !== 'careless') continue; ids.push(it.id); rest -= E.bossValue(s, it); }
-    return { gold, ids };
+  const B = s.boss;
+  const usable = () => s.inv.filter((it) => (it.real || strat === 'careless') && !it.frag && E.bossTakes(s, it)).sort((a, b) => (b.id === B.demandId) - (a.id === B.demandId) || E.bossValue(s, b) - E.bossValue(s, a));
+  function pack(total) { // demanded item first (it earns his flat discount), then gold, then items
+    const ids = []; let rest = total; const items = usable();
+    if (B.demandId && items.length && items[0].id === B.demandId) { ids.push(B.demandId); rest -= E.bossValue(s, items[0]) + B.disc; }
+    const gold = Math.min(s.gold, Math.max(0, rest)); rest -= gold;
+    for (const it of items) { if (rest <= 0) break; if (ids.includes(it.id)) continue; ids.push(it.id); rest -= E.bossValue(s, it); }
+    return { gold, ids, short: rest > 0 };
   }
   let guard = 0;
-  if (strat === 'careless') { while (s.phase === 'boss' && guard++ < 6) { const o = pack(B.claimed); E.bossOffer(s, o.gold, o.ids); } if (s.phase === 'boss') E.bossWalk(s); return; }
-  if (strat === 'oracle') {
-    while (s.phase === 'boss' && guard++ < 6) { const o = pack(B.round === 0 ? Math.round(B.min * 0.95) : B.min + B.creep); E.bossOffer(s, o.gold, o.ids); }
-    if (s.phase === 'boss') E.bossWalk(s); return;
-  }
-  // smart/ladder: open low, then accept his counter if affordable
-  let f = strat === 'ladder' ? 0.5 : 0.62;
-  while (s.phase === 'boss' && guard++ < 10) {
-    if (B.countered) { const o = pack(B.ask); if (o.gold + valOf(o.ids) >= B.ask) { E.bossAccept(s, o.ids); if (s.phase !== 'boss') break; } }
-    const o = pack(Math.round(B.claimed * f));
-    E.bossOffer(s, o.gold, o.ids);
-    f = Math.min(1.05, f + 0.12);
+  if (strat === 'careless') { // opens near his claim, then pays his ask; flips the coin whenever offered
+    let o = pack(Math.round(B.claimed * 0.85)); E.bossOffer(s, o.gold, o.ids);
+    while (s.phase === 'boss' && guard++ < 8) {
+      if (B.coin) { E.bossCoin(s); break; }
+      const oa = pack(B.ask); if (!oa.short) { E.bossAccept(s, oa.ids); break; }
+      o = pack(1e9); E.bossOffer(s, o.gold, o.ids);
+    }
+  } else { // smart: open at ~65% of his claim, then offer ~92% of his ask; accept once his ask stops falling much or offers run low
+    const open = +(process.env.BOSS_OPEN || 0.65), step = +(process.env.BOSS_STEP || 0.92);
+    let o = pack(Math.round(B.claimed * open)); E.bossOffer(s, o.gold, o.ids);
+    let prev = B.claimed;
+    while (s.phase === 'boss' && guard++ < 10) {
+      const drop = prev - B.ask, oa = pack(B.ask);
+      if (!oa.short && (B.offers <= 2 || B.atFloor || drop < 0.03 * B.D)) { E.bossAccept(s, oa.ids); break; }
+      if (process.env.BOSS_COIN && B.coin) { E.bossCoin(s); break; }
+      prev = B.ask;
+      o = pack(Math.round(B.ask * step)); E.bossOffer(s, o.gold, o.ids);
+    }
   }
   if (s.phase === 'boss') E.bossWalk(s);
 }
 function questsAndUpgrades(s, strat) {
+  if (E.canAssemble(s) && !process.env.NOLEGENDPLAY) E.assemble(s, process.env.LEGEND_RELIC ? 'relic' : 'keep');
   if (strat !== 'smart' && strat !== 'oracle') return;
   if (E.canCleanse(s)) { const c = E.cleansable(s)[0]; if (c) E.cleanse(s, c.id); }
   for (const q of (s.quests || []).filter((q) => q.state === 'open')) {
@@ -127,7 +139,7 @@ function questsAndUpgrades(s, strat) {
 }
 if (process.env.NO_NMODS) E.NO_NMODS = true;
 function run(strat, seed, char, asc, meta, district) {
-  const s = E.newRun({ seedStr: 's' + seed, char, asc, meta, mods: process.env.MODS ? process.env.MODS.split(',') : [], district: district || process.env.DISTRICT || 'oldtown' });
+  const s = E.newRun({ seedStr: 's' + seed, char, asc, meta, mods: process.env.MODS ? process.env.MODS.split(',') : [], district: district || process.env.DISTRICT || 'oldtown', relics: process.env.RELICS ? process.env.RELICS.split(',') : [], noLegend: !!process.env.NOLEGEND });
   let guard = 0;
   while (s.phase !== 'win' && s.phase !== 'over' && guard++ < 20) playNight(s, strat);
   return s;

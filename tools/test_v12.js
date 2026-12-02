@@ -67,7 +67,7 @@ A(P.BUYERS.fence.patience === 2, 'fence patience');
   A(s.phase === 'boss' && s.boss.claimed > s.boss.min, 'boss start/lie');
   const fk = E.genItem(s, 7, 'honest'); fk.real = false; fk.cursed = false; s.inv.push(fk);
   const r0 = E.bossOffer(s, 10, [fk.id]); A(r0.outcome === 'caught', 'fake not caught');
-  E.bossOffer(s, s.boss.min, []); const r = E.bossOffer(s, s.boss.min, []); A(r.outcome === 'deal' && s.result && s.result.win && s.rentInfo.boss, 'boss deal at (crept) min on round 2');
+  const r = E.bossOffer(s, Math.min(s.gold, s.boss.ask), []); A(r.outcome === 'deal' && s.result && s.result.win && s.rentInfo.boss, 'v1.8: round-2 offer at his ask is a deal');
 }
 { const s = E.newRun({ seedStr: 'boss2', meta: {} }); s.night = 7; s.gold = 1000; E.payRent(s);
   for (let i = 0; i < 6 && s.phase === 'boss'; i++) E.bossOffer(s, 1, []);

@@ -132,3 +132,22 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
   - marker: `E.markerRepay` (15% from night 4), `E.markerParts` (two halves); `s.loan.parts` and `E.loanDue`
   - Gus `rentMult` 1.2
 
+## v1.8 systems (Collector rebuilt, relics, legends, codex)
+- **Collector state** (`s.boss`): `D`, `claimed`, `ask`, `min` (hidden floor), `min0`, `creep`, `offers`/`maxOffers`, `round`, `hist[{round, offer, ask, askAfter, floor, grade, extra}]`, `disc` (flat discount for the demanded item), `demandId`, `atFloor`, `coin`/`coinUsed`/`coinStakeId`, `twist`, `inspect`. Variants in `P.COLLECTORS` set `offers`, `creep`, `coinFrom` and `demandRequired`/`cursedOnly`/`goldOnly`.
+- **One round** (`E.bossOffer`):
+  - From round 2, an offer whose value (gold + his appraisal + `disc`) is at or above his ask is a deal. He takes exactly his ask (`bossDeal` gives change).
+  - Otherwise he grades the offer against his floor: warm ≥1, tepid ≥.8, cold ≥.5, insult (costs 2 offers).
+  - His floor rises by `creep`, or 2× while the demanded item is held back.
+  - His ask moves toward your offer by k = .55 / .3 / .12 and never drops below his floor. Within ~1% of D it snaps to the floor (`atFloor`).
+  - Round 2 brings `bossTwist`, round 3 `bossInspect`, and `coinCheck` runs at his floor once the round reaches `E.coinFrom`.
+- **Walking away** (`E.bossWalk`, `E.bossWalkEstimate`): he takes `claimed`, gold first, then items at `E.bossFireValue` (40% of his appraisal).
+- **Tuning hooks:** `E.BOSS_FLOOR_K`, `E.BOSS_CREEP_K`, `E.BOSS_DISC`, `E.WEALTH_K`.
+- **Relics** (`js/content/relics.js`, `P.RELICS`, `P.RELIC_SLOTS`): ids in `s.relics` (max 3), checked with `E.hasRelic`. Hooks in `focusMax`, `startNight` (patience, Lantern peek), `maxPay`, midnight curses, `toolCost`, `sizeUp`, `loanRepay`/`markerRepay`/rent, `beginBoss` (Brooch), `coinFrom`/`bossCoin` (Horseshoe). `E.relicChoices` picks 3 unowned relics after the boss.
+- **Legends** (`P.LEGENDS`): `s.legend = {id, night, stage}`; stage 0 → 1 (fragment 1 seller) → 2 (the regular brings fragment 2) → 3 (assembled), or −1 if the trail goes cold. `E.assemble(s, 'keep'|'relic')`, `E.LEGEND_VALUE(night) = 90 + 15n`.
+- **Codex** (`E.codexPages(seen, relics)`, `E.codexPct`, `P.CODEX_REWARDS`): pages from `save.seen.{items, ghosts, regulars, events, omens, legends}` plus owned relics. Rewards are claimed once (`save.codexPages`) and grant Ink, `save.titles`/`save.title` and `save.startPerks` (passed to `newRun` as `startPerks`).
+- **Save v3** (`P.STATE_V = 3`): `relics`, `relicsOwned`, `legend`, `len`, `campaign`, `peek`, `seen.regulars/legends`. Meta save: `relics`, `equipped`, `codexPages`, `titles`, `title`, `startPerks`, `relicPick`.
+- **v2.0 "The Long Lease" hooks:**
+  - `s.len` / `E.lastNight(s)`: a 5-night week 1 is `newRun({len: 5})`.
+  - `s.campaign` (null for now) will hold week, lease clauses, carried debt and regulars.
+  - Relics are already carried as ids, and the serialized state round-trips.
+

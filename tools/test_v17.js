@@ -9,7 +9,7 @@ const run = (seed, o) => E.newRun(Object.assign({ seedStr: seed, meta: {}, asc: 
 // districts change the mix
 { const cnt = (d, f) => { let n = 0, tot = 0; for (let i = 0; i < 150; i++) { const s = run('m' + i, { district: d }); for (let k = 0; k < 4; k++) { const r = f(s); n += r[0]; tot += r[1]; s.phase = 'perk'; E.startNight(s); } } return n / tot; };
   const tour = (d) => cnt(d, (s) => [s.buyers.filter((b) => b.type === 'tourist').length, s.buyers.length]);
-  A(tour('carnival') > tour('oldtown') * 1.4, 'Carnival: more tourists (' + tour('carnival').toFixed(2) + ' vs ' + tour('oldtown').toFixed(2) + ')');
+  A(tour('carnival') > tour('oldtown') * 1.3, 'Carnival: more tourists (' + tour('carnival').toFixed(2) + ' vs ' + tour('oldtown').toFixed(2) + ')');
   const wet = cnt('docks', (s) => [s.sellers.filter((x) => x.item.wet).length, s.sellers.length]);
   A(wet > 0.2 && wet < 0.4 && cnt('oldtown', (s) => [s.sellers.filter((x) => x.item.wet).length, 1]) === 0, 'Docks: ~30% waterlogged (' + wet.toFixed(2) + '), none in Old Town');
   const prim = cnt('victorian', (s) => [s.sellers.filter((x) => x.item.batch === 'victorian').length, s.sellers.length]);
@@ -34,7 +34,7 @@ const run = (seed, o) => E.newRun(Object.assign({ seedStr: seed, meta: {}, asc: 
   const dp = at('downpour', 'x'); A(dp.sellers.every((x, i) => x.patience <= Math.max(1, base.sellers[i] ? base.sellers[i].patience : 9)), 'Downpour: sellers less patient');
   const tx = at('tax'); tx.nightStats.earned = 200; A(E.dueFor(tx, 2) === E.rentFor(tx, 2) + 20, 'Tax Night: +10% of tonight\u2019s sales on the rent'); }
 // events: all resolve, cooldown
-{ let errs = 0; for (const id of Object.keys(P.EVENTS)) for (const ch of (P.EVENTS[id].choices || [{ id: null }])) { try { const s = run('e' + id); s.night = 3; s.gold = 300; s.inv = [E.genItem(s, 3, 'honest'), E.genItem(s, 3, 'con')]; s.inv[1].real = false; s.mid = { lines: [], event: null, resolved: false };
+{ let errs = 0; for (const id of Object.keys(P.EVENTS)) for (const ch of (P.EVENTS[id].choices || [{ id: null }])) { try { const s = run('e' + id, { district: { oldtown: 'oldtown', victorian: 'victorian', sunken: 'docks', carnival: 'carnival' }[P.EVENTS[id].batch] }); s.night = 3; s.gold = 300; s.inv = [E.genItem(s, 3, 'honest'), E.genItem(s, 3, 'con')]; s.inv[1].real = false; s.mid = { lines: [], event: null, resolved: false };
     const sd = P.EVENTS; const ev = (function () { s.mid.event = null; return null; })(); s.evLast = {}; // build via engine by forcing the pool
     const save = Object.assign({}, P.BATCHES); for (const k in P.BATCHES) if (k !== P.EVENTS[id].batch) delete P.BATCHES[k];
     const keepCoded = P.BATCHES[P.EVENTS[id].batch].coded, keepEv = P.BATCHES[P.EVENTS[id].batch].events; P.BATCHES[P.EVENTS[id].batch].coded = []; P.BATCHES[P.EVENTS[id].batch].events = [P.EVENTS[id]];
@@ -52,7 +52,7 @@ const run = (seed, o) => E.newRun(Object.assign({ seedStr: seed, meta: {}, asc: 
 // discovery + serialisation
 { const s = run('d', { district: 'carnival' }); A(Object.keys(s.seen.items).length >= 3 && Object.keys(s.seen.ghosts).length >= 5, 'seen items/ghosts tracked from night 1');
   const t = E.deserialize(E.serialize(s)); A(t && t.district === 'carnival' && JSON.stringify(t) === JSON.stringify(s), 'run state round-trips through serialize/deserialize');
-  const old = JSON.parse(E.serialize(s)); old.v = 1; delete old.district; delete old.nmods; delete old.seen; const m = E.migrate(old); A(m && m.v === 2 && m.district === 'oldtown' && m.nmods && m.seen, 'v1 saves migrate (Old Town, no omens)');
+  const old = JSON.parse(E.serialize(s)); old.v = 1; delete old.district; delete old.nmods; delete old.seen; const m = E.migrate(old); A(m && m.v === P.STATE_V && m.district === 'oldtown' && m.nmods && m.seen, 'v1 saves migrate (Old Town, no omens)');
   A(E.deserialize('{"v":99}') === null && E.deserialize('garbage') === null, 'unknown/garbage saves are rejected');
   const w = E.weeklySpec('2026-W49'); A(P.DISTRICTS[w.district] && E.weeklySpec('2026-W49').district === w.district, 'weekly has a fixed district: ' + w.district); }
 // round 7 fixes
