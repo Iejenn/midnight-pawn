@@ -91,7 +91,7 @@
         else if (k === 1) { it.tells.push('Suspiciously cheap for what it is.'); x.ask = r5(x.ask * 0.85); x.reserve = Math.max(5, Math.round(x.reserve * 0.85)); }
         else { it.tells.push('No provenance: nobody\u2019s estate claims it.'); it.from = null; }
         x.ask = r5(x.ask * 0.85); x.reserve = Math.max(5, Math.round(x.reserve * 0.85)); x.readRange = [x.reserve, x.reserve];
-        if (E.hasRelic(s, 'loupe')) it.stolenKnown = true;
+        it.hot = true; it.stolenKnown = true; // v2.2: stolen goods always wear the same unambiguous tag (🧤 no papers); nothing else does
       }
       if (E.clause(s) === 'insurance') { x.ask = r5(x.ask * 1.08); x.reserve = Math.round(x.reserve * 1.08); x.readRange = [x.reserve, x.reserve]; }
     }
@@ -114,7 +114,8 @@
       const open = r5(it.base * 0.3);
       lots.push({ item: it, type, herMax: Math.max(open, herMax), bid: open, step: r5(Math.max(5, it.base * 0.08)), state: 'open', paid: 0, bids: 0, tell: null });
     }
-    const wi = Math.floor(rnd(s) * 3), W = lots[wi]; W.wanted = true; W.herMax = r5(W.herMax * 1.15); // v2.1: one lot she really wants: winning it counts double against her poaching
+    const wi = 1 + Math.floor(rnd(s) * 2), W = lots[wi]; W.wanted = true; W.herMax = r5(W.herMax * 1.2); // v2.1/v2.2: one lot she really wants (lot 2 or 3), +20% on her limit: winning it counts 1.5 against her poaching
+    for (const L of lots) { const w = L.wanted ? 0.3 : 0.2, a = rr(s, 0.2, 0.8) * w; L.read = [Math.max(L.bid, r5(L.herMax * (1 - a))), r5(L.herMax * (1 - a + w))]; } // v2.2: Read Her gives a range; her tells while bidding narrow it
     s.rival = { lots, idx: 0, done: false, wins: 0, losses: 0, poached: null, msg: null, denied: false };
     s.sellers = []; // tonight, the lots are all the stock in town
     // the auction draws serious buyers for the lots
@@ -127,14 +128,14 @@
   function lotCur(s) {
     const R = s.rival, L = R.lots[R.idx];
     s.cur = { kind: 'seller', lot: true, done: false, outcome: null, ask: L.bid, patience: 9, msg: R.msg || '“Lot ' + (R.idx + 1) + '. I open at ' + L.bid + 'g.” Madame Vex doesn\u2019t look at you.',
-      sel: { id: 100 + R.idx, type: L.type, name: 'Lot ' + (R.idx + 1), avatar: '📦', demeanor: 'up for auction', line: '', item: L.item, ask: L.bid, reserve: L.herMax, patience: 9, read: false, readRange: [L.herMax, L.herMax] } };
+      sel: { id: 100 + R.idx, type: L.type, name: 'Lot ' + (R.idx + 1), avatar: '📦', demeanor: 'up for auction', line: '', item: L.item, ask: L.bid, reserve: L.herMax, patience: 9, read: false, readRange: L.read || [L.herMax, L.herMax] } };
   }
   E.beginRival = function (s) { s.phase = 'rival'; s.rival.idx = 0; s.rival.msg = null; lotCur(s); return { rival: true }; };
   E.rivalLot = (s) => (s.rival && s.rival.lots[s.rival.idx]) || null;
   E.rivalMin = (s) => { const L = E.rivalLot(s); return L ? L.bid + L.step : 0; };
   function herTell(L) {
     const gap = (L.herMax - L.bid) / Math.max(1, L.herMax);
-    return gap <= 0 ? 'Her knuckles whiten on the fan. That was everything she had for it.' : gap < 0.15 ? 'She hesitates before she raises.' : 'She raises without looking up.';
+    return gap <= 0 ? 'Her knuckles whiten on the fan. That was everything she had for it.' : gap < 0.08 ? 'She hesitates a long time, then raises. Not much left in her.' : gap < 0.18 ? 'She hesitates before she raises.' : 'She raises without looking up.';
   }
   E.rivalBid = function (s, amount) {
     const R = s.rival, L = E.rivalLot(s); if (!L || s.phase !== 'rival' || L.state !== 'open') return null;
@@ -179,31 +180,32 @@
     }
     return { done: true };
   };
-  E.rivalScore = (s) => (s.rival ? s.rival.wins + (s.rival.denied ? 1 : 0) : 0);
+  E.RIVAL_WANTED = 0.5; E.rivalScore = (s) => (s.rival ? s.rival.wins + (s.rival.denied ? E.RIVAL_WANTED : 0) : 0); // v2.2: the 💘 lot counts 1.5
   E.rivalClose = function (s) { if (!s.rival || !s.rival.done || s.phase !== 'rival') return null; E.beginSelling(s); return { ok: true }; };
 
   /* ---------- Inspector Grimshaw: the audit ---------- */
   E.beginInspector = function (s) {
     const items = s.inv.filter((it) => !it.frag).sort((a, b) => mid(b) - mid(a));
-    s.audit = { rent: E.rentFor(s, E.lastNight(s)), ids: items.map((it) => it.id), idx: 0, log: [], fines: 0, rebate: 0, clean: 0, done: false, seal: false, conf: [] };
+    s.audit = { rent: E.rentFor(s, E.lastNight(s)), ids: items.map((it) => it.id), idx: 0, log: [], fines: 0, rebate: 0, clean: 0, candour: 0, done: false, seal: false, conf: [] };
     s.phase = 'inspector';
     if (!items.length) finishAudit(s);
     return { inspector: true };
   };
   E.auditItem = (s) => (s.audit && !s.audit.done ? s.inv.find((x) => x.id === s.audit.ids[s.audit.idx]) : null);
   E.auditFine = (it, how, s) => { const v = mid(it), k = s && E.hasRelic(s, 'loupe') ? 0.75 : 1; return Math.round((how === 'vouch' ? r5(Math.max(10, v * 0.6)) : !it.real ? r5(v * 0.1) : it.cursed ? r5(v * 0.15) : 0) * k); };
-  E.auditWaste = (it) => r5(Math.max(5, mid(it) * 0.06)); // v2.1: owning up to a clean item wastes his time
+  E.auditWaste = (it, s) => (s && E.hasRelic(s, 'loupe') ? 0 : r5(Math.max(40, Math.min(50, mid(it) * 0.3)))); // v2.2: owning up to a clean item wastes his time, and that costs 40–50g (nothing with the Forger's Loupe)
+  E.SEAL_N = 3; E.auditStamps = (A) => (A.clean || 0) + (A.candour || 0); // v2.2: the Seal has two routes: clean items sworn to, and dirty ones owned up to
   E.auditOutcome = function (s, it, how) { // v2.1: what a choice will cost, when you know what the item is (null: unknown)
     const bad = (it.appraised && !it.real) || (it.seanced && it.cursed) || it.stolenKnown;
     if (bad) return how === 'vouch' ? { fine: E.auditFine(it, 'vouch', s), rep: -1 } : { fine: E.auditFine(it, 'declare', s), conf: (it.appraised && !it.real) || it.stolenKnown };
-    if (it.appraised && it.real && it.seanced && !it.cursed) return how === 'vouch' ? { rebate: E.auditRebate(it) } : { fine: E.auditWaste(it) };
+    if (it.appraised && it.real && it.seanced && !it.cursed) return how === 'vouch' ? { rebate: E.auditRebate(it) } : { fine: E.auditWaste(it, s) };
     return null;
   };
   E.auditProjection = function (s) { // the bill so far, and the best and worst this item can do to it
     const A = s.audit, it = E.auditItem(s), base = E.dueFor(s, s.night) + (A.done ? 0 : A.fines - A.rebate);
     if (!it) return { due: base };
     const o = { v: E.auditOutcome(s, it, 'vouch'), d: E.auditOutcome(s, it, 'declare') };
-    const range = (x, how) => x ? [base + (x.fine || 0) - (x.rebate || 0), base + (x.fine || 0) - (x.rebate || 0)] : how === 'vouch' ? [base - E.auditRebate(it), base + E.auditFine(it, 'vouch', s)] : [base, base + Math.max(E.auditWaste(it), E.auditFine(it, 'declare', s))];
+    const range = (x, how) => x ? [base + (x.fine || 0) - (x.rebate || 0), base + (x.fine || 0) - (x.rebate || 0)] : how === 'vouch' ? [base - E.auditRebate(it), base + E.auditFine(it, 'vouch', s)] : [base, base + Math.max(E.auditWaste(it, s), E.auditFine(it, 'declare', s))];
     return { due: base, vouch: range(o.v, 'vouch'), declare: range(o.d, 'declare'), known: !!o.v };
   };
   E.auditRebate = (it) => r5(Math.max(5, mid(it) * 0.12));
@@ -216,8 +218,8 @@
       if (!dodgy) { const rb = E.auditRebate(it); A.rebate += rb; A.clean++; t = 'good'; txt = '✅ ' + it.name + ': clean, as you swore. Stamped. (−' + rb + 'g off the rent)'; }
       else { fine = E.auditFine(it, 'vouch', s); s.rep = Math.max(0, s.rep - 1); t = 'bad'; txt = '🚨 ' + it.name + ': you swore it was clean. It\u2019s ' + what + '. Fine ' + fine + 'g, −1 Reputation' + (!it.real || it.stolen ? ', and he confiscates it.' : '.'); }
     } else {
-      if (!dodgy) { fine = E.auditWaste(it); t = 'bad'; txt = '🤷 ' + it.name + ': you owned up to nothing. “Nothing wrong with it. You\u2019ve wasted my time.” ' + fine + 'g fee, no stamp.'; }
-      else { fine = E.auditFine(it, 'declare', s); t = ''; txt = '📝 ' + it.name + ': you owned up. It\u2019s ' + what + '. ' + (fine ? 'Fine ' + fine + 'g' : 'No fine') + (!it.real || it.stolen ? '; he confiscates it.' : '; he seals it in wax.'); }
+      if (!dodgy) { fine = E.auditWaste(it, s); t = 'bad'; txt = '🤷 ' + it.name + ': you owned up to nothing. “Nothing wrong with it. You\u2019ve wasted my time.” ' + (fine ? fine + 'g fee, no stamp.' : 'No stamp.'); }
+      else { fine = E.auditFine(it, 'declare', s); A.candour = (A.candour || 0) + 1; t = 'good'; txt = '📝 ' + it.name + ': you owned up. It\u2019s ' + what + '. ' + (fine ? 'Fine ' + fine + 'g' : 'No fine') + (!it.real || it.stolen ? '; he confiscates it.' : '; he seals it in wax.') + ' A stamp for candour.'; }
     }
     A.fines += fine;
     it.appraised = true; it.seanced = true;
@@ -231,9 +233,9 @@
   };
   function finishAudit(s) {
     const A = s.audit; A.done = true;
-    A.seal = A.clean >= 3;
+    A.seal = E.auditStamps(A) >= E.SEAL_N;
     A.due = E.dueFor(s, s.night);
-    A.msg = A.ids.length ? (A.seal ? '🏅 “A clean shop. Rare.” Grimshaw presses his Seal of Good Standing on your door: requests pay +50% next week.' : '“Hmph.” He closes his ledger.' + (A.clean ? ' (' + A.clean + ' clean item' + (A.clean > 1 ? 's' : '') + ' stamped; 3 earn his Seal: requests +50% next week.)' : ''))
+    A.msg = A.ids.length ? (A.seal ? (A.candour > A.clean ? '🏅 “Dirty stock, honest owner. I can work with that.” Grimshaw' : '🏅 “A clean shop. Rare.” Grimshaw') + ' presses his Seal of Good Standing on your door: requests pay +50% next week.' : '“Hmph.” He closes his ledger.' + (E.auditStamps(A) ? ' (' + E.auditStamps(A) + ' stamp' + (E.auditStamps(A) > 1 ? 's' : '') + ': clean items sworn to, or dirty ones owned up to. 3 earn his Seal: requests +50% next week.)' : ''))
       : '“Empty shelves. Nothing to fine, nothing to praise.” He closes his ledger.';
   }
 
@@ -266,11 +268,11 @@
     return false;
   };
   /* ---------- week 4: the Landlord (a negotiation) or Death (a card duel) — v2.1 ---------- */
-  E.LORD = { credit: 0.15, pen: 0.05, rounds: 3, argue: 0.06, failK: 1.5, raiseK: 1 };
+  E.LORD = { credit: 0.15, pen: 0.05, rounds: 3, argue: 0.06, failK: 1.5, raiseK: 1, k: 0.85, c: 0.1, floor: 0.5, odds0: 0.25, calm: 0.5, angry: 1.25, goodwill: 0.05 }; // v2.2: k = share of what you can pay; letting a grievance go calms his next raise (×calm) and earns goodwill for the deed; a lost argument angers him (next raise ×angry)
   const GRIEVANCES = [
     ['“Wear and tear on my floorboards.”', 0.16], ['“The neighbours complain about the moaning.”', 0.12], ['“Interest, tenant. For my patience.”', 0.2],
     ['“That smell from the cellar. Don\u2019t tell me it\u2019s the drains.”', 0.14], ['“Inflation. Even the dead feel it.”', 0.18], ['“My solicitor\u2019s fee. He bills by the century.”', 0.16]];
-  const CARD_TXT = { discount: 'vouches for you: −{v}% off the bill', block: 'stares him down: cancels this round\u2019s raise', round: 'keeps him talking: one extra round where arguing can\u2019t backfire' };
+  const CARD_TXT = { discount: 'vouches for you: −{v}% off the bill', block: 'stares him down: cancels this round\u2019s raise', round: 'keeps him talking: adds a last round with no raise, where a lost argument costs you nothing' };
   function lordCards(s) {
     const C = s.campaign, regs = s.regs || {};
     const fr = Object.keys(regs).filter((k) => P.REGULARS[k] && regs[k].rel >= 2 && !(C.poached || []).includes(k)).sort((a, b) => regs[b].rel - regs[a].rel).slice(0, 3);
@@ -281,12 +283,13 @@
   }
   E.cardText = (c) => CARD_TXT[c.kind].replace('{v}', Math.round(c.v * 100));
   /* Death's game: his five cards (each sin makes one stronger) against yours (regulars by hearts, relics, candles, the ferryman's fare) */
-  E.DEATH = { base: [2, 3, 4, 5, 6], sinUp: 1, soul: 11, need: 3, cutMax: 10 };
-  const DEATH_NAMES = ['The Hourglass', 'The Shroud', 'The Raven', 'The Bell', 'The Scythe'];
+  E.DEATH = { base: [2, 3, 4, 5, 7], sinUp: 1, soul: 11, need: 3, cutMax: 10 }; // v2.2: his top card is the Reaper, a 7 that ties go to: a 7 is no longer a sure thing
+  const DEATH_NAMES = ['The Hourglass', 'The Shroud', 'The Raven', 'The Bell', 'The Reaper'];
   function deathHand(s) {
     const C = s.campaign, D = E.DEATH, sins = E.campSins(C, s), names = (C.sinNames || []).concat(s.sinNames || []);
-    const his = D.base.map((v, i) => ({ v, name: DEATH_NAMES[i], sin: null }));
-    for (let i = 0; i < Math.min(sins, 10); i++) { const c = his[i % his.length]; c.v += D.sinUp; c.sin = names[i] || c.sin || 'a curse you sold'; }
+    const his = D.base.map((v, i) => ({ v, name: DEATH_NAMES[i], sin: null, reaper: i === D.base.length - 1 }));
+    const lower = his.filter((c) => !c.reaper); // sins sharpen his other cards; the Reaper stays a 7
+    for (let i = 0; i < Math.min(sins, 10); i++) { const c = lower[i % lower.length]; c.v += D.sinUp; c.sin = names[i] || c.sin || 'a curse you sold'; }
     if (C.soul || s.soulSold) { const top = his.slice().sort((a, b) => b.v - a.v)[0]; top.v = Math.max(top.v, D.soul); top.name = 'Your Soul'; top.soul = true; }
     return his;
   }
@@ -299,9 +302,13 @@
     out.push({ v: Math.min(8, 3 + Math.floor(Math.max(0, s.gold) / 120)), name: 'The Ferryman\u2019s Fare', icon: '🪙', kind: 'fare', used: false });
     return out.sort((a, b) => b.v - a.v);
   }
+  /* v2.2: the Landlord's opening bill follows what you can actually pay (gold + every item at its 40% fire-sale value), not your shelves at full worth.
+     k × means + c × base rent, never below half the base rent: a lean tenant faces a lean bill, a rich one pays more, and a careful player can always win. */
+  E.lordMeans = (s) => s.gold + s.inv.reduce((a, it) => a + E.fireValue(it), 0);
+  E.lordBill = (s, base) => { const L = E.LORD, k = E.LORD_WK || L.k; return r5(Math.max(base * L.floor, k * E.lordMeans(s) + L.c * base)); };
   E.beginFinale = function (s, kind) {
     const C = s.campaign, base = E.rentFor(s, E.lastNight(s));
-    const rent = Math.round(base + (kind === 'death' ? (E.DEATH_WK || 0.75) : (E.LORD_WK || 0.75)) * Math.max(0, E.bossWealth(s) - base)); // like the Debt (v2.1: 75% of your wealth above the lease, but demands, co-signers and arguments cut it back), the lease grows with your wealth
+    const rent = kind === 'death' ? Math.round(base + (E.DEATH_WK || 0.75) * Math.max(0, E.bossWealth(s) - base)) : E.lordBill(s, base); // like the Debt (v2.1: 75% of your wealth above the lease, but demands, co-signers and arguments cut it back), the lease grows with your wealth
     if (kind === 'death') {
       const his = deathHand(s), t = { rng: E.hashSeed(C.seed + '-death-' + s.night) };
       const order = his.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd(t) * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -311,7 +318,7 @@
       const demands = campDemands(s).map((d) => Object.assign(d, { credit: r5(rent * credit), pen: r5(rent * E.LORD.pen), item: null }));
       const t = { rng: E.hashSeed(C.seed + '-griev') }, gr = GRIEVANCES.slice(), moves = [];
       while (moves.length < E.LORD.rounds) { const m = gr.splice(Math.floor(rnd(t) * gr.length), 1)[0]; moves.push({ txt: m[0], pct: m[1] }); }
-      s.finale = { kind, base, rent, demands, stage: 'demands', bill: 0, cards: lordCards(s), moves, round: 0, extra: 0, cardRound: -1, blocked: false, log: [], handed: [], done: false };
+      s.finale = { kind, base, rent, demands, stage: 'demands', bill: 0, cards: lordCards(s), moves, round: 0, extra: 0, cardRound: -1, blocked: false, mood: 1, goodwill: 0, log: [], handed: [], done: false };
     }
     s.phase = 'finale';
     return { finale: kind };
@@ -344,7 +351,7 @@
     const F = s.finale; if (!F || F.kind !== 'landlord' || F.stage !== 'demands') return null;
     F.bill = E.finaleTotal(s);
     const items = F.demands.filter((d) => d.item).map((d) => s.inv.find((x) => x.id === d.item)).filter(Boolean);
-    s.inv = s.inv.filter((x) => !items.includes(x)); F.handed = items.map((it) => it.icon + ' ' + it.name);
+    s.inv = s.inv.filter((x) => !items.includes(x)); F.handed = items.map((it) => it.icon + ' ' + it.name); F.sins = F.demands.filter((d) => d.item && d.id !== 'cursed').map((d) => items.find((it) => it.id === d.item)).filter((it) => it && E.addSin(s, it, 'landlord')).map((it) => it.name); // he asked for a curse? then it isn't a sin
     F.met = items.length;
     F.log.push({ t: items.length ? 'good' : '', txt: items.length ? 'You hand over ' + F.handed.join(', ') + '. He sets ' + (items.length > 1 ? 'them' : 'it') + ' on his mantel. The bill: ' + F.bill + 'g.' : 'You bring him nothing from his list. The bill: ' + F.bill + 'g.' });
     F.stage = 'haggle';
@@ -352,8 +359,16 @@
   };
   E.lordRounds = (F) => F.moves.length + F.extra;
   E.lordMove = (s) => { const F = s.finale; if (!F || F.stage !== 'haggle') return null; return F.round < F.moves.length ? F.moves[F.round] : { txt: '“…Well? Say your piece.”', pct: 0, extra: true }; };
-  E.lordRaise = (s) => { const F = s.finale, m = E.lordMove(s); return m && !F.blocked && m.pct ? r5(F.bill * m.pct * (E.LORD.raiseK || 1)) : 0; };
-  E.lordOdds = (s) => { const m = E.lordMove(s); return Math.max(0.15, Math.min(0.9, 0.3 + 0.05 * (s.rep || 0) + (m && m.extra ? 0.2 : 0))); };
+  E.lordRaise = (s) => { const F = s.finale, m = E.lordMove(s); return m && !F.blocked && m.pct ? r5(F.bill * m.pct * (E.LORD.raiseK || 1) * (F.mood || 1)) : 0; };
+  E.lordOdds = (s) => { const m = E.lordMove(s); return Math.max(0.15, Math.min(0.9, E.LORD.odds0 + 0.05 * (s.rep || 0) + (m && m.extra ? 0.2 : 0))); };
+  /* v2.2: what each answer is expected to cost, counting its effect on his next raise (the UI and the bot use this) */
+  E.lordEV = function (s) {
+    const F = s.finale, m = E.lordMove(s); if (!m) return null;
+    const raise = E.lordRaise(s), p = E.lordOdds(s), off = r5(F.bill * E.LORD.argue), fail = m.extra || F.blocked ? 0 : r5(raise * E.LORD.failK);
+    const nx = F.round + 1 < F.moves.length ? F.moves[F.round + 1].pct * F.bill * (E.LORD.raiseK || 1) : 0; // the next raise at his normal mood
+    const concede = raise - nx * (1 - E.LORD.calm), argue = -p * off + (1 - p) * (fail + (m.extra || F.blocked ? 0 : nx * (E.LORD.angry - 1)));
+    return { raise, p, off, fail, concede: Math.round(concede), argue: Math.round(argue), calmNext: r5(nx * E.LORD.calm), nextRaise: r5(nx) };
+  };
   E.lordCard = function (s, i) {
     const F = s.finale; if (!F || F.stage !== 'haggle') return { ok: false, msg: 'Not now.' };
     const c = F.cards[i]; if (!c || c.used) return { ok: false, msg: 'Already played.' };
@@ -369,19 +384,25 @@
   E.lordRespond = function (s, how, roll) {
     const F = s.finale, m = E.lordMove(s); if (!m || (how !== 'concede' && how !== 'argue')) return null;
     const raise = E.lordRaise(s); let txt, t = '';
-    if (how === 'concede') { F.bill += raise; txt = m.txt + (raise ? ' You let it go: +' + raise + 'g.' : F.blocked ? ' Blocked.' : ''); }
+    let mood = 1;
+    if (how === 'concede') { F.bill += raise; mood = E.LORD.calm; if (!m.extra) F.goodwill = (F.goodwill || 0) + 1; txt = m.txt + (raise ? ' You let it go: +' + raise + 'g.' : F.blocked ? ' Blocked.' : '') + (m.extra ? '' : ' He softens: his next raise is halved, and he likes a tenant who pays without fuss.'); }
     else {
       const ok = (roll != null ? roll : rnd(s)) < E.lordOdds(s);
       if (ok) { const off = r5(F.bill * E.LORD.argue); F.bill = Math.max(0, F.bill - off); t = 'good'; txt = m.txt + ' You argue it down' + (raise ? ' (no raise)' : '') + ' and win a point: −' + off + 'g.'; }
       else if (m.extra) { txt = m.txt + ' He doesn\u2019t budge. Nothing changes.'; }
-      else { const add = F.blocked ? 0 : r5(raise * E.LORD.failK); F.bill += add; t = 'bad'; txt = m.txt + ' You argue and lose. ' + (add ? '+' + add + 'g.' : 'Blocked, luckily.'); }
+      else { const add = F.blocked ? 0 : r5(raise * E.LORD.failK); F.bill += add; t = 'bad'; if (!F.blocked) mood = E.LORD.angry; txt = m.txt + ' You argue and lose. ' + (add ? '+' + add + 'g, and he\u2019s annoyed: his next raise is 25% bigger.' : 'Blocked, luckily.'); }
     }
-    F.log.push({ t, txt }); F.round++; F.blocked = false;
+    F.log.push({ t, txt }); F.round++; F.blocked = false; F.mood = mood;
     if (F.round >= E.lordRounds(F)) { F.stage = 'pay'; F.log.push({ t: '', txt: '“Enough talk. ' + F.bill + 'g.”' }); }
     return { ok: true, msg: txt };
   };
   E.deedPrice = (s) => r5(s.finale.base * 1.2);
-  E.deedOdds = (s) => (s.finale.cards.some((c) => !c.used) ? 0.9 : 0.7);
+  // v2.2: the lease deposit you built up over weeks 1-3 counts toward the deed (it pays first, then gold).
+  // With the bill now scaled to what you can pay, gold alone almost never covered the deed (1% of leases).
+  E.deedFunds = (s) => s.gold + ((s.campaign && s.campaign.deposit) || 0);
+  E.deedCan = (s) => E.deedFunds(s) >= E.deedPrice(s);
+  E.deedPay = (s, amt) => { const C = s.campaign, d = Math.min(C.deposit || 0, amt); C.deposit -= d; s.gold -= amt - d; return d; };
+  E.deedOdds = (s) => Math.min(0.95, (s.finale.cards.some((c) => !c.used) ? 0.85 : 0.65) + E.LORD.goodwill * (s.finale.goodwill || 0)); // v2.2: each grievance you let go is goodwill (+5%)
   /* --- Death: best of five --- */
   E.duelNext = (s) => { const F = s.finale; return F.his[F.order[F.round]]; };
   E.duelLeft = (s) => { const F = s.finale; return F.order.slice(F.round).map((i) => F.his[i]); };
@@ -421,7 +442,7 @@
     if (F.stage === 'demands') E.finaleTalk(s);
     while (F.stage === 'haggle') E.lordRespond(s, 'concede');
     const due = F.bill;
-    if (s.gold < due) for (const it of s.inv.slice().sort((a, b) => E.fireValue(b) - E.fireValue(a))) { if (s.gold >= due) break; const v = E.fireValue(it); s.gold += v; s.inv = s.inv.filter((x) => x !== it); s.fireLog.push({ name: it.name, icon: it.icon, v }); }
+    if (s.gold < due) for (const it of s.inv.slice().sort((a, b) => E.fireValue(b) - E.fireValue(a))) { if (s.gold >= due) break; const v = E.fireValue(it); s.gold += v; s.inv = s.inv.filter((x) => x !== it); s.fireLog.push({ name: it.name, icon: it.icon, v, sin: E.addSin(s, it, 'fire') }); }
     const ok = s.gold >= due;
     if (!ok) { endFinale(s, false, due); return { ok, due }; }
     s.gold -= due; F.paid = due; F.stage = 'renew';
@@ -431,10 +452,10 @@
     const F = s.finale; if (!F || F.kind !== 'landlord' || F.stage !== 'renew') return null;
     const C = s.campaign; let msg;
     if (how === 'buy') {
-      const price = E.deedPrice(s); if (s.gold < price) return { ok: false, msg: 'You need ' + price + 'g in gold.' };
+      const price = E.deedPrice(s); if (!E.deedCan(s)) return { ok: false, msg: 'You need ' + price + 'g (gold plus your lease deposit).' };
       const ok = (roll != null ? roll : rnd(s)) < E.deedOdds(s);
-      if (ok) { s.gold -= price; C.deed = price; msg = 'He signs the deed over. The shop is yours.'; }
-      else { const lost = r5(price * 0.5); s.gold -= lost; C.swindled = lost; msg = 'He pockets your ' + lost + 'g deposit, and laughs. “Renewed, tenant. At the old terms.”'; }
+      if (ok) { E.deedPay(s, price); C.deed = price; msg = 'He signs the deed over. The shop is yours.'; }
+      else { const lost = r5(price * 0.5); E.deedPay(s, lost); C.swindled = lost; msg = 'He pockets ' + lost + 'g of your deposit, and laughs. “Renewed, tenant. At the old terms.”'; }
       F.deed = ok ? 'bought' : 'swindled';
     } else { F.deed = 'renewed'; msg = 'You renew the lease. Another month of nights.'; }
     F.renewMsg = msg;
@@ -495,7 +516,7 @@
   function closeWeek(s) {
     const C = s.campaign, K = P.CAMPAIGN;
     const share = C.clause === 'consign' ? 0.85 : K.stockSale;
-    const sold = s.inv.map((it) => ({ name: it.name, icon: it.icon, v: Math.round(E.worth(it) * share) }));
+    const sold = s.inv.map((it) => ({ name: it.name, icon: it.icon, v: it.cursed ? 0 : Math.round(E.worth(it) * share), burned: !!it.cursed })); // v2.2: the house clearer won't touch cursed stock: it is burned (no gold, no sin)
     const sale = sold.reduce((a, x) => a + x.v, 0);
     s.inv = []; s.gold += sale;
     const before = s.gold, capB = C.clause === 'bonus' ? 120 : K.goldCap, capS = C.clause === 'bonus' ? 0.2 : K.capShare;
@@ -558,9 +579,10 @@
 
 
   /* ---------- v2.1 debug saves: ?lease=w2|w3|w4 starts a real, saved lease at the start of that week, with a plausible carried state ---------- */
-  E.DEBUG_WEEK = { 2: { gold: 175, rep: 6, deposit: 40, sins: 1, regs: { marrow: 2, pemberton: 1, chad: 1 }, ups: { shelf: 1 } },
-    3: { gold: 205, rep: 6, deposit: 95, sins: 2, regs: { marrow: 2, pemberton: 2, chad: 1, ash: 1 }, ups: { shelf: 1, lamp: 1 } },
-    4: { gold: 240, rep: 7, deposit: 160, sins: 3, regs: { marrow: 3, pemberton: 2, chad: 1, ash: 2, eddie: 1 }, ups: { shelf: 1, lamp: 1, bell: 1 } } };
+  // v2.2: each is the median smart-bot lease on night 1 of that week (tools/sim_w4start.js, 1,000 leases): gold, Reputation, deposit, sins, upgrades and hearts
+  E.DEBUG_WEEK = { 2: { gold: 170, rep: 6, deposit: 5, sins: 0, regs: { marrow: 1, pemberton: 1 }, ups: {} },
+    3: { gold: 190, rep: 7, deposit: 165, sins: 1, regs: { marrow: 1, pemberton: 1, chad: 1 }, ups: { shelf: 1 } },
+    4: { gold: 215, rep: 9, deposit: 400, sins: 1, regs: { marrow: 2, pemberton: 1, chad: 1, ash: 1 }, ups: { shelf: 1, lamp: 1 } } };
   E.newCampaignWeek = function (w, o) {
     const D = E.DEBUG_WEEK[w]; if (!D) return null;
     o = Object.assign({ seedStr: 'lease-w' + w + '-' + Math.floor(Math.random() * 1e6) }, o || {});
@@ -585,7 +607,7 @@
   };
 
   /* ---------- debug jumps: ?boss=inspector|rival|landlord|death ---------- */
-  E.CAMP_DEBUG = { inspector: { week: 2, gold: 150 }, rival: { week: 3, gold: 260 }, landlord: { week: 4, gold: 240 }, death: { week: 4, gold: 240 } };
+  E.CAMP_DEBUG = { inspector: { week: 2, gold: 150 }, rival: { week: 3, gold: 260 }, landlord: { week: 4, gold: 480 }, death: { week: 4, gold: 240 } }; // v2.2: the Landlord jump has the median means at his door (~625g with the stock at fire-sale value)
   E.newCampaignAt = function (kind, o) {
     const D = E.CAMP_DEBUG[kind]; if (!D) return null;
     o = Object.assign({ seedStr: 'debug-' + kind + '-' + Math.floor(Math.random() * 1e6) }, o || {});
@@ -595,7 +617,7 @@
     for (let w = 1; w < D.week; w++) { C.log.push({ week: w, district: C.districts[w - 1], boss: P.CAMPAIGN.bosses[w - 1], ok: true, nights: C.weeks[w - 1], len: C.weeks[w - 1], score: 300, debug: true }); C.scores.push(300); C.districts.push(dists[w]); }
     C.week = D.week; C.district = C.districts[D.week - 1]; s.district = C.district;
     if (kind === 'death') { C.cursedSales = 4; C.sinNames = ['Haunted Music Box', 'Weeping Portrait', 'Cursed Pocket Watch', 'Drowned Doll']; }
-    if (D.week >= 4) { s.regs = JSON.parse(JSON.stringify(s.regs || {})); const R0 = E.DEBUG_WEEK[4].regs; for (const k in R0) s.regs[k] = Object.assign({ rel: 0, mem: '', met: 2 }, s.regs[k] || {}, { rel: Math.max((s.regs[k] || {}).rel || 0, R0[k]), met: 2 }); }
+    if (D.week >= 4) { s.regs = JSON.parse(JSON.stringify(s.regs || {})); const R0 = { marrow: 3, pemberton: 2, chad: 1, ash: 2, eddie: 1 }; /* the boss jumps show every kind of co-signer card */ for (const k in R0) s.regs[k] = Object.assign({ rel: 0, mem: '', met: 2 }, s.regs[k] || {}, { rel: Math.max((s.regs[k] || {}).rel || 0, R0[k]), met: 2 }); }
     s.len = C.weeks[D.week - 1];
     s.nmods = {}; s.bossOwned = null;
     s.night = s.len - 1; s.nightsDone = s.len - 1;

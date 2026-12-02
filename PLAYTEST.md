@@ -37,6 +37,54 @@ Bots: *careless* (buys everything at ~ask, no tools) · *ladder* (buys everythin
 - After ~5 runs, event text starts to repeat (6 events only).
 
 
+## v2.2 (Soccie round 11: pre-share polish)
+
+**Campaign sim** (`STRATS=smart node tools/sim_campaign.js 3000 0`; win = renewed, deed or beat Death):
+
+| bot | H | campaign win | survived wk1 / wk2 / wk3 / wk4 | boss loss: Collector / Grimshaw / Vex / Landlord / Death | non-boss deaths wk1/2/3/4 | endings lease / deed / bargain / taken / evicted / fell | Death share of finales | avg score (winners) |
+|---|---|---|---|---|---|---|---|---|
+| smart | H0 | 30% | 66% / 55% / 48% / 30% | 23% / 9% / 6% / 26% / 41% | 15% / 6% / 3% / 7% | 26% / 1% / 3% / 2% / 9% / 59% | 11% | 2536 |
+
+Target bands: Landlord loss 25–30% (26%), Death 35–45% (41%), lease win 25–35% (30%). At Haunting 1 the smart bot wins 12%; the careless bot never wins.
+
+**Week-4 Landlord: gold and stock versus the bill** (`node tools/sim_w4.js 1000 0`, all smart-bot leases that reach him):
+
+Landlord reached in 393 of 1000 smart-bot leases (H0); paid: 72%
+
+| | average | p10 | p25 | median | p75 | p90 |
+|---|---|---|---|---|---|---|
+| gold at the boss | 620 | 146 | 326 | 602 | 862 | 1073 |
+| stock, full worth | 99 | 0 | 0 | 55 | 150 | 290 |
+| stock, fire-sale value | 40 | 0 | 0 | 22 | 60 | 116 |
+| gold + fire value (what you can pay) | 660 | 171 | 350 | 634 | 914 | 1127 |
+| base rent | 209 | 196 | 196 | 213 | 215 | 235 |
+| opening bill | 584 | 165 | 320 | 560 | 800 | 980 |
+| bill after demands | 591 | 180 | 335 | 565 | 785 | 1020 |
+| final bill | 528 | 170 | 305 | 495 | 695 | 885 |
+
+| opening bill ÷ what you can pay | leases | paid |
+|---|---|---|
+| 0.8–0.9 | 282 | 84% |
+| 0.9–1 | 81 | 48% |
+| 1–1.1 | 9 | 33% |
+| 1.1–1.3 | 4 | 25% |
+| 1.3–∞ | 17 | 0% |
+
+| what you can pay (gold + fire value) | leases | paid |
+|---|---|---|
+| poorest quarter (4–350g) | 98 | 36% |
+| second (350–634g) | 98 | 71% |
+| third (634–914g) | 98 | 91% |
+| richest quarter (914–2007g) | 99 | 88% |
+
+answers: {"argue":848,"concede":358}
+
+From the `?lease=w4` debug state (`FROM_W4=1 node tools/sim_w4.js 1000 0`): Landlord reached 935/1000, paid 87%; endings deed 640, lease 160, evicted 117, fell 48, bargain 29, taken 6. At the boss: median gold 640 (full leases: 602), so the jump is representative; it is a little kinder than an average lease because it carries no debts.
+
+**Median week-start states** (`node tools/sim_w4start.js 1000`): week 2: 168g, Rep 6, deposit 5, 0 sins; week 3: 193g, Rep 7, deposit 167, 1 sin; week 4: 216g, Rep 9, deposit 394, 1 sin, 3 relics, 2 upgrades. These are now `E.DEBUG_WEEK`.
+
+**Playwright** (`tools/playtest_v22.py`, desktop and 390px): a full honest week 4 from `?lease=w4` played through the UI with the smart bot's decisions (tools, offers, demands, co-signers, the highlighted answer), with no gold top-ups, to the Landlord, then Buy the shop → the deed ending. Also checked: the sin paths (ordinary buyer confirm + count, Occultist no confirm + no sin, fire-sale confirm + count), the curse tag, the onboarding tip and its persistence, the lease card, the endings gallery and the weekly lease, and that seven debug links leave the real save byte-identical. No errors, no overflow.
+
 ## v1.1 (Soccie + follow-up)
 
 Soccie played 3 full human runs: core loop fun, difficulty fair, would replay. This patch is those 16 notes plus a little juice.

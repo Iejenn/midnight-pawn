@@ -499,6 +499,18 @@
   };
   E.questCap = (it) => Math.max(it.paid * 2, it.paid + 30);
   E.questPay = (it, Q, s) => Math.round(Math.max(10, Math.min(Math.round((Q.basis === 'worth' ? E.worth(it) : it.base) * Q.pay), E.questCap(it))) * (s && s.campaign && s.campaign.seal ? 1.5 : 1)); // v2.0: Grimshaw's Seal: requests pay +50%
+  /* ---------- v2.2: one sin rule for every path. A cursed item that leaves your shop for money is a sin, unless it goes to someone who wants curses:
+     an Occultist (Brother Ash included) or the Widow Collector. Ordinary buyers, Fences, Junk ghosts, fire sales, requests, the Collector and the
+     Landlord all count, whether you knew it was cursed or not. Losing one (a curse, Grimshaw, Death, burying it, the week-end burn) is not a sin. ---------- */
+  E.SIN_FREE = ['occultist'];
+  E.SIN_TO = { buyer: 'a buyer', fire: 'a fire sale', request: 'a request', collector: 'the Collector', landlord: 'the Landlord' };
+  E.sinTo = (s, it, to) => !!(it && it.cursed && !E.SIN_FREE.includes(to) && !(to === 'collector' && E.bossVariant(s).cursedOnly));
+  E.addSin = function (s, it, to) {
+    if (!E.sinTo(s, it, to)) return false;
+    s.cursedSales = (s.cursedSales || 0) + 1;
+    if (s.campaign) { s.sinNames = (s.sinNames || []).concat(it.name); (s.sinLog = s.sinLog || []).push({ name: it.name, icon: it.icon, to: E.SIN_TO[to] || to, known: !!(it.seanced || it.whispered), night: s.night }); s.sinFresh = (s.sinFresh || 0) + 1; }
+    return true;
+  };
   E.deliverQuest = function (s, qid, itemId) {
     if (!['brief', 'midnight', 'sell'].includes(s.phase)) return { ok: false, msg: 'Requests are handled before opening, at midnight or at the witching hour.' };
     const q = (s.quests || []).find((x) => x.id === qid && x.state === 'open');
@@ -512,7 +524,7 @@
       return { ok: false, caught: true, msg: R.name + ' sees through the fake ' + it.name + '. Request failed. (−2 ❤️, −1 Reputation)' };
     }
     const pay = E.questPay(it, Q, s);
-    s.gold += pay; s.inv = s.inv.filter((x) => x !== it);
+    s.gold += pay; s.inv = s.inv.filter((x) => x !== it); E.addSin(s, it, R.type === 'occultist' ? 'occultist' : 'request');
     s.totalProfit += pay - it.paid; s.bestSale = Math.max(s.bestSale, pay - it.paid);
     if (s.nightStats) { s.nightStats.earned += pay; s.nightStats.reqEarned = (s.nightStats.reqEarned || 0) + pay; s.nightStats.profit += pay - it.paid; s.nightStats.sold++; }
     q.state = 'done'; q.paid = pay; q.item = it.name; s.questsDone = (s.questsDone || 0) + 1; s.questInk = (s.questInk || 0) + 2;
@@ -631,6 +643,7 @@
     // v1.6: a second look at the same item (Appraise after Séance or vice versa) is free
     const c = s.cur, it = c && c.kind === 'seller' && c.sel && c.sel.item;
     if (!E.NOFREE2 && it && ((tool === 'appraise' && it.seanced) || (tool === 'seance' && it.appraised))) return 0;
+    if (tool === 'read' && s.phase === 'rival' && E.rivalLot && E.rivalLot(s) && E.rivalLot(s).wanted) return 2; // v2.2: reading her on the lot she wants costs 2 Focus
     return 1;
   };
   E.useTool = function (s, tool) {
@@ -647,7 +660,7 @@
     const k = cx(s, c.sel.type);
     if (tool === 'appraise') { it.appraised = true; k.appraised++; if (!it.real) k.fakes++; if (it.stolen) it.stolenKnown = true; } // v2.1: Appraise also spots stolen goods
     if (tool === 'seance') { it.seanced = true; k.seanced++; if (it.cursed) k.cursed++; if (it.chill) { k.chills++; if (it.cursed) k.chillsReal++; } }
-    if (tool === 'read') { c.sel.read = true; c.sel.readRange = [c.sel.reserve, c.sel.reserve]; k.read++; if (!c.lot && (P.SELLERS[c.sel.type] || {}).demeanor && P.SELLERS[c.sel.type].demeanor.includes(c.sel.demeanor) && !k.demeanors.includes(c.sel.demeanor)) { k.demeanors.push(c.sel.demeanor); c.newTell = true; } }
+    if (tool === 'read') { c.sel.read = true; if (!c.lot) c.sel.readRange = [c.sel.reserve, c.sel.reserve]; k.read++; if (!c.lot && (P.SELLERS[c.sel.type] || {}).demeanor && P.SELLERS[c.sel.type].demeanor.includes(c.sel.demeanor) && !k.demeanors.includes(c.sel.demeanor)) { k.demeanors.push(c.sel.demeanor); c.newTell = true; } }
     return { ok: true };
   };
 
@@ -887,7 +900,7 @@
     if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type) && rnd(s) < 0.4) (s.troubles = s.troubles || []).push(it.name);
     s.catSold = s.catSold || {}; s.catSold[it.cat] = (s.catSold[it.cat] || 0) + 1;
     let sin = false;
-    if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type)) { s.cursedSales = (s.cursedSales || 0) + 1; sin = true; if (s.campaign) { s.sinNames = (s.sinNames || []).concat(it.name); } } // v2.0: Death keeps a ledger of every curse you pass on
+    if (E.addSin(s, it, b.type === 'occultist' ? 'occultist' : 'buyer')) sin = true; // v2.0: Death keeps a ledger of every curse you pass on (v2.2: one rule, E.sinTo)
     const rq = E.reqFor(s, b, it); // v2.1: selling the requested item to the regular who asked for it fills the request
     if (rq) { rq.state = 'done'; rq.paid = price; rq.item = it.name; s.questsDone = (s.questsDone || 0) + 1; s.questInk = (s.questInk || 0) + 2; }
     return { outcome: 'sold', msg: c.msg, price, profit: c.profit, sin: sin && !!s.campaign, sinKnown: sin && !!(it.seanced || it.whispered), request: !!rq };
@@ -1199,7 +1212,7 @@
   function fireOne(s, it) {
     const v = E.fireValue(it);
     s.gold += v; s.inv = s.inv.filter((x) => x !== it);
-    s.fireLog.push({ name: it.name, icon: it.icon, v });
+    s.fireLog.push({ name: it.name, icon: it.icon, v, sin: E.addSin(s, it, 'fire') });
   }
   E.giveUp = function (s) { if (s.phase !== 'firesale') return null; return settleRent(s, s.fire.due); }; // v1.6: out of stock and credit
   E.fireSell = function (s, id) {
@@ -1307,7 +1320,7 @@
     const itemVal = items.reduce((a, it) => a + E.bossValue(s, it), 0);
     const goldPaid = Math.max(0, owed - itemVal), change = Math.max(0, itemVal - owed);
     s.gold = s.gold - goldPaid + change;
-    s.inv = s.inv.filter((x) => !items.includes(x));
+    s.inv = s.inv.filter((x) => !items.includes(x)); B.sins = items.filter((it) => E.addSin(s, it, 'collector')).map((it) => it.name);
     B.done = true; B.paid = owed; B.gold = goldPaid; B.change = change; B.items = items.map((it) => it.icon + ' ' + it.name); B.how = how; B.rounds = Math.max(1, B.round);
     B.saved = Math.max(0, B.claimed - owed);
     if (how === 'coin') B.saved = Math.round(B.saved / 2); // luck counts half
@@ -1433,7 +1446,7 @@
     return bossDeal(s, all, 'haggle', owed);
   };
   function bossPay(s, due) { // pay in gold, fire-selling to him if short; returns true if paid
-    if (s.gold < due) for (const it of s.inv.slice().sort((a, b) => E.bossFireValue(s, b) - E.bossFireValue(s, a))) { if (s.gold >= due) break; const v = E.bossFireValue(s, it); s.gold += v; s.inv = s.inv.filter((x) => x !== it); s.fireLog.push({ name: it.name, icon: it.icon, v }); }
+    if (s.gold < due) for (const it of s.inv.slice().sort((a, b) => E.bossFireValue(s, b) - E.bossFireValue(s, a))) { if (s.gold >= due) break; const v = E.bossFireValue(s, it); s.gold += v; s.inv = s.inv.filter((x) => x !== it); s.fireLog.push({ name: it.name, icon: it.icon, v, sin: E.addSin(s, it, 'fire') }); }
     if (s.gold < due) return false;
     s.gold -= due; return true;
   }

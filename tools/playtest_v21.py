@@ -54,8 +54,8 @@ try:
     act(pg, '[data-act=title]') if has(pg, '[data-act=title]') else None
     # ---- ?lease=w4: atonement, sins chip, ledger ----
     pg.goto(U + '?lease=w4'); pg.wait_for_timeout(400)
-    G = ev(pg, "({w:__pawn.G.campaign.week, ph:__pawn.G.phase, len:__pawn.G.len, url:location.search, saved:!!localStorage.getItem('midnightpawn.lease.v1')})")
-    if G['w'] != 4 or G['ph'] != 'brief' or G['len'] != 7 or G['url'] or not G['saved']: errs.append('?lease=w4 wrong: %s' % G)
+    G = ev(pg, "({w:__pawn.G.campaign.week, ph:__pawn.G.phase, len:__pawn.G.len, url:location.search, saved:!!localStorage.getItem('midnightpawn.dev.lease.v1') && !localStorage.getItem('midnightpawn.lease.v1')})")
+    if G['w'] != 4 or G['ph'] != 'brief' or G['len'] != 7 or G['url'] != '?dev=1' or not G['saved']: errs.append('?lease=w4 wrong: %s' % G)
     need(pg, 'Sins', 'sins chip'); need(pg, 'Atone', 'atonement box in week 4')
     notes.append('w4 sins chip: ' + ev(pg, "(document.querySelector('.chip.sins')||{}).textContent") + ' | title: ' + str(ev(pg, "(document.querySelector('.chip.sins')||{}).title")))
     shot(pg, 'w4-brief', full=True)
@@ -174,7 +174,7 @@ try:
         g = ev(pg, "({w:__pawn.G.campaign.week, ph:__pawn.G.phase, n:__pawn.G.night})")
         if g != {'w': w, 'ph': 'brief', 'n': 1}: errs.append(f'?lease=w{w}: {g}')
         need(pg, f'W{w}/4', f'week chip w{w}')
-    pg.goto(U); pg.wait_for_timeout(300); need(pg, 'Continue The Long Lease: Week 3', 'title continue after ?lease=w3')
+    pg.goto(U + '?dev=1'); pg.wait_for_timeout(300); need(pg, 'Continue The Long Lease: Week 3', 'title continue after ?lease=w3 (test slot)')
     b.close()
 finally:
     srv.kill()

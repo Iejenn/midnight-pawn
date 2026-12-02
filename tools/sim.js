@@ -187,11 +187,11 @@ function finaleBot(s, strat) {
         const blk = free.find((x) => x.c.kind === 'block'), dsc = free.find((x) => x.c.kind === 'discount'), rnd2 = free.find((x) => x.c.kind === 'round');
         if (blk && m.pct >= 0.08) E.lordCard(s, blk.i); else if (dsc) E.lordCard(s, dsc.i); else if (rnd2) E.lordCard(s, rnd2.i); else if (blk && !m.extra) E.lordCard(s, blk.i);
       }
-      E.lordRespond(s, strat !== 'careless' && (E.lordOdds(s) >= 0.5 || E.lordMove(s).extra || F.blocked) ? 'argue' : 'concede');
+      { const ev = E.lordEV(s); const how0 = (ev.argue < ev.concede || E.lordMove(s).extra) ? 'argue' : 'concede'; if (strat !== 'careless') { const G = global.__lordStats = global.__lordStats || {}; G[how0] = (G[how0] || 0) + 1; } E.lordRespond(s, strat !== 'careless' && (ev.argue < ev.concede || E.lordMove(s).extra) ? 'argue' : 'concede'); }
     }
   }
   const r = E.finalePay(s);
-  if (r && r.renew) E.finaleRenew(s, strat !== 'careless' && E.deedOdds(s) >= 0.9 && s.gold >= E.deedPrice(s) ? 'buy' : 'renew');
+  if (r && r.renew) E.finaleRenew(s, strat !== 'careless' && E.deedOdds(s) >= +(process.env.DEEDP || 0.6) && E.deedCan(s) ? 'buy' : 'renew');
 }
 function campaign(strat, seed, char, asc, meta) {
   let s = E.newCampaign({ seedStr: 'c' + seed, char: char || 'quill', asc: asc || 0, meta: meta || {}, relics: process.env.RELICS ? process.env.RELICS.split(',') : [] });

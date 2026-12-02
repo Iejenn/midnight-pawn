@@ -18,7 +18,7 @@
     candle:    { name: 'Saint\u2019s Candle', icon: '🕯️', ink: 30, desc: 'Curses on your shelves never strike, but Occultists pay 30% less.' },
     thumb:     { name: 'Fence\u2019s Thumb', icon: '👍', ink: 25, desc: 'Fences and Junk Ghosts pay 20% more.' },
     /* v2.1: The Long Lease only (offered between weeks, aimed at the bosses still ahead; not kept between leases) */
-    loupe:     { name: 'Forger\u2019s Loupe', icon: '🔎', ink: 0, lease: true, boss: 'inspector', desc: 'Stolen goods are marked the moment a seller shows them. Grimshaw\u2019s fines are 25% lower.' },
+    loupe:     { name: 'Forger\u2019s Loupe', icon: '🔎', ink: 0, lease: true, boss: 'inspector', desc: 'Grimshaw\u2019s fines are 25% lower, and owning up to a clean item costs you nothing.' },
     vexcard:   { name: 'Rival\u2019s Calling Card', icon: '🦊', ink: 0, lease: true, boss: 'rival', desc: 'Read Her costs nothing at the auction: see Madame Vex\u2019s limit on every lot.' },
     paddle:    { name: 'Auction Paddle', icon: '🪧', ink: 0, lease: true, boss: 'rival', desc: 'At the auction, ties go to you, not to Madame Vex.' },
     seal:      { name: 'Co-signer\u2019s Seal', icon: '🔏', ink: 0, lease: true, boss: 'landlord', desc: 'An extra co-signer card against the Landlord: −12% off his bill.' },

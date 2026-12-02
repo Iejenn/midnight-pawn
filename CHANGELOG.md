@@ -1,5 +1,39 @@
 # Changelog
 
+## v2.2 — 2 December 2026: pre-share polish (Soccie round 11)
+
+Soccie's round-11 verdict on v2.1: Death is a real fight now, but she lost the Landlord twice from `?lease=w4` without ever seeing renew, buy or the deed; Grimshaw and Vex each had one dominant line; sins weren't trustworthy; and debug links could overwrite a real save. This round fixes all of it.
+
+### 🏰 The Landlord: winnable, with real choices
+- **The bill follows what you can pay.** Opening bill = max(50% of the lease, 0.85 × (gold + fire-sale value of your stock) + 10% of the lease). Before, a poor week 4 was doomed (2% paid when the bill was 1.3× what you had). The screen shows your means and the formula.
+- **His mood.** Letting a grievance go **calms** him (next raise halved) and earns **goodwill** (+5% that he sells you the deed). Losing an argument **annoys** him (next raise +25%). Each button shows what follows, the on-average cost of each answer is shown, and the better one is highlighted. At low Reputation letting go is the better line, at high Reputation arguing is.
+- **The deed is reachable.** Your lease deposit pays toward the deed first, then gold (before: 1% of leases could afford it; now 17% of smart-bot leases end with the deed).
+- **Ash's card** now says what it does: "keeps him talking: adds a last round with no raise, where a lost argument costs you nothing".
+- **`?lease=w4` is the median week-4 state** (215g, Rep 9, 400g deposit, 1 sin, 3 relics, 2 upgrades, the commonest regulars). The smart bot beats the Landlord from it 87% of the time.
+
+### 🕯️ One sin rule, everywhere
+- **The rule:** every cursed item that leaves your shop for money is a sin, **unless an Occultist takes it** (Brother Ash counts as one; so does the Widow Collector). Ordinary buyers, Fences, Junk ghosts, fire sales, requests, the Collector and the Landlord all count, known or not. The exceptions are the Landlord's own "something cursed" demand, curses burned at the week's end, Grimshaw's confiscations and curses you hand back to Death.
+- One engine function (`E.sinTo`/`E.addSin`) on every sale path, with engine tests for each path.
+- Known curses carry a **"🕯️ sin, except Occultists"** tag (whispered curses too), the sell box says "Occultists: no sin", fire-sale buttons say "+1 sin", and every path (sell, accept counter, fire sale, deliver, Collector, Landlord demand) asks first. Every counted sin gets a toast.
+
+### Dominant lines removed
+- **Grimshaw:** owning up to a clean item costs a 40–50g fee (the Loupe waives it). Owning up to a dirty item earns a **candour stamp**, so three honest confessions also win his Seal. Stolen goods always carry a 🧤 tag, and nothing else does.
+- **Madame Vex:** her 💘 lot is lot 2 or 3. She pays 20% more for it, and it counts 1.5. Read Her now gives a range around her limit and costs 2 Focus on that lot, so her wording tells still matter (a new "hesitates a long time" tier).
+- **Death:** his last card is **the Reaper**, a 7 that sins don't raise. Ties go to Death, so a 7 is no longer a sure win.
+
+### Debug links never touch a real save
+- `?lease=w2..w4`, `?boss=…` and `?dev=1` play in a separate **🧪 test slot** (`midnightpawn.dev.*`): a banner on the title, a chip on the HUD, and a "Leave test mode" link. `?lease=` jumps switch the URL to `?dev=1` so a reload continues the test run. Your real save, run and lease are byte-identical afterwards (checked in Playwright).
+- The ledger no longer mixes districts from different jumps.
+
+### Onboarding
+- One-time, dismissable tips the first time you meet sins, Deliver, Size up, relics, lease clauses and the Codex (one at a time).
+- A "📖 How the lease works" card on the lease setup screen.
+- Dawn's gold now matches the HUD (after Grimshaw it said 50g with 77g on the HUD).
+
+### Extras
+- **📜 Lease endings gallery** in the Codex: six silhouettes that fill in as you see each ending.
+- **📅 Weekly lease:** one seed per ISO week (Quill, Old Town, Haunting 0, no relics or perks), with your best score per ending kept on this device.
+
 ## v2.1 — 2 December 2026: real finales (Soccie round 10)
 
 Soccie came back to the Long Lease over several evenings. Her verdict: the Landlord and Death felt like accounting screens, sins and request deliveries were hidden, and a handful of bugs got in the way. This round fixes all of that.

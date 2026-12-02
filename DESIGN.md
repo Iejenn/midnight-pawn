@@ -181,3 +181,13 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
 - **Grimshaw:** stolen items carry a tell; Appraise and the Loupe reveal them. Owning up on a clean item costs max(5, 6% of its value). `E.auditProjection` drives the live bill.
 - **Vex:** one lot is wanted (her limit ×1.15); winning it counts double against poaching. Paddle: ties to you.
 - **Debug saves:** `E.newCampaignWeek(w)` builds week w by running `E.nextWeek` from a plausible carried state (`E.DEBUG_WEEK`); the UI saves it like a real lease.
+
+## v2.2 systems (pre-share polish)
+- **Landlord bill:** `E.lordBill = max(0.5·base, 0.85·means + 0.1·base)`, means = gold + Σ fire value (`E.LORD`). Mood: concede → ×0.5 next raise, +1 goodwill; lost argue → ×1.25. `E.lordEV` gives the expected cost of each answer (the UI highlights the lower). `deedOdds = min(.95, (.85 with an unplayed co-signer, else .65) + .05·goodwill)`; the deposit pays first (`E.deedPay`).
+- **Sins:** `E.SIN_FREE = ['occultist']`; `E.sinTo(s, it, to)` decides, `E.addSin` counts and logs (`sinLog`, `sinFresh` → toast). Paths: finishSell, deliverQuest, fireOne, the boss fire sale, bossDeal, finaleTalk (except the 'cursed' demand) and finalePay's fire sale. The UI's `sinGuard` confirms every known case.
+- **Grimshaw:** `E.auditWaste` = clamp(30% of mid, 40, 50) (0 with the Loupe); `E.auditStamps = clean + candour`, Seal at `E.SEAL_N = 3`.
+- **Vex:** wanted lot index 1–2, herMax ×1.2, `E.RIVAL_WANTED = 0.5` bonus, `L.read` range; Read costs 2 on that lot.
+- **Death:** `DEATH.base [2,3,4,5,7]`, the last is the Reaper (not raised by sins).
+- **Saves:** `NS = DEV ? 'midnightpawn.dev.' : 'midnightpawn.'`; DEV when `?dev`, `?lease` or `?boss` is present. In DEV, the meta save starts as a copy of the real one.
+- **Onboarding:** `TIPS` + `tip(id)` (one per render), persisted in `save.tips`.
+- **Weekly lease:** seed `weekly-lease-<ISO week>`; `save.weeklyLease[week][ending]` keeps the best total.

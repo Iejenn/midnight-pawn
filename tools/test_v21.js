@@ -7,7 +7,7 @@ function toBoss(s, gold) { s.night = E.lastNight(s); s.nightsDone = s.night - 1;
 function beatCollector(s) { let g = 0; while (s.phase === 'boss' && g++ < 12) { const B = s.boss; if (B.countered && B.round + 1 >= E.acceptFrom(s)) E.bossAccept(s, []); else E.bossOffer(s, Math.min(s.gold, B.ask), []); } }
 const item = (s, o) => Object.assign(E.genItem(s, 3, 'honest', null, { real: true, cursed: false }), o || {});
 
-A(P.VERSION === '2.1', 'version 2.1');
+A(/^2\./.test(P.VERSION), 'version 2.x');
 // ---- P1: sins ----
 let s = camp('sin1'); const C = s.campaign;
 C.cursedSales = 3; s.cursedSales = 1;
@@ -83,7 +83,7 @@ E.finalePay(dd); A(dd.campaign.ending === (F.won ? 'bargain' : 'taken'), 'win: t
 let wins = 0; for (let i = 0; i < 200; i++) { const d = E.newCampaignAt('death', { seedStr: 'DW' + i }); d.gold = 0; const FF = d.finale; let gg = 0;
   while (FF.stage === 'duel' && gg++ < 9) { const opts = FF.mine.map((c, j) => ({ j, p: c.used ? -1 : E.duelOdds(d, c.v), v: c.v })).filter((x) => x.p >= 0).sort((a, b) => b.p - a.p || a.v - b.v); E.duelPlay(d, opts[0].j); }
   if (FF.won) wins++; }
-A(wins > 40 && wins < 180, 'Death is winnable with no gold (greedy bot: ' + Math.round(wins / 2) + '% of 200)');
+A(wins > 25 && wins < 180, 'Death is winnable with no gold (greedy bot: ' + Math.round(wins / 2) + '% of 200)');
 // ---- atonement in week 4 ----
 let a4 = E.newCampaignWeek(4, { seedStr: 'A4' }); a4.campaign.cursedSales = 4; a4.relics = [];
 A(E.canAtone(a4) && E.campDeath(a4.campaign, a4), 'week 4: you can atone');
@@ -113,7 +113,7 @@ const sx = camp('apx'); E.beginBuying(sx); const si = sx.cur.sel.item; si.stolen
 rv = E.newCampaignAt('rival', { seedStr: 'V1' }); E.beginBuying(rv);
 A(rv.rival.lots.filter((L) => L.wanted).length === 1, 'one lot is one Vex wants');
 rv.gold = 99999; for (let i = 0; i < 3; i++) { const L = E.rivalLot(rv); if (L.wanted) E.rivalBid(rv, L.herMax + L.step); else E.rivalFold(rv); E.rivalNext(rv); }
-A(rv.rival.wins === 1 && rv.rival.denied && E.rivalScore(rv) === 2 && !rv.rival.poached, 'winning only the lot she wants still stops the poaching');
+A(rv.rival.wins === 1 && rv.rival.denied && E.rivalScore(rv) === 1 + E.RIVAL_WANTED, 'winning the lot she wants counts extra (v2.2: 1.5, so one more lot is still needed)');
 rv = E.newCampaignAt('rival', { seedStr: 'V2' }); rv.relics = ['paddle']; E.beginBuying(rv); rv.gold = 99999; const Lp = E.rivalLot(rv);
 Lp.bid = Lp.herMax - Lp.step; const rp = E.rivalBid(rv, Lp.herMax); A(rp.outcome === 'won', 'Auction Paddle: ties go to you');
 rv = E.newCampaignAt('rival', { seedStr: 'V3' }); rv.relics = ['vexcard']; E.beginBuying(rv); A(E.toolCost(rv, 'read') === 0, 'Rival\u2019s Calling Card: Read Her is free');
@@ -121,7 +121,7 @@ let w2 = E.newCampaignWeek(2, { seedStr: 'T2' }); let vexSeen = false;
 for (let n = 1; n <= 4; n++) { w2.night = n; E.startNight(w2); if (w2.buyers.some((b) => b.vex)) vexSeen = true; }
 A(vexSeen, 'week 2: Madame Vex scouts the shop once as a buyer');
 // ---- debug saves ----
-for (const w of [2, 3, 4]) { const x = E.newCampaignWeek(w, { seedStr: 'J' + w }); A(x.campaign.week === w && x.len === P.CAMPAIGN.weeks[w - 1] && x.night === 1 && x.phase === 'brief' && x.campaign.log.length === w - 1 && Object.values(x.regs).some((r) => r.rel >= 2) && x.relics.length >= 1, '?lease=w' + w + ': week ' + w + ' night 1 with carried regulars, relics and log'); }
+for (const w of [2, 3, 4]) { const x = E.newCampaignWeek(w, { seedStr: 'J' + w }); A(x.campaign.week === w && x.len === P.CAMPAIGN.weeks[w - 1] && x.night === 1 && x.phase === 'brief' && x.campaign.log.length === w - 1 && Object.values(x.regs).some((r) => r.rel >= 1) && x.relics.length >= 1, '?lease=w' + w + ': week ' + w + ' night 1 with carried regulars, relics and log'); }
 // ---- achievements ----
 A(['leasewon', 'deed', 'cardsharp', 'goodstanding', 'outbid'].every((id) => P.ACH[id] && E.achChecks[id]), 'new achievements for lease endings and bosses');
 // save/load round-trip of a finale

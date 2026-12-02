@@ -1,9 +1,10 @@
 # 🕯️ Midnight Pawn
 
-A haggling roguelite. **v2.1** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
+A haggling roguelite. **v2.2** You run the only pawn shop in the afterlife: buy from shady ghosts at dusk, spot the fakes, dodge the curses, sell at midnight — and pay the rent for seven nights.
 
 **▶ Play:** https://iejenn.github.io/midnight-pawn/
 
+- **✨ Pre-share polish (v2.2):** a Landlord whose bill follows what you can pay (calm him or annoy him; your deposit pays toward the deed), one clear sin rule ("sin, except Occultists") on every path, fairer Grimshaw/Vex/Death, debug links in a separate 🧪 test slot, one-time tips, a Codex endings gallery and a weekly lease seed.
 - **🏰 Real finales (v2.1):** the Landlord is a three-round fight (argue his grievances, play regulars as one-time co-signer cards, then renew or try to buy the shop), and Death is a best-of-five card duel where your sins are his cards. A 🕯️ Sins chip, a confirm before selling a known curse, 📜 Deliver buttons, relics aimed at the bosses ahead, a 📒 Lease ledger, and test saves `?lease=w2`, `?lease=w3`, `?lease=w4`.
 - **📜 The Long Lease (v2.0):** a four-week campaign (5/6/6/7 nights) with a boss each week: the Collector, Inspector Grimshaw's audit, Madame Vex's auction, and the Landlord (or Death, if you sold your soul or more than 3 curses). Relics, regulars, upgrades and debts carry over. Between weeks you pick a relic, a district and a lease clause. It is saved every night. Debug jumps: `?boss=inspector`, `?boss=rival`, `?boss=landlord`, `?boss=death`.
 - ~10 minutes per run, lots of ways to lose, a Back Room of permanent upgrades, 4 shopkeepers, a Daily Haunt and a **Weekly Challenge** (fixed seed + modifiers each ISO week, with a briefing card), and a shareable **result card** image with your best flip and an epitaph.
@@ -16,6 +17,16 @@ A haggling roguelite. **v2.1** You run the only pawn shop in the afterlife: buy 
 - Plain static site (HTML/CSS/JS), no build step. Open `index.html` or serve the folder.
 
 See [DESIGN.md](DESIGN.md), [PLAYTEST.md](PLAYTEST.md) and [CHANGELOG.md](CHANGELOG.md).
+
+![The Landlord's bill, mood and the better answer (v2.2)](docs-shots/v22-landlord-haggle.png)
+
+![The deed ending (v2.2)](docs-shots/v22-landlord-deed.png)
+
+![A known curse: "sin, except Occultists" (v2.2)](docs-shots/v22-curse-tag.png)
+
+![A one-time tip (v2.2)](docs-shots/v22-onboarding-tip.png)
+
+Debug links: `?lease=w2`, `?lease=w3`, `?lease=w4` (median states), `?boss=collector|inspector|rival|landlord|death`. They play in a separate test slot and never touch your real save.
 
 ![The Landlord fight: grievances, co-signer cards, argue (v2.1)](docs-shots/v21-landlord-fight.png)
 

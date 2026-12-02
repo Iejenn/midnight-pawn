@@ -117,7 +117,7 @@ try:
     pg.goto(U + '?boss=rival'); pg.wait_for_timeout(400)
     need(pg, 'the auction', 'rival brief'); act(pg, '[data-act=open]')
     if pg.evaluate("__pawn.G.phase") != 'rival': errs.append('?boss=rival did not open the auction')
-    if has(pg, '[data-act=tool][data-id=read]'): act(pg, '[data-act=tool][data-id=read]'); need(pg, 'she will go up to', 'Read Her')
+    if has(pg, '[data-act=tool][data-id=read]'): act(pg, '[data-act=tool][data-id=read]'); need(pg, 'her limit is somewhere between', 'Read Her')
     pg.evaluate("__pawn.G.gold = 2000"); pg.evaluate("__pawn.act.menu(); __pawn.act.closemodal()")
     act(pg, '[data-act=bidmin]'); shot(pg, 'rival', full=True)
     for lot in range(3):
