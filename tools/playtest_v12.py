@@ -5,7 +5,7 @@ RUNS = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 3
 MOBILE = 'mobile' in sys.argv
 SHOTS = '/workspace/grok-game-shots/'
 PRE = 'v12-m-' if MOBILE else 'v12-'
-PORT = '8781' if MOBILE else '8780'
+PORT = '8798' if MOBILE else '8797'
 srv = subprocess.Popen(['python3','-m','http.server',PORT],cwd='/workspace/grok-game',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 time.sleep(0.8)
 errs, taken, summary = [], set(), []

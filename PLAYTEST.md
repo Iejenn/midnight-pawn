@@ -76,3 +76,70 @@ Re-tested with `tools/test_v11.js` (200 seeded Read Them deals at exact reserve;
   The boss itself is roughly neutral. Raising his hidden floor from 0.80–0.92 to 0.88–0.98 of the rent barely moved the numbers. The extra wins come from the fairer counters and the Fence fix. Haunting still scales steeply.
 - **Screenshots:** `/workspace/grok-game-shots/v12-*.png` (desktop) and `v12-m-*.png` (390px): boss, boss-result, firesale, codex, buy-regular, buy-knowntell, sell-shelf, whisper-marked, title-continue, end-win.
 - **Not done:** a leaderboard (needs a backend; skipped as agreed). The sim bots ignore regulars, so they don't measure the cross-run friendship bonus. In practice a fully befriended roster makes the game a bit easier for veterans, which is intended, and Haunting offsets it.
+
+## v1.3 (Soccie round 3)
+
+**How tested.** I ran `node tools/test_v13.js`, plus the v1.2 and v1.1 engine tests, which still pass. `tools/playtest_v13.py` plays 3 full runs in headless Chrome at desktop size (1100×820) and again at 390×985 (touch, DPR 2):
+- **Run 0** forces Shop Whispers, a fire sale and a lay-away, and uses the free Bestiary peek.
+- **Run 1** uses the Forger's Fog modifier.
+- **Run 2** sells its soul to the Collector.
+
+**Previously unchecked items, now verified on both viewports:**
+- **Whisper mark:** the cursed item gets a purple glow and a "👻 cursed (whispers)" tag on the shelf.
+- **Fire-sale pick:** the player dumped their *cheapest* item and kept the most valuable one.
+- **Mobile badges:** badges never overlap item names; the bottom bar never covers the shelves (checked scrolled to the end); no horizontal overflow on any screenshot.
+
+**Results:**
+- Runs 0 and 1 beat the Collector. Each time he countered the first offer and the bot accepted his counter in round 2.
+- Run 2 sold its soul: the run counted as a loss and Soulless unlocked.
+- Requests were delivered, the hold was collected, and the Focus Lamp was bought.
+- 9 achievements fired.
+- No console errors.
+
+**Engine checks (`test_v13.js`):**
+- Worst counter over 2,558 counters is 10.0% above the real reserve (reserves of 20g or more), across all seller types, without Read Them.
+- ❤️❤️❤️ regulars always bring a genuine, clean item with +2 patience.
+- The peek works once per run.
+- Collector:
+  - The first offer is always countered, items-only included.
+  - Kinds he owns are refused at no patience cost.
+  - His minimum creeps up each round, and accepting with items plus gold works.
+  - Selling your soul is a loss; Soulless blocks the soul deal.
+- Estate crate averages by night are 30/40/50/60/70/80g.
+- `sellBlock` greys out known-clean items for the Occultist.
+- Critic choices show their Reputation consequences.
+- Holds can be collected, and are forfeited at dawn.
+- There's a bargain seller on 200/200 nights.
+- Requests:
+  - They post on 67% of night 1s.
+  - Delivery pays 2× worth, +1 ❤️ and +2 Ink.
+  - A fake is caught, and a missed deadline fails.
+- Upgrades behave as described, and the salt jar contains a curse.
+- Cramped gives 4 shelves, and Fog makes ~1.5× the fakes.
+- Achievement checks pass.
+
+**Simulator** (`node tools/sim.js 800/1000`, `… meta`). The v1.2 numbers come from its own code at commit 64d0715:
+
+| bot | v1.2 | v1.3 |
+|---|---|---|
+| **smart, first run (no meta), Quill H0** | **25%** | **35%** |
+| careless, first run, Quill H0 | 6% | 9% |
+| oracle, first run, Quill H0 | 35% | 42% |
+| smart Quill H0 (Antiques Fair) | 24% | 30% |
+| smart Gus / Odile / Dottie H0 | 32 / 14 / 26% | 46 / 16 / 36% |
+| ladder (lowball-only) Quill H0 | 3% | 3% |
+| full meta smart H0→H5 | 65/51/37/26/14/11 | 67/58/52/38/26/17 |
+
+**Balance notes:**
+- Soccie suggested ~25%/night rent. On its own it made careless play viable: careless won 25% with soft rent, because the tighter counters (fix 1) also help sloppy offers. So the curve only softened late (165 → 155 on night 7). The extra wins come from things that reward skill instead: +1 Focus from night 4, one honest bargain seller per night, and requests you can plan purchases around.
+- The v1.3 smart bot does plan for requests and buys the Focus Lamp or Shop Bell when it has a cushion. It doesn't use holds or peeks.
+- An early bot that bought upgrades on night 2 regardless of cash went *down* to 19%. Upgrades are now cheaper (Lamp 45, Shelf 30, Bell 40, Salt Jar 15), but buying them too early is still a real trap for players.
+
+**Found and fixed while testing:**
+- The Collector could soft-lock a run when you had no gold and nothing he'd take; there's now a "let him take what he wants" button.
+- Counter margins rounded up to 11.5% on some reserves; they now round down.
+- The v1.2 tests were updated for the intended rule changes (first boss offer countered, soul = loss).
+
+**Screenshots:** `/workspace/grok-game-shots/v13-*.png` (desktop) and `v13-m-*.png` (390px), 31 each: boss, boss-round2, brief-quest, brief-n6-foreshadow, dusk-n7-shadow, buy-regular, peek-before/after, hold-offer, hold-card, upgrades, sell-unwanted, whisper-marked, firesale, end-soul, setup-mods, setup-soulless, achievements, codex, events…
+
+**Not done:** item sets and the rival shop (planned for v1.4); a leaderboard (needs a backend).

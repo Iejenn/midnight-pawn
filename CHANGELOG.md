@@ -1,5 +1,56 @@
 # Changelog
 
+## v1.3 — 2 December 2026
+
+From Soccie's round-3 playtest of v1.2 (3 runs, Collector reached twice).
+
+### New
+- **Requests (regular quests).** Regular buyers post requests with a deadline, shown in the evening brief: "Prof. Pemberton wants genuine Books by night 5, pays 2× true worth." Chad, Knuckles and Brother Ash post their own kinds. Deliver from your shelves in the brief or at the witching hour for gold, +1 ❤️ and +2 Soul Ink. A missed deadline costs a heart, and a fake offered to Pemberton costs two.
+- **Shop upgrades**, bought with gold in the brief or at the witching hour:
+  - Focus Lamp (+1 Focus a night)
+  - Extra Shelf (+2 shelf space)
+  - Shop Bell (+1 buyer a night, usually a Tourist)
+  - Salt Jar (contains the next curse; can be rebought)
+- **Hold until midnight (lay-away).** If you can't afford an ask, a 20% deposit keeps the item until midnight. Collect it after your sales or lose the deposit at dawn.
+- **Run modifiers** on the New Run screen, each paying +15–25% Soul Ink and +10% score:
+  - Forger's Fog and Cramped Shop are available from the start.
+  - Penny-Pinching Dead unlocks at Haunting 1, and Restless Spirits at Haunting 2.
+  - Soulless unlocks once you've sold your soul.
+- **12 achievements** that pay Soul Ink once, viewable from the title screen.
+- **Sound:** a shop-bell sting for each seller, plus Collector, request and achievement stings.
+
+### Fixes
+1. **Seller counters** now always land within 10% of what the ghost will really accept (for reserves of 20g or more), for every seller type, with or without Read Them. The "Getting warmer" counter used to stay 25–30% high.
+2. **Fence** prefill is now about 66% of the estimate (was 55%), so his 2 patience pips matter.
+3. **❤️ Hearts now do visible things**, and the regular's card lists them:
+   - Each heart lowers the first ask by 7% and the real minimum by 6%.
+   - +1 patience from ❤️, +2 at ❤️❤️❤️.
+   - At ❤️❤️ there's a 50% chance (100% at ❤️❤️❤️) they "saved this for you": a genuine, clean item in Good condition.
+   - Buyer regulars pay 6% more per heart and get +1 patience.
+   - Skulls work the other way.
+4. **Bestiary:**
+   - Every rate shows its sample size and reads "not enough data" under 5 samples.
+   - One **free Bestiary peek** per run names a seller's type and teaches their tell.
+5. **The Collector** is now a multi-round haggle:
+   - (a) He never takes a first offer, item-only offers included; he counters instead. His secret minimum creeps up every round. He refuses two categories he already owns. Accepting his counter can use the items on the table plus gold.
+   - (b) Selling your soul now ends the run as a **loss** at half score, with an epilogue. It unlocks the Soulless modifier.
+   - (c) He's foreshadowed in the night-6 brief (what he already owns), the night-7 brief and at dusk on night 7.
+   - If you have nothing he'll take, you can let him take what he wants instead of getting stuck.
+6. **Estate crates** really do cost about 10g more each night (≈30/40/50/60/70/80g), and the text says so truthfully.
+7. **Selling:** items a buyer certainly won't take are greyed out with the reason, and the offer button is disabled. Unknown-curse items no longer get an inflated Occultist prefill.
+8. **How to Play** explains that ask tags judge how an item *looks*, not its true worth.
+9. **Event choices** state their consequences up front, e.g. "Ignore her (50%: a snide column, −1 Reputation)".
+
+### Balance
+- +1 Focus from night 4.
+- One honest bargain seller every night: genuine, clean, and willing to go to about 55% of real worth.
+- Late rent is a little softer: 20/31/46/64/88/116/155 (was …/90/120/165).
+- Simulator results:
+  - Smart-bot first run (no Back Room upgrades) wins **35%** (v1.2: 25%).
+  - A careless bot that buys everything near the ask wins **9%** (v1.2: 6%).
+  - A bot that only lowballs wins **3%**.
+  - Haunting still scales: 67/58/52/38/26/17% with every Back Room upgrade.
+
 ## v1.2 — 2 December 2026
 
 From Soccie's round-2 playtest (Odile, checked at 390×985 in DevTools).

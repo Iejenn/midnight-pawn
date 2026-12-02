@@ -52,6 +52,33 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
   - Paying ≤85% of the rent gives +5 Ink.
 - **Fire sale** is now a phase. You choose the items (40% of worth each) as long as your shelf can cover the shortfall. If it can't, everything goes and you lose.
 
+## v1.3 systems
+- **Counters:**
+  - "So close" counters at reserve + 4%; "Getting warmer" counters at reserve + 10% (rounded down).
+  - Each counter only replaces the ask if it's lower, so asks never go back up.
+  - Both counters are the same for every seller type, with or without Read Them.
+- **Regular effects** (`E.relFx`):
+  - Sellers: ask ×(1 − 0.07·standing) and reserve ×(1 − 0.06·standing). Patience +1 from ❤️ and +2 at ❤️❤️❤️; −1 at 💀💀.
+  - "Saved for you" items: 50% chance at ❤️❤️, 100% at ❤️❤️❤️.
+  - Buyers pay ×(1 + 0.06·standing) and get +1 patience from ❤️.
+- **Requests** (`P.QUESTS`): at most 2 open at once, posted on nights 1–5, each with a 2–3 night deadline.
+
+| Regular | Asks for | Pays |
+|---|---|---|
+| Pemberton | genuine items of one category | 2× worth |
+| Chad | any item of one category | 1.5× look-value |
+| Knuckles | any item of one category, fakes and curses fine | 1.3× look-value |
+| Ash | a known-cursed item | 2.2× look-value |
+
+- **Upgrades** (`P.UPGRADES`): Lamp, Shelf and Bell are one-off; the Salt Jar is one use and can be rebought. Prices are +10% per Haunting level.
+- **Lay-away:** a 20% deposit at the current ask. Collect it at midnight; it's forfeited at dawn.
+- **Bargain seller:** each night one non-regular seller is honest or desperate, with a genuine clean item and a reserve of at most 55% of its real worth.
+- **The Collector:**
+  - Hidden floor = rent × U(0.80, 0.90) × friends/foes/reputation factor; it creeps up by about 4% of the rent each round.
+  - He claims 1.3× the rent, never accepts a first offer, and refuses two pre-rolled owned categories.
+  - The soul deal counts as a loss; the Soulless modifier removes it and makes him 10% greedier.
+- **Modifiers** (`P.MODS`) and **achievements** (`P.ACH`, checked by `E.newAchievements`) feed Soul Ink and tie into Haunting unlocks.
+
 ## What I'd improve next
 - **Tension in selling**: show reaction "tells" for buyers (eyebrow/sweat) to turn max-price guessing into a real read instead of numbers only.
 - **Item synergies / sets**: a full set of a category at midnight gives a bonus, so shelf planning matters more.

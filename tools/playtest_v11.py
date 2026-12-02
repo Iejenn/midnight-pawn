@@ -145,8 +145,9 @@ with sync_playwright() as p:
             c = G['cur']
             if c['done']:
                 pg.click('[data-act=next]'); continue
-            if G['inv']:
-                it = G['inv'][0]
+            okids = pg.evaluate("()=>{const G=__pawn.G; return G.inv.filter(it=>!PAWN.E.sellBlock(G,G.cur.b,it)).map(it=>it.id)}")
+            if okids:
+                it = [x for x in G['inv'] if x['id'] == okids[0]][0]
                 pg.click(f'[data-act=selitem][data-id="{it["id"]}"]')
                 shot(pg, 'sell-select')
                 # prefill should exist

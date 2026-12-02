@@ -67,12 +67,12 @@ A(P.BUYERS.fence.patience === 2, 'fence patience');
   A(s.phase === 'boss' && s.boss.claimed > s.boss.min, 'boss start/lie');
   const fk = E.genItem(s, 7, 'honest'); fk.real = false; fk.cursed = false; s.inv.push(fk);
   const r0 = E.bossOffer(s, 10, [fk.id]); A(r0.outcome === 'caught', 'fake not caught');
-  const r = E.bossOffer(s, s.boss.min, []); A(r.outcome === 'deal' && s.result && s.result.win && s.rentInfo.boss, 'boss deal at min');
+  E.bossOffer(s, s.boss.min, []); const r = E.bossOffer(s, s.boss.min, []); A(r.outcome === 'deal' && s.result && s.result.win && s.rentInfo.boss, 'boss deal at (crept) min on round 2');
 }
 { const s = E.newRun({ seedStr: 'boss2', meta: {} }); s.night = 7; s.gold = 1000; E.payRent(s);
   for (let i = 0; i < 6 && s.phase === 'boss'; i++) E.bossOffer(s, 1, []);
   A(s.boss.walked && s.result.win && s.rentInfo.paid === s.boss.claimed, 'boss walk should take full claim'); }
 { const s = E.newRun({ seedStr: 'boss3', meta: {} }); s.night = 7; s.gold = 0; E.payRent(s); E.bossSoul(s);
-  A(s.result.win && s.result.soul, 'soul ending'); }
+  A(!s.result.win && s.result.soul, 'soul ending is a loss in v1.3'); }
 
 console.log(fails ? 'FAILED ' + fails : 'All v1.2 engine tests passed'); process.exit(fails ? 1 : 0);

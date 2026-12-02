@@ -214,3 +214,37 @@ body.curse-shake #app{animation:curseShake .45s}
   .slot .ico{width:34px;font-size:1.6rem}
   .firev{font-size:.78rem}
 }
+
+/* v1.3: modifiers, requests, upgrades, unwanted items, hold, regular effects */
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.modchip{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0004;color:var(--txt);font:inherit;cursor:pointer}
+.modchip span{font-size:.82rem;color:var(--dim)}
+.modchip.on{border-color:var(--gold);background:#f7c94818;box-shadow:0 0 0 1px var(--gold) inset}
+.modchip.locked{opacity:.5;cursor:not-allowed}
+.quest{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px dashed var(--line);border-radius:12px;background:#0003}
+.quest .i{font-size:1.7rem;line-height:1}
+.quest .btn.sm{white-space:normal;text-align:left}
+details.upgrades summary{cursor:pointer;list-style:none;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+details.upgrades summary::-webkit-details-marker{display:none}
+details.upgrades summary::before{content:'▸';color:var(--gold)}
+details.upgrades[open] summary::before{content:'▾'}
+.upg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:10px}
+.upg{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--line);background:#0004;color:var(--txt);font:inherit;cursor:pointer}
+.upg span{font-size:.8rem;color:var(--dim)}
+.upg .cost{color:var(--gold);font-weight:700}
+.upg.owned{border-color:var(--green)}
+.upg:disabled{opacity:.55;cursor:not-allowed}
+.slot.unwanted{opacity:.5;filter:grayscale(.6)}
+.slot.unwanted.sel{opacity:.8}
+.hint.unwanted-why{border-left-color:var(--red)}
+.btn.peek{margin-top:6px;font-size:.82rem;white-space:normal;text-align:left}
+.memory.relfx.good{color:#b9f5cf}
+.memory.relfx.bad{color:#ffb3bf}
+.hold-card{border-color:var(--gold)}
+@media(max-width:820px){
+  .mods,.upg-grid{grid-template-columns:1fr 1fr}
+  .modchip,.upg{padding:8px}
+}
+@media(max-width:420px){
+  .mods{grid-template-columns:1fr}
+}

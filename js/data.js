@@ -1,7 +1,7 @@
 /* Midnight Pawn — static data */
 (function () {
   const P = (globalThis.PAWN = globalThis.PAWN || {});
-  P.VERSION = '1.2';
+  P.VERSION = '1.3';
 
   P.CATS = {
     jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },
@@ -104,6 +104,47 @@
     ash:       { kind: 'buyer', type: 'occultist', name: 'Brother Ash',     pron: 'him' }
   };
 
-  P.RENT = [20, 30, 45, 65, 90, 120, 165];
+  P.RENT = [20, 31, 46, 64, 88, 116, 155]; // v1.3: late nights a bit softer; +1 Focus from night 4 and a daily bargain seller do the rest
+
+  /* v1.3: in-run shop upgrades (bought in the evening brief or at the witching hour) */
+  P.UPGRADES = {
+    lamp:    { name: 'Focus Lamp',  icon: '🪔', desc: '+1 Focus every night (starting now).', cost: 45, once: true },
+    shelf:   { name: 'Extra Shelf', icon: '🗄️', desc: '+2 shelf space.', cost: 30, once: true },
+    bell:    { name: 'Shop Bell',   icon: '🔔', desc: '+1 buyer every night (usually a Tourist).', cost: 40, once: true },
+    saltjar: { name: 'Salt Jar',    icon: '🧂', desc: 'Contains the next curse that acts up. One use; you can rebuy it.', cost: 15, once: false }
+  };
+
+  /* v1.3: run modifiers (New Run screen). Harder runs pay more Soul Ink and score. */
+  P.MODS = {
+    fog:      { name: 'Forger\u2019s Fog',      icon: '🌫️', desc: 'Fakes are 50% more common.', ink: 0.2 },
+    cramped:  { name: 'Cramped Shop',          icon: '📦', desc: 'Only 4 shelf spaces to start.', ink: 0.15 },
+    stingy:   { name: 'Penny-Pinching Dead',   icon: '🪙', desc: 'Sellers\u2019 lowest prices are 10% higher.', ink: 0.2, unlock: { asc: 1, label: 'Win a run (unlock Haunting 1)' } },
+    restless: { name: 'Restless Spirits',      icon: '👻', desc: 'Curses 50% more common; something happens every night.', ink: 0.2, unlock: { asc: 2, label: 'Win at Haunting 1' } },
+    soulless: { name: 'Soulless',              icon: '🕳️', desc: 'No soul deals. The Collector claims 10% more.', ink: 0.25, unlock: { soul: true, label: 'Sell your soul to the Collector once' } }
+  };
+
+  /* v1.3: achievements (one-time Soul Ink) */
+  P.ACH = {
+    night3:   { name: 'Open for Business',      icon: '🔔', desc: 'Survive 3 nights.', ink: 3 },
+    debt:     { name: 'Debt Paid',              icon: '🏆', desc: 'Beat the Collector.', ink: 10 },
+    haggler:  { name: 'Haggler Supreme',        icon: '💀', desc: 'Settle the Debt for 85% of the rent or less.', ink: 5 },
+    friend:   { name: 'Friend of the Dead',     icon: '❤️', desc: 'Reach ❤️❤️❤️ with a regular.', ink: 5 },
+    errands:  { name: 'Errand Ghost',           icon: '📜', desc: 'Complete 3 regulars\u2019 requests (over all runs).', ink: 5 },
+    spotter:  { name: 'Fake Spotter',           icon: '🔍', desc: 'Catch 10 fakes with Appraise (over all runs).', ink: 5 },
+    bigsale:  { name: 'Big Score',              icon: '💰', desc: 'Make 120g profit on a single sale.', ink: 5 },
+    renovate: { name: 'Renovator',              icon: '🛠️', desc: 'Buy 3 shop upgrades in one run.', ink: 3 },
+    credit:   { name: 'On Credit',              icon: '🧾', desc: 'Collect a held item at midnight.', ink: 3 },
+    modded:   { name: 'Glutton for Punishment', icon: '🌫️', desc: 'Win with a run modifier on.', ink: 10 },
+    haunted:  { name: 'Haunted House',          icon: '🏚️', desc: 'Win at Haunting 2 or higher.', ink: 15 },
+    soul:     { name: 'Soul for Sale',          icon: '🕯️', desc: 'Sell your soul to the Collector. (Unlocks the Soulless modifier.)', ink: 0 }
+  };
+
+  /* v1.3: regular buyers post requests */
+  P.QUESTS = {
+    pemberton: { pay: 2.0, basis: 'worth', real: true,  text: 'wants genuine {cat}', note: 'genuine only — he spots fakes' },
+    chad:      { pay: 1.5, basis: 'base',  real: false, text: 'wants a souvenir: {cat}', note: 'any {catl}, he can\u2019t tell fakes' },
+    knuckles:  { pay: 1.3, basis: 'base',  real: false, text: 'needs {cat}, no questions asked', note: 'takes fakes and curses' },
+    ash:       { pay: 2.2, basis: 'base',  real: false, cursed: true, text: 'craves a cursed item', note: 'must be a known 👻 cursed item' }
+  };
   P.NIGHT_TITLES = ['Landlady Grimsby wants her rent', 'The rent ghost knocks', 'Rent night', 'The rent keeps climbing', 'Rent night, again', 'Almost there', 'The Collector comes for the Debt'];
 })();
