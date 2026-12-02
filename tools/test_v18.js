@@ -58,7 +58,7 @@ A(/^(1\.8|2\.)/.test(P.VERSION) && P.STATE_V === 3, 'version 1.8+, state v3');
   A(n > 30 && bad === 0, 'Size-up range contains their true top price (' + n + ' checked)'); }
 A(E.EARLY_FOCUS && E.focusMax(run('f')) === run('f').focusBase + 1, '+1 Focus from night 1 at H0/H1');
 // D) relics
-A(Object.keys(P.RELICS).length >= 10 && Object.values(P.RELICS).every((r) => r.name && r.icon && r.ink > 0 && r.desc), Object.keys(P.RELICS).length + ' relics, each priced and described');
+A(Object.keys(P.RELICS).length >= 10 && Object.values(P.RELICS).every((r) => r.name && r.icon && (r.ink > 0 || r.lease) && r.desc), Object.keys(P.RELICS).length + ' relics, each priced and described');
 A(P.RELIC_SLOTS(0) === 1 && P.RELIC_SLOTS(1) === 2 && P.RELIC_SLOTS(3) === 3, 'relic slots 1 → 2 → 3');
 { const s = run('rel', { relics: ['monocle', 'glass', 'hourglass', 'hbell'] }); A(s.relics.length === 3, 'at most 3 relics equipped'); }
 { const base = run('rh'), hg = run('rh', { relics: ['hourglass'] }); A(hg.focus === base.focus + 1 && hg.sellers.every((x, i) => x.patience <= base.sellers[i].patience), 'Hourglass: +1 Focus, sellers less patient');

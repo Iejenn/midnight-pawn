@@ -1575,7 +1575,12 @@
     haunted: (s) => !!(s.result && s.result.win && s.asc >= 2),
     estate: (s) => Object.keys(s.setsDone || {}).length > 0,
     weekly: (s) => !!(s.weekly && s.result),
-    soul: (s) => !!s.soulSold
+    soul: (s) => !!s.soulSold,
+    leasewon: (s) => !!(s.campaign && !s.campaign.debug && ['lease', 'deed', 'bargain'].includes(s.campaign.ending)), // v2.1: lease endings
+    deed: (s) => !!(s.campaign && !s.campaign.debug && s.campaign.ending === 'deed'),
+    cardsharp: (s) => !!(s.campaign && !s.campaign.debug && s.campaign.ending === 'bargain'),
+    goodstanding: (s) => !!(s.audit && s.audit.seal),
+    outbid: (s) => !!(s.rival && s.rival.done && E.rivalScore && E.rivalScore(s) >= 2)
   };
   E.newAchievements = function (s, L, have) {
     return Object.keys(E.achChecks).filter((id) => !(have && have[id]) && E.achChecks[id](s, L || {}));

@@ -153,7 +153,12 @@
     haunted:  { name: 'Haunted House',          icon: '🏚️', desc: 'Win at Haunting 2 or higher.', ink: 15 },
     estate:   { name: 'Estate Sale',            icon: '📜', desc: 'Hold three pieces from the same ghost\u2019s estate.', ink: 3 },
     weekly:   { name: 'Weekly Regular',         icon: '🗓️', desc: 'Finish a Weekly Challenge run.', ink: 3 },
-    soul:     { name: 'Soul for Sale',          icon: '🕯️', desc: 'Sell your soul to the Collector. (Unlocks the Soulless modifier.)', ink: 0 }
+    soul:     { name: 'Soul for Sale',          icon: '🕯️', desc: 'Sell your soul to the Collector. (Unlocks the Soulless modifier.)', ink: 0 },
+    leasewon: { name: 'The Long Lease',         icon: '📜', desc: 'Survive all four weeks of the Long Lease.', ink: 20 },
+    deed:     { name: 'Landowner',              icon: '🏚️', desc: 'Buy the shop from the Landlord at the end of the lease.', ink: 15 },
+    cardsharp: { name: 'Card Sharp',            icon: '🃏', desc: 'Beat Death at his own game.', ink: 15 },
+    goodstanding: { name: 'Good Standing',      icon: '🏅', desc: 'Earn Inspector Grimshaw\u2019s Seal.', ink: 5 },
+    outbid:   { name: 'Outbid',                 icon: '🦊', desc: 'Keep Madame Vex from poaching anyone at the auction.', ink: 5 }
   };
 
   /* v1.3: regular buyers post requests */
