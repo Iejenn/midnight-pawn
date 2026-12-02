@@ -143,3 +143,65 @@ Re-tested with `tools/test_v11.js` (200 seeded Read Them deals at exact reserve;
 **Screenshots:** `/workspace/grok-game-shots/v13-*.png` (desktop) and `v13-m-*.png` (390px), 31 each: boss, boss-round2, brief-quest, brief-n6-foreshadow, dusk-n7-shadow, buy-regular, peek-before/after, hold-offer, hold-card, upgrades, sell-unwanted, whisper-marked, firesale, end-soul, setup-mods, setup-soulless, achievements, codex, events…
 
 **Not done:** item sets and the rival shop (planned for v1.4); a leaderboard (needs a backend).
+
+## v1.4 (Soccie round 4)
+
+**How I tested.**
+- `node tools/test_v14.js` (34 checks), plus the v1.3, v1.2 and v1.1 engine tests. Two v1.3 checks were updated for intended changes: the cheap seller may now be fake or cursed, and request pay is capped.
+- `tools/playtest_v14.py` plays 3 full runs in headless Chrome, at 1100×820 and again at 390×985 (touch, DPR 2). The v1.3 and v1.1 UI playtests also still pass. 0 errors in all of them.
+  - **Run 0** (Quill, H0). The save is pre-seeded with regulars at ❤️❤️/❤️❤️❤️. It checks:
+    - the heart-tier text ("asks 21% less · +2 patience · always saves you a genuine piece") and "I saved this one for you"
+    - the Requests panel (forced on night 1) with its "at most double what you paid" line
+    - the forced whisper mark, a fire-sale pick (cheapest dumped, priciest kept) and a hold deposit (collected at midnight)
+    - the free Bestiary peek and the curse-risk line
+    - the WON'T BUY stamp (the faded slot body is at opacity ≤ 0.6)
+    - that no 🏆 toast appears during any buy or sell turn
+  - **Run 1** is the Weekly Challenge from the title button (2026-W49: Odile + Fog + Cramped). Odile cleanses a curse (+10g), and the weekly best is stored.
+  - **Run 2** is Haunting 2, the Demanding Collector. He demanded the Hollow Cornet Mystic Mabel had saved. Refused categories were stamped WON'T TAKE, and his ask trail went 443 → 465g. At half patience Widow Marrow vouched (−45g), and the bot flipped the coin and won.
+  - Runs 1–2 get a test-only +120g top-up in the brief so the bot reliably reaches night 7. It's noted in the output.
+
+**Engine checks (`test_v14.js`):**
+- **The Debt.** It's above rent (H0: 234 Debt / 293 claimed vs 155 rent). It scales with wealth (234 → 399), and his floor is above rent.
+- **Rising prices.** Across 800 rounds, his ask and floor never fall after his first counter.
+- **Haggling rules.** Round 1 at his floor is refused; round 2 at the risen floor is a deal, and the savings are scored.
+- **The demand.** It picks the trusted regular's piece and values it at ≥ 25% of the Debt.
+- **Variants.**
+  - The five Collectors map to Haunting levels.
+  - Demanding blocks a deal without his item.
+  - The Widow refuses clean items; the Auditor refuses items and has 3 patience.
+  - Ascendant creeps faster.
+- **Twist and coin.** The twist and coin appear at half patience, and the coin is about 50/50.
+- **Requests.** The payout cap works.
+- **Haunting removals.** The Desperate seller appears only at H0, and the night-4 Focus bonus is gone at H2.
+- **Curses.** The curse-risk numbers are right, and the midnight report names the Salt Jar saving.
+- **Odile's cleanse.** It works once a night, Odile only.
+- **Estate sets.** They pay once.
+- **Weekly.** ISO week keys are right (2026-12-02 = 2026-W49; 2027-01-01 = 2026-W53). The spec is deterministic, runs are identical for everyone, and the weeks vary.
+
+**Simulator** (`node tools/sim.js 1500`, `… 400 '' '' meta`). The v1.3 numbers come from its own code at commit 1047115:
+
+| bot | v1.3 | v1.4 |
+|---|---|---|
+| **smart, first run (no meta), Quill H0** | **35%** | **27%** |
+| **careless, first run, Quill H0** | **9%** | **9%** |
+| oracle, first run, Quill H0 | 42% | 32% |
+| smart Quill H0 (Antiques Fair) | 30% | 24% |
+| careless Quill H0 (Antiques Fair) | – | 8% |
+| smart Gus / Odile / Dottie H0 | 46 / 16 / 36% | 34 / 13 / 27% |
+| ladder (lowball-only) Quill H0 | 3% | 1% |
+| full meta smart H0→H5 | 67/58/52/38/26/17 | 59/37/30/12/6/3 |
+| smart: paid to the Collector (avg) vs claimed | 150g / 191g | 265g / 306g |
+| smart: request profit per run (avg / worst run) | 39g / 445g | 21g / 236g |
+
+**Balance notes.**
+- **What I tuned.** The rent curve is unchanged. The levers were the request cap, sellers opening 10% higher (careless players pay the first ask; smart players haggle it down), and the new Collector.
+- **Bigger rent cuts didn't separate the bots.** With tighter rent alone, careless stayed at 11–12% while smart fell to the high 20s.
+- **The wealth share of the Debt barely changes win rates.** Players who reach night 7 can usually pay; it changes *how much* they pay, which is the point.
+- **Odile is still the weakest pick (13%),** though the cleanse narrowed her gap to Quill (13 vs 24%; v1.3: 16 vs 30%).
+- **The sim's smart bot never flips the coin.** It's a gamble for players: EV is about 0.78× the claim against ~0.87× for a good haggle, but tails can end the run.
+- **Higher Haunting is now much harder** (full-meta H3 12%, H5 3%). Each level stacks a new Collector rule on top of the rent/stinginess ramp. If that's too steep, the first knob is the Collector's creep at H1–H2.
+
+**Found and fixed while testing:**
+- Achievement toasts queued at dawn could still be on screen when a fast player reached the next haggle. They're now skipped or cleared once a haggle is on screen.
+- The twist line was duplicated in the Collector's speech bubble; it now lives only in its own "Twist!" card.
+- The WON'T BUY stamp covered item names in the two-column mobile shelf; it's now a centred rubber-stamp over the faded card.

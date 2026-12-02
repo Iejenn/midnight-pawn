@@ -1,5 +1,40 @@
 # Changelog
 
+## v1.4 — 2 December 2026
+
+From Soccie's round-4 playtest of v1.3: one full win (Quill + Cramped Shop, score 510, profit 725g, 3 requests delivered). The verdict was "complete, polished", but the final two minutes lacked a climax and the economy was too generous.
+
+### The Collector, rebuilt (fix 1 + feature A)
+- **The Debt is a climax.** It's rent₇ × 1.15 plus 30% of your wealth (gold + real stock) above that. He claims 1.25× the Debt. His hidden floor is 86–94% of the Debt, adjusted by friends, foes and Reputation. In the sim the smart bot now pays about 265g at H0 (normal rent 155g); in v1.3 it paid 150g.
+- **His floor *and* his asking price rise every round.** Once he names a price, it only goes up: v1.3's 182 → 149 → 134 slide is gone. The boss panel shows the trail (📈 443g → 465g ▲).
+- **A special demand.** He names one item: a piece from a regular at ❤️❤️+ if you hold one, otherwise your finest takeable piece. It counts double on his table (at least 25% of the Debt).
+- **A twist at half patience.** A ❤️ regular storms in and knocks 10% of the Debt off, or a 💀 regular whispers and adds 8%. Then he offers a **double-or-nothing coin**: heads, you pay half his floor; tails, he takes 120% of his claim (with a fire sale).
+- **Savings pay.** Every gold under his claim adds to your score (coin wins count half), plus up to +15 Soul Ink. Haggler Supreme now means paying ≤ 70% of his claim.
+- **Five Collectors**, one per Haunting level:
+  - H0 Classic.
+  - H1 Ascendant (creeps twice as fast).
+  - H2 Demanding (no deal without his item).
+  - H3 the Widow (gold and cursed items only, cursed ×2).
+  - H4+ the Auditor (gold only, 3 patience).
+
+### Economy (fix 2)
+- Requests pay 1.1–1.8× (were 1.3–2.2×) and **never more than max(2× what you paid, paid + 30g)**. Delivery buttons show the exact payout. Deadlines and the ❤️ loss on failure are unchanged.
+- Sellers open 10% higher, so paying the first ask costs more.
+- Haunting 1+ removes the nightly Desperate seller; Haunting 2+ removes the night-4 Focus bonus.
+- Sim, first run with no meta: smart 35% → 27%, careless 9% → 9% (8% Quill with the Antiques Fair). Request profit per run: 39g → 21g, and the worst single run fell from 445g to 236g.
+
+### Fixes
+3. Items a buyer won't take are struck through, greyed, outlined in dashed red, and stamped **WON'T BUY** (WON'T TAKE at the Collector).
+4. Achievement pop-ups are queued to dawn, the end of the run or the perk screen. The dawn panel lists that night's unlocks.
+5. The guaranteed cheap seller is now honestly a **Desperate** seller: cheap, not safe (normal fake and curse odds). "Bargain ask" is now "Low ask", with a tooltip saying it can still be fake or cursed.
+6. **Curse preview.** With known cursed stock on the shelves, the shelf panel shows the possible midnight cost (e.g. 12–29g, item lost, or −1 Focus) and the Salt Jar or Odile options. The midnight report adds "A 15g Salt Jar would have saved 27g."
+
+### New
+- **🗓️ Weekly Challenge (feature B).** Each ISO week has a fixed seed, shopkeeper and two modifiers (this week, 2026-W49: Sister Odile + Forger's Fog + Cramped Shop). Your best score is kept locally, and Copy result includes the week, setup and Collector savings. No server.
+- **Sister Odile cleanses (feature C)** one known curse a night, in the brief or at the witching hour. The item turns clean, gains 15% value, and the freed spirit tips 10g.
+- **Estate sets (feature D).** Each run, all items come from four ghosts' estates. Holding three pieces from one estate at once gives +2 Reputation and +4 Ink (once per estate), and shelf cards show "📜 2/3 of Mrs. X's estate". It pays no gold, so the economy stays tight.
+- 2 new achievements: Estate Sale and Weekly Regular (14 in total).
+
 ## v1.3 — 2 December 2026
 
 From Soccie's round-3 playtest of v1.2 (3 runs, Collector reached twice).

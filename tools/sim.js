@@ -2,6 +2,10 @@
 require('../js/data.js'); require('../js/engine.js');
 const P = globalThis.PAWN, E = P.E;
 if (process.env.RENT) P.RENT = JSON.parse(process.env.RENT);
+if (process.env.NOSETS) E.checkSets = () => {};
+if (process.env.SETK) E.SET_N = +process.env.SETK;
+if (process.env.ASKK) E.ASK_K = +process.env.ASKK;
+if (process.env.WK) E.WEALTH_K = +process.env.WK;
 const mid = (it) => (it.est[0] + it.est[1]) / 2;
 
 function playNight(s, strat) {
@@ -32,7 +36,7 @@ function playNight(s, strat) {
       let exp;
       if (strat === 'oracle') exp = Math.max(...wants.map((b) => (!it.real && (b.type==='collector'||b.type==='noble')) ? 0 : E.maxPay(s, b, it)));
       else exp = Math.max(...wants.map((b) => { if (b.type==='collector'||b.type==='noble') return b.want===it.cat ? val*1.3 : 0; if (b.type==='tourist') return val*1.0*(b.want===it.cat?1:0.75); if (b.type==='occultist') return cursed? val*1.8:0; return val*0.6; }));
-      if (qWant && (strat === 'smart' || strat === 'oracle')) exp = Math.max(exp, val * 1.5);
+      if (qWant && (strat === 'smart' || strat === 'oracle')) exp = Math.max(exp, Math.min(val * 1.3, s.gold * 2));
       const target = exp * 0.8;
       if (ok && s.inv.length < E.shelfMax(s) && target < s.gold) {
         let p = Math.max(5, target * 0.7);
@@ -74,27 +78,36 @@ function playNight(s, strat) {
   if (s.phase === 'perk') E.pickPerk(s, s.perkChoices[0]);
 }
 function bossBot(s, strat) {
-  const B = s.boss;
-  const usable = () => s.inv.filter((it) => (it.real || strat === 'careless') && !B.owned.includes(it.cat)).sort((a, b) => E.bossValue(s, b) - E.bossValue(s, a));
-  function pack(total) {
-    let gold = Math.min(s.gold, total), ids = [], rest = total - gold;
-    for (const it of usable()) { if (rest <= 0) break; if (!it.real && strat !== 'careless') continue; ids.push(it.id); rest -= E.bossValue(s, it); }
+  const B = s.boss, V = E.bossVariant(s);
+  const usable = () => s.inv.filter((it) => (it.real || strat === 'careless') && E.bossTakes(s, it)).sort((a, b) => (b.id === B.demandId) - (a.id === B.demandId) || E.bossValue(s, b) - E.bossValue(s, a));
+  const valOf = (ids) => ids.reduce((a, id) => a + E.bossValue(s, s.inv.find((x) => x.id === id)), 0);
+  function pack(total) { // demanded item first, then items, then gold
+    let ids = [], rest = total;
+    const items = usable();
+    if (B.demandId && items.length && items[0].id === B.demandId) { ids.push(B.demandId); rest -= E.bossValue(s, items[0]); }
+    let gold = Math.min(s.gold, Math.max(0, rest)); rest -= gold;
+    for (const it of items) { if (rest <= 0) break; if (ids.includes(it.id)) continue; if (!it.real && strat !== 'careless') continue; ids.push(it.id); rest -= E.bossValue(s, it); }
     return { gold, ids };
   }
   let guard = 0;
   if (strat === 'careless') { while (s.phase === 'boss' && guard++ < 6) { const o = pack(B.claimed); E.bossOffer(s, o.gold, o.ids); } if (s.phase === 'boss') E.bossWalk(s); return; }
-  if (strat === 'oracle') { while (s.phase === 'boss' && guard++ < 6) { const o = pack(Math.max(B.min, 1)); const r = E.bossOffer(s, o.gold, o.ids); if (s.phase === 'boss' && B.grade === 'warm') { const o2 = pack(B.ask); E.bossAccept(s, o2.ids); } } if (s.phase === 'boss') E.bossWalk(s); return; }
-  let f = strat === 'ladder' ? 0.5 : 0.6;
+  if (strat === 'oracle') {
+    while (s.phase === 'boss' && guard++ < 6) { const o = pack(B.round === 0 ? Math.round(B.min * 0.95) : B.min + B.creep); E.bossOffer(s, o.gold, o.ids); }
+    if (s.phase === 'boss') E.bossWalk(s); return;
+  }
+  // smart/ladder: open low, then accept his counter if affordable
+  let f = strat === 'ladder' ? 0.5 : 0.62;
   while (s.phase === 'boss' && guard++ < 10) {
-    if (B.grade === 'warm') { const o = pack(B.ask); if (o.gold + o.ids.reduce((a, id) => a + E.bossValue(s, s.inv.find((x) => x.id === id)), 0) >= B.ask) { E.bossAccept(s, o.ids); if (s.phase !== 'boss') break; } }
+    if (B.countered) { const o = pack(B.ask); if (o.gold + valOf(o.ids) >= B.ask) { E.bossAccept(s, o.ids); if (s.phase !== 'boss') break; } }
     const o = pack(Math.round(B.claimed * f));
     E.bossOffer(s, o.gold, o.ids);
-    f = Math.min(1, f + 0.1);
+    f = Math.min(1.05, f + 0.12);
   }
   if (s.phase === 'boss') E.bossWalk(s);
 }
 function questsAndUpgrades(s, strat) {
   if (strat !== 'smart' && strat !== 'oracle') return;
+  if (E.canCleanse(s)) { const c = E.cleansable(s)[0]; if (c) E.cleanse(s, c.id); }
   for (const q of (s.quests || []).filter((q) => q.state === 'open')) {
     const it = s.inv.find((x) => E.questFits(s, q, x) && (strat === 'oracle' ? x.real : (x.appraised ? x.real : !P.QUESTS[q.regId].real || true)));
     if (it) E.deliverQuest(s, q.id, it.id);

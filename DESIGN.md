@@ -79,11 +79,24 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
   - The soul deal counts as a loss; the Soulless modifier removes it and makes him 10% greedier.
 - **Modifiers** (`P.MODS`) and **achievements** (`P.ACH`, checked by `E.newAchievements`) feed Soul Ink and tie into Haunting unlocks.
 
+## v1.4 systems
+- **The Collector** (`E.beginBoss` / `bossOffer` / `bossCoin`):
+  - D = 1.15·rent₇ + 0.3·max(0, wealth − 1.15·rent₇); claimed = 1.25·D (×1.1 Soulless); floor = D·U(0.86, 0.94)·friends/foes/Reputation factor.
+  - Each round the floor rises by creep (4–8% of D, per variant). His counter = floor + 4/10/16% of D (warm/tepid/cold). After his first counter, the ask = min(claimed, max(ask + creep, counter)), so it never falls.
+  - At patience ≤ max/2 comes a one-off twist: a friend gives −10% D or a foe +8% D, then the coin.
+  - Savings (claimed − paid, halved for coin wins) are added to the score; Ink += 15·saved/claimed.
+- **Variants** (`P.COLLECTORS[min(asc, 4)]`): classic, rising, demanding (`demandRequired`), widow (`cursedOnly`, cursed ×2), auditor (`goldOnly`, patience 3).
+- **Requests** pay `min(round(basis·pay), max(2·paid, paid + 30))`, with pay of 1.5× worth / 1.3× / 1.1× / 1.8× look-value.
+- **Sellers** open at ×`P.ASK_MULT` (1.1). The Desperate deal seller appears only at H0, with reserve ≤ 55% of base and normal fake and curse odds.
+- **Estates:** `s.estates` (4 owners) feed `item.from`. `E.checkSets` gives +2 Reputation and +4 Ink once per estate when 3 of its pieces are held.
+- **Weekly:** `E.isoWeek` + `E.weeklySpec`, an FNV hash of the week picking the character and 2 of fog/cramped/stingy/restless. The seed is `weekly-YYYY-Www`, with no meta, at H0.
+- **Odile:** `E.cleanse` (once a night, a known curse only).
+
 ## What I'd improve next
 - **Tension in selling**: show reaction "tells" for buyers (eyebrow/sweat) to turn max-price guessing into a real read instead of numbers only.
-- **Item synergies / sets**: a full set of a category at midnight gives a bonus, so shelf planning matters more.
 - **More events with consequences across nights** (a rival pawn shop, a recurring ghost who remembers how you treated them).
-- **Boss nights** (night 4 inspector, night 7 Collector with unique rules) instead of only rent pressure.
+- **A rival pawn shop** (v1.5): outbids you on sellers, poaches buyers, and can be sabotaged at midnight.
+- A **night-4 mini-boss** (the Inspector) so the midgame has a spike too.
 - Art pass: replace emoji with a small set of hand-drawn ghost portraits, and a proper music loop.
 - Achievements / run modifiers ("No tools", "Everything cursed") for long-term goals.
 - Accessibility: keyboard shortcuts for offering, colour-blind-safe tags.

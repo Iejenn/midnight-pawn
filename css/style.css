@@ -234,8 +234,7 @@ details.upgrades[open] summary::before{content:'▾'}
 .upg .cost{color:var(--gold);font-weight:700}
 .upg.owned{border-color:var(--green)}
 .upg:disabled{opacity:.55;cursor:not-allowed}
-.slot.unwanted{opacity:.5;filter:grayscale(.6)}
-.slot.unwanted.sel{opacity:.8}
+
 .hint.unwanted-why{border-left-color:var(--red)}
 .btn.peek{margin-top:6px;font-size:.82rem;white-space:normal;text-align:left}
 .memory.relfx.good{color:#b9f5cf}
@@ -248,3 +247,21 @@ details.upgrades[open] summary::before{content:'▾'}
 @media(max-width:420px){
   .mods{grid-template-columns:1fr}
 }
+
+/* ---------- v1.4 ---------- */
+.slot.unwanted{border:2px dashed #ff5d7399;background:repeating-linear-gradient(135deg,#0000 0 10px,#ff5d7314 10px 20px)}
+.slot.unwanted>.ico,.slot.unwanted>.slot-body,.slot.unwanted>.firev{opacity:.4;filter:grayscale(1)}
+.slot.unwanted .nm,.slot.unwanted .ico{text-decoration:line-through;text-decoration-color:#ff5d73}
+.slot.unwanted.sel{border-color:var(--red)}.slot.unwanted.sel>.ico,.slot.unwanted.sel>.slot-body{opacity:.55}
+.nobuy{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-9deg);font-size:.82rem;font-weight:900;letter-spacing:.08em;color:#fff;background:#c8324ae6;border:2px solid #ff9aa9;border-radius:7px;padding:3px 10px;white-space:nowrap;box-shadow:0 2px 10px #000a;pointer-events:none;z-index:1}
+.curse-risk{font-size:.82rem;margin:0 0 8px;padding:6px 9px;border-radius:10px;border:1px solid #7b4bd1;background:#3a1d7033;color:#d9c6ff}
+.curse-risk.ok{border-color:#2f8a57;background:#12301f55;color:var(--green)}
+.ask-trail{font-size:.84rem;color:var(--dim);margin-top:3px}.ask-trail .up{color:var(--red);font-weight:700}
+.hint.twist{border-color:var(--purple);background:#3a1d7044}
+.hint.demand{border-color:#8a6d1f;background:#3a2e0a44}
+.slot .sub.estate{color:#e7c97a}.slot .sub.estate.done{color:var(--green)}
+.weekly-btn{display:flex;flex-direction:column;align-items:center;gap:2px}.weekly-btn .wk-sub{font-size:.78rem;font-weight:600;opacity:.85}
+.panel.cleanse{border-color:#7b4bd1}
+.btn.gold.coin{background:linear-gradient(#3a2e0a,#22190a);color:var(--gold);border-color:#8a6d1f}
+.haunt-txt{flex:1 1 260px}
+.ach-night{border-color:#8a6d1f}

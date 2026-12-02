@@ -99,6 +99,8 @@
       mods: (opts.mods || []).filter((m) => P.MODS[m]), ups: {}, upsBought: 0, quests: [], questsDone: 0, questInk: 0, freeTell: 1, hold: null, bossOwned: null, collectedHold: false
     };
     s.startGold = s.gold;
+    s.weekly = opts.weekly || null; s.setsDone = {}; s.setInk = 0;
+    { const os = P.OWNERS.slice(); s.estates = []; while (s.estates.length < 4) s.estates.push(os.splice(Math.floor(rnd(s) * os.length), 1)[0]); }
     // perk pool
     s.pool = Object.keys(P.PERKS).filter((id) => !P.PERKS[id].locked || meta[P.PERKS[id].locked]);
     if (meta.gift) {
@@ -135,13 +137,13 @@
     const centre = base * rr(s, 0.85, 1.15), half = centre * 0.3;
     return {
       id: ++s.itemSeq, cat: catId, icon: noun[1], name: pick(s, P.ADJ) + ' ' + noun[0],
-      from: pick(s, P.OWNERS), cond: cond.id, condLabel: cond.label, base, real, cursed,
+      from: pick(s, s.estates || P.OWNERS), cond: cond.id, condLabel: cond.label, base, real, cursed,
       tells, chill, est: [r5(centre - half), r5(centre + half)], appraised: false, seanced: false, paid: 0
     };
   };
 
   /* ---------- night setup ---------- */
-  E.focusMax = (s) => s.focusBase + (has(s, 'tea') ? 1 : 0) - (s.asc >= 3 ? 1 : 0) + (s.night >= 4 ? 1 : 0) + (s.ups && s.ups.lamp ? 1 : 0);
+  E.focusMax = (s) => s.focusBase + (has(s, 'tea') ? 1 : 0) - (s.asc >= 3 ? 1 : 0) + (s.night >= 4 && s.asc < 2 ? 1 : 0) + (s.ups && s.ups.lamp ? 1 : 0);
   E.startNight = function (s) {
     s.night += 1;
     s.focus = Math.max(1, E.focusMax(s) - s.focusPenalty);
@@ -152,7 +154,7 @@
     const night = s.night;
     const nS = 4 + (has(s, 'stool') ? 1 : 0) - (s.rep <= 2 ? 1 : 0);
     const nB = 3 + (has(s, 'window') ? 1 : 0) + (s.rep >= 8 ? 1 : 0);
-    const dealIdx = Math.floor(rnd(s) * nS); // v1.3: one honest bargain per night
+    const dealIdx = s.asc >= 1 ? -1 : Math.floor(rnd(s) * nS); // one Desperate seller with a genuine item per night (Haunting 0 only)
     s.sellers = []; s.buyers = [];
     const sw = [['honest', 3], ['con', 2], ['desperate', 2], ['greedy', 2], ['mystic', night >= 2 ? 2 : 0.8]];
     const regMax = night >= 4 ? 2 : 1;
@@ -166,13 +168,13 @@
         if (pool.length) { regId = pick(s, pool); usedReg[regId] = 1; regS++; }
       }
       const R = regId ? P.REGULARS[regId] : null;
-      const type = R ? R.type : isDeal ? pick(s, ['honest', 'desperate']) : wpick(s, sw), def = P.SELLERS[type];
+      const type = R ? R.type : isDeal ? 'desperate' : wpick(s, sw), def = P.SELLERS[type];
       const item = E.genItem(s, night, type);
       const rel = E.rel(s, regId);
       const fx = E.relFx(rel, 'seller');
       let favour = null;
       const clean = () => { item.real = true; item.cursed = false; item.tells = item.tells.filter((x) => !P.FAKE_TELLS.includes(x) && !P.CURSE_TELLS.includes(x)); item.chill = type === 'mystic'; };
-      if (isDeal) clean();
+      // v1.4: the Desperate seller is cheap, not safe: fakes and curses at the usual odds
       if (R && fx.saveChance && rnd(s) < fx.saveChance) {
         clean();
         if (item.cond === 'poor' || item.cond === 'fair') { item.base = r5(item.base * 1.25); item.est = item.est.map((v) => r5(v * 1.25)); item.cond = 'good'; item.condLabel = 'Good'; }
@@ -180,7 +182,7 @@
       } else if (R && fx.fakeChance && item.real && !item.cursed && rnd(s) < fx.fakeChance) {
         item.real = false;
       }
-      const ask = r5(item.base * rr(s, def.ask[0], def.ask[1]) * fx.askMult);
+      const ask = r5(item.base * rr(s, def.ask[0], def.ask[1]) * fx.askMult * (E.ASK_K || P.ASK_MULT || 1));
       let reserve = Math.max(5, Math.round(ask * rr(s, def.reserve[0], def.reserve[1]) * (1 + 0.05 * s.asc) * fx.resMult * (hasMod(s, 'stingy') ? 1.1 : 1)));
       if (isDeal) reserve = Math.min(reserve, Math.max(5, Math.round(item.base * 0.55)));
       s.sellers.push({
@@ -249,6 +251,8 @@
     if (Q.cursed) return !!(it.cursed && (it.seanced || it.whispered));
     return it.cat === q.cat;
   };
+  E.questCap = (it) => Math.max(it.paid * 2, it.paid + 30);
+  E.questPay = (it, Q) => Math.max(10, Math.min(Math.round((Q.basis === 'worth' ? E.worth(it) : it.base) * Q.pay), E.questCap(it)));
   E.deliverQuest = function (s, qid, itemId) {
     if (!['brief', 'midnight'].includes(s.phase)) return { ok: false, msg: 'Requests are handled before opening or at the witching hour.' };
     const q = (s.quests || []).find((x) => x.id === qid && x.state === 'open');
@@ -261,13 +265,44 @@
       bumpReg(s, q.regId, -2, 'You tried to fob ' + R.pron + ' off with a forged ' + it.name + '.');
       return { ok: false, caught: true, msg: R.name + ' sees through the fake ' + it.name + '. Request failed. (−2 ❤️, −1 Reputation)' };
     }
-    const pay = Math.max(10, Math.round((Q.basis === 'worth' ? E.worth(it) : it.base) * Q.pay));
+    const pay = E.questPay(it, Q);
     s.gold += pay; s.inv = s.inv.filter((x) => x !== it);
     s.totalProfit += pay - it.paid; s.bestSale = Math.max(s.bestSale, pay - it.paid);
     if (s.nightStats) { s.nightStats.earned += pay; s.nightStats.profit += pay - it.paid; s.nightStats.sold++; }
     q.state = 'done'; q.paid = pay; q.item = it.name; s.questsDone = (s.questsDone || 0) + 1; s.questInk = (s.questInk || 0) + 2;
     bumpReg(s, q.regId, 1, 'Still talks about the ' + it.name + ' you found for ' + R.pron + '.');
     return { ok: true, pay, msg: R.name + ' pays ' + pay + 'g for the ' + it.name + '! (+1 ❤️, +2 Soul Ink)' };
+  };
+
+  /* ---------- v1.4: provenance sets (3 items once owned by the same ghost) ---------- */
+  E.setCount = (s, from) => s.inv.filter((x) => x.from === from).length;
+  E.checkSets = function (s) {
+    s.setsDone = s.setsDone || {};
+    for (const from of new Set(s.inv.map((x) => x.from))) {
+      if (!s.setsDone[from] && E.setCount(s, from) >= 3) {
+        s.setsDone[from] = 1; s.rep = Math.min(10, s.rep + 2); s.setInk = (s.setInk || 0) + 4;
+        s.setMsg = '📜 Estate set complete: three pieces once owned by ' + from + '! Word spreads. (+2 Reputation, +4 Soul Ink)';
+      }
+    }
+  };
+
+  /* ---------- v1.4: Sister Odile cleanses one known curse a night ---------- */
+  E.canCleanse = (s) => s.charId === 'odile' && !(s.used && s.used.cleanse) && ['brief', 'midnight'].includes(s.phase);
+  E.cleansable = (s) => s.inv.filter((it) => it.cursed && (it.seanced || it.whispered));
+  E.cleanse = function (s, id) {
+    if (!E.canCleanse(s)) return { ok: false, msg: 'Only Sister Odile can cleanse, once a night.' };
+    const it = s.inv.find((x) => x.id === id && x.cursed && (x.seanced || x.whispered));
+    if (!it) return { ok: false, msg: 'Pick a known cursed item.' };
+    s.used.cleanse = true; it.cursed = false; it.whispered = false; it.cleansed = true; it.chill = false;
+    it.base = r5(it.base * 1.15); it.est = it.est.map((v) => r5(v * 1.15)); s.gold += 10;
+    return { ok: true, msg: '🕯️ Odile cleanses the ' + it.name + '. It is clean, worth 15% more, and the freed spirit tips 10g.' };
+  };
+
+  /* ---------- v1.4: what known curses may cost at midnight ---------- */
+  E.curseRisk = function (s) {
+    const known = s.inv.filter((it) => it.cursed && (it.seanced || it.whispered));
+    const k = 1 + 0.15 * (s.night - 1);
+    return { n: known.length, lo: Math.round(10 * k), hi: Math.round(25 * k), salt: has(s, 'salt'), jar: !!(s.ups && s.ups.saltjar) };
   };
 
   /* ---------- v1.3: shop upgrades ---------- */
@@ -315,7 +350,7 @@
     const rest = h.price - h.deposit;
     if (s.gold < rest) return { ok: false, msg: 'You need ' + rest + 'g.' };
     if (s.inv.length >= E.shelfMax(s)) return { ok: false, msg: 'Your shelves are full.' };
-    s.gold -= rest; h.item.paid = h.price; s.inv.push(h.item); s.bought++; s.nightStats.bought++; s.nightStats.spent += rest;
+    s.gold -= rest; h.item.paid = h.price; h.item.fromReg = h.regId || null; s.inv.push(h.item); E.checkSets(s); s.bought++; s.nightStats.bought++; s.nightStats.spent += rest;
     if (h.regId) bumpReg(s, h.regId, 1, 'Remembers you kept your word on the ' + h.item.name + '.');
     s.hold = null; s.collectedHold = true;
     return { ok: true, msg: 'You collect the ' + h.item.name + '.' };
@@ -400,7 +435,7 @@
   function finishBuy(s, price, msg) {
     const c = s.cur, it = c.sel.item;
     if (price > s.gold) return { outcome: 'broke', msg: 'You can\u2019t afford that.' };
-    s.gold -= price; it.paid = price; s.inv.push(it);
+    s.gold -= price; it.paid = price; it.fromReg = s.cur.sel.regId || null; s.inv.push(it); E.checkSets(s);
     s.nightStats.bought++; s.nightStats.spent += price; s.bought++;
     c.done = true; c.outcome = 'bought'; c.price = price; c.msg = msg;
     const sel = c.sel;
@@ -593,13 +628,13 @@
         if (eff === 'till') {
           const loss = Math.min(s.gold, Math.round(ri(s, 10, 25) * k));
           s.gold -= loss;
-          lines.push({ t: 'bad', txt: '💀 The cursed ' + it.name + ' rattles your till. (−' + loss + 'g)' });
+          lines.push({ t: 'bad', txt: '💀 The cursed ' + it.name + ' rattles your till. (−' + loss + 'g)' + (loss > E.upgradeCost(s, 'saltjar') ? ' A ' + E.upgradeCost(s, 'saltjar') + 'g Salt Jar would have saved ' + loss + 'g.' : '') });
         } else if (eff === 'vanish') {
           s.inv = s.inv.filter((x) => x !== it);
-          lines.push({ t: 'bad', txt: '🌫️ The cursed ' + it.name + ' dissolves into smoke. It\u2019s gone.' });
+          lines.push({ t: 'bad', txt: '🌫️ The cursed ' + it.name + ' dissolves into smoke. It\u2019s gone. (A ' + E.upgradeCost(s, 'saltjar') + 'g Salt Jar would have saved it.)' });
         } else {
           s.focusPenalty = Math.min(2, s.focusPenalty + 1);
-          lines.push({ t: 'bad', txt: '😱 The cursed ' + it.name + ' fills your sleep with nightmares. (−1 Focus tomorrow)' });
+          lines.push({ t: 'bad', txt: '😱 The cursed ' + it.name + ' fills your sleep with nightmares. (−1 Focus tomorrow; a Salt Jar would have stopped it.)' });
         }
       }
     } else if (s.inv.some((i) => i.cursed)) {
@@ -680,7 +715,7 @@
           if (s.inv.length >= E.shelfMax(s)) out = 'Your shelves are full, so he takes the crate away.';
           else if (s.gold < ev.cost) out = 'You can\u2019t afford it. He shrugs and leaves.';
           else {
-            s.gold -= ev.cost; ev.item.paid = ev.cost; s.inv.push(ev.item);
+            s.gold -= ev.cost; ev.item.paid = ev.cost; s.inv.push(ev.item); E.checkSets(s);
             out = 'Inside: a ' + ev.item.icon + ' ' + ev.item.name + '!' + (ev.item.cursed ? ' It\u2026 feels cold.' : '');
           }
         } else out = 'You let the crate go.';
@@ -754,27 +789,51 @@
     return info;
   }
 
-  /* ---------- night 7 boss: the Collector (v1.3: a real multi-round haggle) ---------- */
+  /* ---------- night 7 boss: the Collector (v1.4: rising price, demands, twists, variants) ---------- */
+  E.collectorFor = (s) => P.COLLECTORS[Math.min(s.asc || 0, P.COLLECTORS.length - 1)];
+  E.bossVariant = (s) => P.COLLECTORS.find((v) => v.id === (s.boss && s.boss.variant)) || E.collectorFor(s);
+  E.bossWealth = (s) => s.gold + s.inv.reduce((a, it) => a + (it.real ? E.worth(it) : 0), 0);
+  function bossTakes(s, V, owned, it) {
+    if (V.goldOnly) return false;
+    if (owned.includes(it.cat)) return false;
+    if (V.cursedOnly && !it.cursed) return false;
+    return true;
+  }
+  E.bossTakes = (s, it) => bossTakes(s, E.bossVariant(s), (s.boss && s.boss.owned) || s.bossOwned || [], it);
   E.beginBoss = function (s) {
-    const D = E.rentFor(s, E.maxNights);
+    const V = E.collectorFor(s);
+    const rent = E.rentFor(s, E.maxNights);
+    const base = Math.round(rent * 1.15);
+    const D = Math.round(base + (E.WEALTH_K || 0.3) * Math.max(0, E.bossWealth(s) - base)); // the Debt grows with your wealth
     const regs = s.regs || {};
     const friends = Object.keys(regs).filter((k) => regs[k].rel >= 2 && regs[k].met > 0);
     const foes = Object.keys(regs).filter((k) => regs[k].rel <= -2 && regs[k].met > 0);
     const f = 1 - 0.03 * Math.min(3, friends.length) + 0.03 * Math.min(3, foes.length) - (s.rep - 5) * 0.015;
     const soulless = hasMod(s, 'soulless');
-    const min = Math.max(10, Math.round(D * rr(s, 0.8, 0.9) * f * (soulless ? 1.05 : 1)));
-    const claimed = Math.round(D * 1.3 * (soulless ? 1.1 : 1));
+    const min = Math.max(10, Math.round(D * rr(s, 0.86, 0.94) * f * (soulless ? 1.05 : 1)));
+    const claimed = Math.round(D * 1.25 * (soulless ? 1.1 : 1));
     if (!s.bossOwned) { const cs = Object.keys(P.CATS); const a = pick(s, cs); s.bossOwned = [a, pick(s, cs.filter((x) => x !== a))]; }
-    s.boss = { D, min, claimed, ask: claimed, patience: 4, max: 4, round: 0, done: false, friends, foes, grade: null, owned: s.bossOwned.slice(), creep: Math.max(2, Math.round(D * 0.04)),
-      msg: '“The Debt, shopkeeper. ' + claimed + 'g. Not a coin less.” His smile says otherwise.' };
+    const owned = s.bossOwned.slice();
+    // his special demand: a piece from a regular who trusts you, else your finest piece he would take
+    const takeable = s.inv.filter((it) => it.real && bossTakes(s, V, owned, it));
+    const trusted = takeable.filter((it) => it.fromReg && E.rel(s, it.fromReg) >= 2);
+    const pool = trusted.length ? trusted : takeable;
+    const demand = pool.length ? pool.slice().sort((x, y) => y.base - x.base)[0] : null;
+    s.boss = { D, rent, min, claimed, ask: claimed, patience: V.patience, max: V.patience, round: 0, done: false, friends, foes, grade: null, owned,
+      creep: Math.max(3, Math.round(D * V.creep)), variant: V.id, history: [claimed], countered: false, twist: null, coin: false,
+      demandId: demand ? demand.id : null, demandName: demand ? demand.name : null, demandIcon: demand ? demand.icon : null,
+      demandWhy: demand ? (trusted.length ? 'a piece from ' + P.REGULARS[demand.fromReg].name + ', who trusts you' : 'the finest piece on your shelves') : null,
+      msg: '“The Debt, shopkeeper. ' + claimed + 'g. Not a coin less.”' + (demand ? ' His eyes settle on your ' + demand.name + '.' : '') };
     s.phase = 'boss';
     return { boss: true };
   };
   E.bossValue = function (s, it) {
+    const B = s.boss, V = E.bossVariant(s);
     if (!it.real) return 0;
-    if (s.boss && s.boss.owned && s.boss.owned.includes(it.cat)) return 0;
-    if (it.cursed) return Math.round(it.base * 1.5);
-    return Math.round(E.worth(it) * 1.2);
+    if (!bossTakes(s, V, (B && B.owned) || [], it)) return 0;
+    let v = it.cursed ? Math.round(it.base * (V.cursedOnly ? 2 : 1.5)) : Math.round(E.worth(it) * 1.2);
+    if (B && B.demandId === it.id) v = Math.max(v * 2, Math.round(B.D * 0.25));
+    return v;
   };
   function bossDeal(s, gold, items, how) {
     const B = s.boss;
@@ -782,71 +841,109 @@
     s.inv = s.inv.filter((x) => !items.includes(x));
     const total = gold + items.reduce((a, it) => a + E.bossValue(s, it), 0);
     B.done = true; B.paid = total; B.gold = gold; B.items = items.map((it) => it.icon + ' ' + it.name); B.how = how;
-    s.rentInfo = { due: B.D, fire: s.fireLog.splice(0), fireTotal: 0, paid: total, ok: true, boss: true, gold, items: B.items, how };
+    B.saved = Math.max(0, B.claimed - total);
+    if (how === 'coin') B.saved = Math.round(B.saved / 2); // luck counts half
+    s.rentInfo = { due: B.D, fire: s.fireLog.splice(0), fireTotal: 0, paid: total, ok: true, boss: true, gold, items: B.items, how, saved: B.saved, claimed: B.claimed, rent: B.rent || B.D };
     s.phase = 'rent';
     s.nightsDone = s.night; s.history.push({ night: s.night, gold: s.gold });
-    if (how === 'haggle' && total <= B.D * 0.85) s.bossBonus = true;
+    if (how === 'haggle' && total <= B.claimed * 0.7) s.bossBonus = true;
     finish(s, true);
     return { outcome: 'deal', total };
   }
   function bossItems(s, ids) { return (ids || []).map((id) => s.inv.find((x) => x.id === id)).filter(Boolean); }
+  function bossTwist(s) {
+    const B = s.boss;
+    if (B.twist || B.done || B.patience > Math.floor(B.max / 2)) return null;
+    const cut = Math.round(B.D * 0.1);
+    let msg;
+    if (B.friends.length) {
+      const who = P.REGULARS[B.friends[0]].name;
+      B.min = Math.max(10, B.min - cut); B.ask = Math.max(B.min + B.creep, B.ask - cut);
+      msg = '🕯️ The door bangs open: ' + who + ' storms in and vouches for you. The Collector grudgingly knocks ' + cut + 'g off. “Fine. ' + B.ask + 'g.”';
+    } else if (B.foes.length) {
+      const who = P.REGULARS[B.foes[0]].name;
+      B.min += cut; B.ask = Math.min(B.claimed, B.ask + cut);
+      msg = '💀 ' + who + ' slips in and whispers in his ear. His price jumps by ' + cut + 'g: “' + B.ask + 'g.”';
+    } else msg = '🕯️ The candles gutter. He flips a black coin across his knuckles.';
+    B.coin = true;
+    msg += ' “Or\u2026 double or nothing, shopkeeper? Heads, I take half. Tails, I take far more.”';
+    B.twist = msg;
+    return msg;
+  }
   E.bossOffer = function (s, gold, ids) {
     const B = s.boss; if (!B || B.done || s.phase !== 'boss') return null;
+    const V = E.bossVariant(s);
     gold = Math.max(0, Math.round(gold || 0));
     if (gold > s.gold) return { outcome: 'invalid', msg: 'You don\u2019t have that much gold.' };
     const items = bossItems(s, ids);
     if (!gold && !items.length) return { outcome: 'invalid', msg: 'Put some gold or items on the table.' };
+    if (V.goldOnly && items.length) { B.grade = 'cold'; B.msg = '“Gold. Only gold. I audit, I do not collect.” Take your trinkets back.'; return { outcome: 'owned', msg: B.msg }; }
     const owned = items.find((it) => B.owned.includes(it.cat));
     if (owned) {
       B.grade = 'cold';
       B.msg = '“' + P.CATS[owned.cat].label + '? I already own the finest ' + P.CATS[owned.cat].label.toLowerCase() + ' in the afterlife. Take that ' + owned.name + ' off my table.”';
       return { outcome: 'owned', msg: B.msg };
     }
+    if (V.cursedOnly) { const plain = items.find((it) => !it.cursed && it.real); if (plain) { B.grade = 'cold'; B.msg = '“Clean? How dull. The Widow only takes what is cursed. Remove the ' + plain.name + '.”'; return { outcome: 'owned', msg: B.msg }; } }
     const fake = items.find((it) => !it.real);
     if (fake) {
       B.patience -= 1; B.grade = 'cold';
       if (B.patience <= 0) return E.bossWalk(s);
       B.msg = '“A FORGERY? You offer ME a forged ' + fake.name + '?” The candles gutter.';
+      const tw = bossTwist(s);
       return { outcome: 'caught', msg: B.msg };
     }
     const total = gold + items.reduce((a, it) => a + E.bossValue(s, it), 0);
     B.round += 1;
-    if (total >= B.ask) return bossDeal(s, gold, items, 'haggle');
-    if (B.round >= 2 && total >= B.min) return bossDeal(s, gold, items, 'haggle');
-    const ratio = total / B.min;
-    let out;
-    if (ratio >= 1) { // first offer that already clears his secret floor: he never takes the first offer
-      B.ask = Math.min(B.ask, Math.max(Math.round(total * 1.1), B.min + B.creep * 2));
-      B.grade = 'warm'; B.msg = 'He taps the table, unimpressed. “You insult us both with a first offer. ' + B.ask + 'g, and we are done.”';
-      out = { outcome: 'close', msg: B.msg };
-    } else if (ratio >= 0.9) {
-      B.patience -= 1;
-      B.ask = Math.min(B.ask, B.min + B.creep * 2);
-      B.grade = 'warm'; B.msg = 'So close. “Very well\u2026 ' + B.ask + 'g, and the Debt is settled. My price rises with every hour you waste.”';
-      out = { outcome: 'close', msg: B.msg };
-    } else if (ratio >= 0.75) {
-      B.patience -= 1;
-      B.ask = Math.min(B.ask, B.min + Math.round((B.ask - B.min) * 0.5));
-      B.grade = 'tepid'; B.msg = 'Getting warmer. “' + B.ask + 'g. My patience is not eternal.”';
-      out = { outcome: 'tepid', msg: B.msg };
-    } else {
-      B.patience -= ratio < 0.5 ? 2 : 1;
-      B.grade = 'cold'; B.msg = ratio < 0.5 ? 'Insulting. “You mock the Collector?” The temperature drops.' : 'Not even close. “Your soul is worth more than that offer.”';
-      out = { outcome: 'insult', msg: B.msg };
+    const hasDemand = B.demandId && s.inv.some((x) => x.id === B.demandId);
+    const missing = V.demandRequired && hasDemand && !items.some((x) => x.id === B.demandId);
+    if (!missing) {
+      if (total >= B.ask) return bossDeal(s, gold, items, 'haggle');
+      if (B.round >= 2 && total >= B.min) return bossDeal(s, gold, items, 'haggle');
     }
+    const ratio = total / B.min;
+    let grade;
+    if (missing) { B.patience -= 1; grade = 'cold'; }
+    else if (ratio >= 1) grade = 'warm'; // only on round 1: he never takes the first offer
+    else if (ratio >= 0.9) { B.patience -= 1; grade = 'warm'; }
+    else if (ratio >= 0.75) { B.patience -= 1; grade = 'tepid'; }
+    else { B.patience -= ratio < 0.5 ? 2 : 1; grade = 'cold'; }
     if (B.patience <= 0) return E.bossWalk(s);
-    B.min += B.creep; // every round the Debt grows
-    B.ask = Math.max(B.ask, B.min);
-    return out;
+    B.min += B.creep; // the floor rises every round...
+    const margin = Math.round(B.D * (grade === 'warm' ? 0.04 : grade === 'tepid' ? 0.1 : 0.16));
+    const counter = Math.min(B.claimed, B.min + margin);
+    B.ask = B.countered ? Math.min(B.claimed, Math.max(B.ask + B.creep, counter)) : counter; // ...and once he has named a price, so does his ask
+    B.countered = true; B.grade = grade; B.history.push(B.ask);
+    if (missing) B.msg = '“Where is my ' + B.demandName + '? No ' + B.demandName + ', no deal.” Now: ' + B.ask + 'g, and the ' + B.demandName + '.';
+    else if (ratio >= 1) B.msg = 'He taps the table, unimpressed. “Nobody pays the Collector on the first try. ' + B.ask + 'g, and the hour grows late.”';
+    else if (grade === 'warm') B.msg = 'So close. “' + B.ask + 'g. Each hour you waste costs you more.”';
+    else if (grade === 'tepid') B.msg = 'Getting warmer. “' + B.ask + 'g. My price only rises from here.”';
+    else B.msg = ratio < 0.5 ? 'Insulting. “You mock the Collector? ' + B.ask + 'g.” The temperature drops.' : 'Not even close. “' + B.ask + 'g. Your soul is worth more than that offer.”';
+    const tw = bossTwist(s);
+    return { outcome: grade === 'warm' ? 'close' : grade === 'tepid' ? 'tepid' : 'insult', msg: B.msg, twist: tw };
   };
   E.bossAccept = function (s, ids) {
     const B = s.boss; if (!B || B.done) return null;
-    const items = bossItems(s, ids).filter((it) => it.real && !B.owned.includes(it.cat));
-    const itemVal = items.reduce((a, it) => a + E.bossValue(s, it), 0);
+    const V = E.bossVariant(s);
+    const all = bossItems(s, ids);
+    if (all.some((it) => !it.real) || (V.goldOnly && all.length) || all.some((it) => !bossTakes(s, V, B.owned, it))) return E.bossOffer(s, 0, ids);
+    const missing = V.demandRequired && B.demandId && s.inv.some((x) => x.id === B.demandId) && !all.some((x) => x.id === B.demandId);
+    if (missing) return { outcome: 'invalid', msg: 'He wants the ' + B.demandName + ' on the table first.' };
+    const itemVal = all.reduce((a, it) => a + E.bossValue(s, it), 0);
     const need = Math.max(0, B.ask - itemVal);
     if (s.gold < need) return { outcome: 'invalid', msg: 'You need ' + need + 'g in gold (plus the items on the table) to accept.' };
-    if (bossItems(s, ids).some((it) => !it.real)) return E.bossOffer(s, need, ids);
-    return bossDeal(s, need, items, 'haggle');
+    return bossDeal(s, need, all, 'haggle');
+  };
+  E.bossCoin = function (s) {
+    const B = s.boss; if (!B || B.done || !B.coin) return null;
+    B.coin = false;
+    if (rnd(s) < 0.5) {
+      const due = Math.round(B.min * 0.5);
+      if (s.gold < due) for (const it of s.inv.slice().sort((a, b) => E.worth(a) - E.worth(b))) { if (s.gold >= due) break; fireOne(s, it); }
+      if (s.gold >= due) { B.coinWon = true; return bossDeal(s, due, [], 'coin'); }
+    }
+    B.coinLost = true;
+    return E.bossWalk(s, Math.round(B.claimed * 1.2));
   };
   E.bossSoul = function (s) {
     const B = s.boss; if (!B || B.done || hasMod(s, 'soulless')) return null;
@@ -856,14 +953,14 @@
     finish(s, false);
     return { outcome: 'deal', soul: true };
   };
-  E.bossWalk = function (s) {
+  E.bossWalk = function (s, override) {
     const B = s.boss; B.walked = true; B.done = true;
-    const due = B.claimed;
+    const due = override || B.claimed;
     if (s.gold < due) for (const it of s.inv.slice().sort((a, b) => E.worth(b) - E.worth(a))) { if (s.gold >= due) break; fireOne(s, it); }
     const fire = s.fireLog.splice(0);
     const ok = s.gold >= due;
     if (ok) s.gold -= due;
-    s.rentInfo = { due, fire, fireTotal: fire.reduce((a, f) => a + f.v, 0), paid: ok ? due : 0, ok, boss: true, walked: true };
+    s.rentInfo = { due, fire, fireTotal: fire.reduce((a, f) => a + f.v, 0), paid: ok ? due : 0, ok, boss: true, walked: true, coinLost: !!B.coinLost };
     s.phase = 'rent';
     if (ok) { s.nightsDone = s.night; s.history.push({ night: s.night, gold: s.gold }); }
     finish(s, ok);
@@ -893,13 +990,28 @@
     const invWorth = s.inv.reduce((a, i) => a + E.worth(i), 0);
     const nMods = (s.mods || []).length;
     let score = Math.max(0, s.gold + Math.round(invWorth * 0.5) + s.rep * 10 + (win ? 100 : 0) + s.nightsDone * 10);
-    score = Math.round(score * (1 + 0.1 * nMods));
-    let ink = s.nightsDone * 3 + Math.floor(Math.max(0, s.totalProfit) / 50) + (win ? 20 : 0) + s.asc * 5 + (s.bossBonus ? 5 : 0) + (s.questInk || 0);
+    const saved = s.boss && s.boss.saved ? s.boss.saved : 0;
+    score = Math.round((score + saved) * (1 + 0.1 * nMods));
+    let ink = s.nightsDone * 3 + Math.floor(Math.max(0, s.totalProfit) / 50) + (win ? 20 : 0) + s.asc * 5 + (s.bossBonus ? 5 : 0) + (s.questInk || 0) + (s.setInk || 0) + (s.boss && s.boss.claimed ? Math.round(15 * saved / s.boss.claimed) : 0);
     ink = Math.round(ink * (1 + E.modInk(s)));
     if (has(s, 'inkwell')) ink = Math.round(ink * 1.3);
     const fscore = s.soulSold ? Math.round(score / 2) : score;
-    s.result = { win, score: fscore, ink, nights: s.nightsDone, profit: s.totalProfit, gold: s.gold, rep: s.rep, soul: !!s.soulSold, bossBonus: !!s.bossBonus, walked: !!(s.boss && s.boss.walked), mods: (s.mods || []).slice(), quests: s.questsDone || 0 };
+    s.result = { win, score: fscore, ink, nights: s.nightsDone, profit: s.totalProfit, gold: s.gold, rep: s.rep, soul: !!s.soulSold, bossBonus: !!s.bossBonus, walked: !!(s.boss && s.boss.walked), mods: (s.mods || []).slice(), quests: s.questsDone || 0, saved, weekly: s.weekly || null, coin: !!(s.boss && (s.boss.coinWon || s.boss.coinLost)) };
   }
+  /* v1.4: weekly seeded challenge (same character, modifiers and ghosts for everyone, all ISO week) */
+  E.isoWeek = function (date) {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day);
+    const y = d.getUTCFullYear(), w = Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
+    return y + '-W' + String(w).padStart(2, '0');
+  };
+  E.weeklySpec = function (week) {
+    let h = 2166136261; for (const ch of 'weekly-' + week) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    const chars = ['quill', 'gus', 'odile', 'dottie'], pool = ['fog', 'cramped', 'stingy', 'restless'];
+    const a = h % 4, b = (a + 1 + ((h >>> 3) % 3)) % 4;
+    return { week, seed: 'weekly-' + week, char: chars[(h >>> 7) % 4], mods: [pool[a], pool[b]] };
+  };
+
   /* v1.3 achievements: L = lifetime counters from the save */
   E.achChecks = {
     night3: (s) => s.nightsDone >= 3,
@@ -913,6 +1025,8 @@
     credit: (s) => !!s.collectedHold,
     modded: (s) => !!(s.result && s.result.win && (s.mods || []).length),
     haunted: (s) => !!(s.result && s.result.win && s.asc >= 2),
+    estate: (s) => Object.keys(s.setsDone || {}).length > 0,
+    weekly: (s) => !!(s.weekly && s.result),
     soul: (s) => !!s.soulSold
   };
   E.newAchievements = function (s, L, have) {

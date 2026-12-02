@@ -61,12 +61,12 @@ const firstSeller = (seed, opts) => { const s = E.newRun(Object.assign({ seedStr
   s.phase = 'midnight'; s.gold = 999; A(E.collectHold(s).ok && s.inv.length === 1 && s.collectedHold, 'collect');
   const s2 = firstSeller('hold2'); s2.gold = Math.ceil(s2.cur.ask * 0.3); E.holdItem(s2); s2.phase = 'midnight'; s2.mid = { lines: [], resolved: true }; E.payRent(s2); A(!s2.hold && s2.rentInfo && /deposit lost/.test(s2.rentInfo.lostHold || ''), 'forfeit at dawn'); }
 // BALANCE: one honest bargain per night
-{ let ok = 0; for (let i = 0; i < 200; i++) { const s = E.newRun({ seedStr: 'd' + i, meta: {} }); if (s.sellers.some((x) => !x.regId && ['honest', 'desperate'].includes(x.type) && x.item.real && !x.item.cursed && x.reserve <= x.item.base * 0.6)) ok++; } A(ok === 200, 'bargain seller every night (' + ok + ')'); }
+{ let ok = 0; for (let i = 0; i < 200; i++) { const s = E.newRun({ seedStr: 'd' + i, meta: {} }); if (s.sellers.some((x) => !x.regId && x.type === 'desperate' && x.reserve <= x.item.base * 0.6)) ok++; } A(ok === 200, 'desperate seller every night at H0 (' + ok + ') [v1.4: cheap, not guaranteed safe]'); }
 // A: quests
 { let posted = 0, s; for (let i = 0; i < 100; i++) { s = E.newRun({ seedStr: 'q' + i, meta: {} }); if (s.quests.length) posted++; } console.log('night-1 requests posted', posted + '%'); A(posted > 40, 'quests posted');
   s = E.newRun({ seedStr: 'qq', meta: {} }); s.quests = [{ id: 1, regId: 'pemberton', cat: 'books', due: 3, state: 'open' }];
   const it = E.genItem(s, 1, 'honest', 'books'); it.real = true; s.inv.push(it); const g0 = s.gold;
-  const r = E.deliverQuest(s, 1, it.id); A(r.ok && s.gold === g0 + Math.round(E.worth(it) * 2) && s.regs.pemberton.rel === 1 && s.questInk === 2, 'deliver pays 2x worth, heart, ink');
+  const r = E.deliverQuest(s, 1, it.id); A(r.ok && s.gold === g0 + E.questPay(it, P.QUESTS.pemberton) && s.regs.pemberton.rel === 1 && s.questInk === 2, 'deliver pays (v1.4 capped), heart, ink');
   s.quests.push({ id: 2, regId: 'pemberton', cat: 'books', due: 3, state: 'open' }); const fk = E.genItem(s, 1, 'honest', 'books'); fk.real = false; s.inv.push(fk);
   const r2 = E.deliverQuest(s, 2, fk.id); A(!r2.ok && r2.caught && s.regs.pemberton.rel === -1, 'fake caught');
   s.quests.push({ id: 3, regId: 'chad', cat: 'toys', due: 1, state: 'open' }); s.night = 1; s.phase = 'perk'; E.startNight(s); A(s.quests.find((q) => q.id === 3).state === 'failed' && s.regs.chad.rel === -1, 'missed deadline fails'); }

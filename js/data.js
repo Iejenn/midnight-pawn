@@ -1,7 +1,7 @@
 /* Midnight Pawn — static data */
 (function () {
   const P = (globalThis.PAWN = globalThis.PAWN || {});
-  P.VERSION = '1.3';
+  P.VERSION = '1.4';
 
   P.CATS = {
     jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },
@@ -77,7 +77,7 @@
   P.CHARS = {
     quill:  { name: 'Ms. Quill',        avatar: '🧑‍💼', blurb: 'A careful appraiser. Starts with the Brass Loupe.', perks: ['loupe'], gold: 120, focus: 4, rentMult: 1, cost: 0 },
     gus:    { name: 'Gus the Gambler',  avatar: '🎲',   blurb: 'Starts with 170g and the Lucky Cat. Rent is +25%. Lives dangerously.', perks: ['charm'], gold: 170, focus: 4, rentMult: 1.25, cost: 30 },
-    odile:  { name: 'Sister Odile',     avatar: '🕯️',   blurb: 'Starts with the Séance Candle and Salt Circle. Only 90g, but Occultists pay +40%.', perks: ['candle', 'salt'], gold: 90, focus: 4, rentMult: 1, occ: 1.4, cost: 45 },
+    odile:  { name: 'Sister Odile',     avatar: '🕯️',   blurb: 'Séance Candle + Salt Circle, only 90g. Occultists pay +40%. Once a night she can cleanse a known curse: the item turns clean, gains 15% value, and the freed spirit tips 10g.', perks: ['candle', 'salt'], gold: 90, focus: 4, rentMult: 1, occ: 1.4, cost: 45 },
     dottie: { name: 'Dottie Dealmaker', avatar: '🧵',   blurb: 'Silver Tongue from the start. Everyone haggles longer, but you get 1 less Focus.', perks: ['smooth'], gold: 120, focus: 3, rentMult: 1, patBuyer: 1, cost: 60 }
   };
 
@@ -104,6 +104,16 @@
     ash:       { kind: 'buyer', type: 'occultist', name: 'Brother Ash',     pron: 'him' }
   };
 
+  /* v1.4: the Collector changes with the Haunting level */
+  P.COLLECTORS = [
+    { id: 'classic',   name: 'The Collector',           icon: '🎩', patience: 4, creep: 0.04, rules: 'Never takes a first offer; his floor and his asking price rise every round.' },
+    { id: 'rising',    name: 'The Collector, Ascendant', icon: '🎩', patience: 4, creep: 0.08, rules: 'Haunting 1: his price climbs twice as fast each round.' },
+    { id: 'demanding', name: 'The Demanding Collector', icon: '🎩', patience: 4, creep: 0.05, demandRequired: true, rules: 'Haunting 2: no deal without the one item he demands.' },
+    { id: 'widow',     name: 'The Widow Collector',     icon: '🕸️', patience: 4, creep: 0.05, cursedOnly: true, rules: 'Haunting 3: takes gold and cursed items only (cursed pay ×2).' },
+    { id: 'auditor',   name: 'The Auditor',             icon: '📜', patience: 3, creep: 0.06, goldOnly: true, rules: 'Haunting 4+: gold only, and only 3 patience.' }
+  ];
+
+  P.ASK_MULT = 1.1; // v1.4: sellers open 10% higher, so paying the first ask hurts more
   P.RENT = [20, 31, 46, 64, 88, 116, 155]; // v1.3: late nights a bit softer; +1 Focus from night 4 and a daily bargain seller do the rest
 
   /* v1.3: in-run shop upgrades (bought in the evening brief or at the witching hour) */
@@ -127,7 +137,7 @@
   P.ACH = {
     night3:   { name: 'Open for Business',      icon: '🔔', desc: 'Survive 3 nights.', ink: 3 },
     debt:     { name: 'Debt Paid',              icon: '🏆', desc: 'Beat the Collector.', ink: 10 },
-    haggler:  { name: 'Haggler Supreme',        icon: '💀', desc: 'Settle the Debt for 85% of the rent or less.', ink: 5 },
+    haggler:  { name: 'Haggler Supreme',        icon: '💀', desc: 'Haggle the Collector down to 70% of what he claims, or less.', ink: 5 },
     friend:   { name: 'Friend of the Dead',     icon: '❤️', desc: 'Reach ❤️❤️❤️ with a regular.', ink: 5 },
     errands:  { name: 'Errand Ghost',           icon: '📜', desc: 'Complete 3 regulars\u2019 requests (over all runs).', ink: 5 },
     spotter:  { name: 'Fake Spotter',           icon: '🔍', desc: 'Catch 10 fakes with Appraise (over all runs).', ink: 5 },
@@ -136,15 +146,17 @@
     credit:   { name: 'On Credit',              icon: '🧾', desc: 'Collect a held item at midnight.', ink: 3 },
     modded:   { name: 'Glutton for Punishment', icon: '🌫️', desc: 'Win with a run modifier on.', ink: 10 },
     haunted:  { name: 'Haunted House',          icon: '🏚️', desc: 'Win at Haunting 2 or higher.', ink: 15 },
+    estate:   { name: 'Estate Sale',            icon: '📜', desc: 'Hold three pieces from the same ghost\u2019s estate.', ink: 3 },
+    weekly:   { name: 'Weekly Regular',         icon: '🗓️', desc: 'Finish a Weekly Challenge run.', ink: 3 },
     soul:     { name: 'Soul for Sale',          icon: '🕯️', desc: 'Sell your soul to the Collector. (Unlocks the Soulless modifier.)', ink: 0 }
   };
 
   /* v1.3: regular buyers post requests */
   P.QUESTS = {
-    pemberton: { pay: 2.0, basis: 'worth', real: true,  text: 'wants genuine {cat}', note: 'genuine only — he spots fakes' },
-    chad:      { pay: 1.5, basis: 'base',  real: false, text: 'wants a souvenir: {cat}', note: 'any {catl}, he can\u2019t tell fakes' },
-    knuckles:  { pay: 1.3, basis: 'base',  real: false, text: 'needs {cat}, no questions asked', note: 'takes fakes and curses' },
-    ash:       { pay: 2.2, basis: 'base',  real: false, cursed: true, text: 'craves a cursed item', note: 'must be a known 👻 cursed item' }
+    pemberton: { pay: 1.5, basis: 'worth', real: true,  text: 'wants genuine {cat}', note: 'genuine only — he spots fakes' },
+    chad:      { pay: 1.3, basis: 'base',  real: false, text: 'wants a souvenir: {cat}', note: 'any {catl}, he can\u2019t tell fakes' },
+    knuckles:  { pay: 1.1, basis: 'base',  real: false, text: 'needs {cat}, no questions asked', note: 'takes fakes and curses' },
+    ash:       { pay: 1.8, basis: 'base',  real: false, cursed: true, text: 'craves a cursed item', note: 'must be a known 👻 cursed item' }
   };
   P.NIGHT_TITLES = ['Landlady Grimsby wants her rent', 'The rent ghost knocks', 'Rent night', 'The rent keeps climbing', 'Rent night, again', 'Almost there', 'The Collector comes for the Debt'];
 })();
