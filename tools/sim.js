@@ -1,0 +1,78 @@
+// Balance simulator: node tools/sim.js [runs]
+require('../js/data.js'); require('../js/engine.js');
+const P = globalThis.PAWN, E = P.E;
+const mid = (it) => (it.est[0] + it.est[1]) / 2;
+
+function playNight(s, strat) {
+  E.beginBuying(s);
+  const wants = s.buyers.map((b) => b);
+  const occ = s.buyers.some((b) => b.type === 'occultist');
+  while (s.phase === 'buy') {
+    const c = s.cur; const sel = c.sel, it = sel.item;
+    if (strat === 'careless') {
+      E.offerBuy(s, sel.ask * 0.8); if (!c.done) E.offerBuy(s, c.ask);
+    } else {
+      const wanted = wants.some((b) => b.want === it.cat || b.type === 'fence' || !b.want);
+      // use tools with focus: appraise when wanted
+      if (strat === 'smart' || strat === 'oracle') {
+        if (wanted && s.focus > 0 && !it.appraised) E.useTool(s, 'appraise');
+        if (wanted && s.focus > 0 && !it.seanced && !occ && it.tells.length) E.useTool(s, 'seance');
+      }
+      const real = strat === 'oracle' ? it.real : (it.appraised ? it.real : !it.tells.some((t) => P.FAKE_TELLS.includes(t)));
+      const cursed = strat === 'oracle' ? it.cursed : (it.seanced ? it.cursed : it.tells.some((t) => P.CURSE_TELLS.includes(t)));
+      const val = it.appraised || strat === 'oracle' ? E.worth(it) : mid(it);
+      const ok = (strat==='oracle' ? true : real) && (!cursed || occ || strat==='oracle');
+      let exp;
+      if (strat === 'oracle') exp = Math.max(...wants.map((b) => (!it.real && (b.type==='collector'||b.type==='noble')) ? 0 : E.maxPay(s, b, it)));
+      else exp = Math.max(...wants.map((b) => { if (b.type==='collector'||b.type==='noble') return b.want===it.cat ? val*1.3 : 0; if (b.type==='tourist') return val*1.0*(b.want===it.cat?1:0.75); if (b.type==='occultist') return cursed? val*1.8:0; return val*0.6; }));
+      const target = exp * 0.8;
+      if (ok && s.inv.length < E.shelfMax(s) && target < s.gold) {
+        let p = Math.max(5, target * 0.7);
+        for (let i = 0; i < 4 && !c.done; i++) { E.offerBuy(s, Math.min(p, target)); p = Math.min(target, p * 1.12); }
+        if (!c.done && c.ask <= target * 1.1) E.acceptAsk(s);
+      }
+      if (!c.done) E.dismissSeller(s);
+    }
+    E.next(s);
+  }
+  // selling
+  while (s.phase === 'sell') {
+    const c = s.cur, b = c.b;
+    // choose best item
+    let best = null, bv = 0;
+    for (const it of s.inv) {
+      if (!it.real && (b.type === 'collector' || b.type === 'noble')) continue;
+      const m = E.maxPay(s, b, it);
+      // bot doesn't know m exactly unless oracle; estimate
+      const est = strat === 'oracle' ? m : (m ? mid(it) * (b.type === 'occultist' ? 1.8 : 1.1) : 0);
+      if (m > 0 && est > bv) { bv = est; best = it; }
+    }
+    if (best) {
+      const first = strat === 'oracle' ? E.maxPay(s, b, best) : bv * 1.15;
+      const r = E.offerSell(s, best.id, first);
+      if (r && r.outcome === 'close') E.acceptCounterFor(s, best.id);
+      else if (r && r.outcome === 'insult' && !c.done) { const r2 = E.offerSell(s, best.id, bv * 0.85); if (r2 && r2.outcome === 'close') E.acceptCounterFor(s, best.id); }
+    }
+    if (!c.done) E.skipBuyer(s);
+    E.next(s);
+  }
+  // midnight
+  if (s.mid.event && !s.mid.resolved) E.resolveEvent(s, s.mid.event.choices[Math.floor(E.rnd(s) * s.mid.event.choices.length)].id);
+  E.payRent(s); E.afterRent(s);
+  if (s.phase === 'perk') E.pickPerk(s, s.perkChoices[0]);
+}
+function run(strat, seed, char, asc, meta) {
+  const s = E.newRun({ seedStr: 's' + seed, char, asc, meta });
+  let guard = 0;
+  while (s.phase !== 'win' && s.phase !== 'over' && guard++ < 20) playNight(s, strat);
+  return s;
+}
+const N = +process.argv[2] || 300;
+for (const strat of ['careless', 'smart', 'oracle']) {
+  for (const [char, asc] of [['quill', 0], ['gus', 0], ['odile', 0], ['dottie', 0], ['quill', 3]]) {
+    let wins = 0, nights = 0, score = 0;
+    for (let i = 0; i < N; i++) { const s = run(strat, i, char, asc, { fair: true }); if (s.phase === 'win') wins++; nights += s.nightsDone; score += s.result.score; }
+    console.log(strat.padEnd(9), char.padEnd(7), 'asc' + asc, 'win%', (100 * wins / N).toFixed(0).padStart(3), 'avgNights', (nights / N).toFixed(2), 'avgScore', Math.round(score / N));
+  }
+}
+if (process.argv[3]) { for (let i=0;i<5;i++){ const s=run('oracle',i,'quill',0,{fair:true}); console.log(s.history.map(h=>h.gold).join(','), s.phase, 'bought',s.bought,'sold',s.sold,'profit',s.totalProfit);} }

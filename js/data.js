@@ -1,0 +1,96 @@
+/* Midnight Pawn — static data */
+(function () {
+  const P = (globalThis.PAWN = globalThis.PAWN || {});
+
+  P.CATS = {
+    jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },
+    weapons: { label: 'Weapons', icon: '🗡️', range: [50, 160], items: [['Dagger', '🗡️'], ['Longbow', '🏹'], ['Battle Axe', '🪓'], ['Rapier', '⚔️'], ['Tower Shield', '🛡️']] },
+    books: { label: 'Books', icon: '📖', range: [30, 120], items: [['Grimoire', '📕'], ['Diary', '📓'], ['Atlas', '📖'], ['Scroll', '📜'], ['Almanac', '📚']] },
+    toys: { label: 'Toys', icon: '🧸', range: [20, 80], items: [['Teddy Bear', '🧸'], ['Nesting Doll', '🪆'], ['Spinning Top', '🪀'], ['Carousel Horse', '🎠'], ['Paper Doll', '🎎']] },
+    music: { label: 'Music', icon: '🎻', range: [40, 140], items: [['Violin', '🎻'], ['Cornet', '🎺'], ['Banjo', '🪕'], ['Music Box', '🎹'], ['War Drum', '🥁']] },
+    relics: { label: 'Relics', icon: '🏺', range: [80, 210], items: [['Funerary Urn', '⚱️'], ['Idol', '🗿'], ['Amphora', '🏺'], ['Crystal Ball', '🔮'], ['Evil Eye', '🪬']] },
+    clocks: { label: 'Clocks', icon: '🕰️', range: [35, 110], items: [['Mantel Clock', '🕰️'], ['Hourglass', '⏳'], ['Pocket Watch', '⌚'], ['Alarm Clock', '⏰'], ['Sundial', '🧭']] }
+  };
+
+  P.ADJ = ['Gilded', 'Tarnished', 'Victorian', 'Hand-carved', 'Weathered', 'Velvet-lined', 'Ornate', 'Pre-war', 'Silver', 'Brass', 'Gothic', 'Painted', 'Engraved', 'Antique', 'Hollow', 'Lacquered'];
+  P.OWNERS = ['the Marsh Duchess', 'a drowned sailor', 'Old Man Pettigrew', 'the Hollow Choir', 'a vanished bride', 'the Lantern Society', 'a plague doctor', 'Captain Vane', 'the Tin Baron', 'a forgotten twin'];
+
+  P.COND = [
+    { id: 'poor', label: 'Poor', mult: 0.6, w: 20 },
+    { id: 'fair', label: 'Fair', mult: 0.85, w: 35 },
+    { id: 'good', label: 'Good', mult: 1.0, w: 30 },
+    { id: 'mint', label: 'Mint', mult: 1.3, w: 15 }
+  ];
+
+  P.FAKE_TELLS = [
+    'The maker\u2019s mark is spelled wrong.', 'Suspiciously shiny for its age.', 'Smells faintly of fresh glue.',
+    'The patina rubs off on your thumb.', 'The \u201Cantique\u201D screws are modern.', 'There is a sticker residue on the base.',
+    'Stamped \u201CMade in Hell, Est. last Tuesday\u201D.'
+  ];
+  P.CURSE_TELLS = [
+    'Cold to the touch, even by the stove.', 'Faint whispering when you hold it.', 'The candles gutter whenever it\u2019s near.',
+    'Your reflection blinks a beat late.', 'The shop cat refuses to enter the room.', 'It hums a lullaby, slightly off-key.',
+    'Every clock in the shop ticks backwards.'
+  ];
+  P.REAL_TELLS = ['Heavy, honest craftsmanship.', 'Worn smooth by many hands.', 'A faded provenance tag is still attached.', 'Maker\u2019s mark checks out.'];
+
+  /* Sellers (ghosts who bring you stuff) */
+  P.SELLERS = {
+    honest:    { label: 'Honest Soul',  avatar: ['👵', '🧓', '👨‍🌾'], names: ['Widow Marrow', 'Old Tobias', 'Granny Wren', 'Farmer Elm'], ask: [0.85, 1.05], reserve: [0.5, 0.65], patience: 3, fake: 0.05, curse: 0.08, demeanor: ['Wrings her hands nervously.', 'Smiles shyly and clutches a handkerchief.', 'Looks you straight in the eye.'], line: ['I need this gone. It was my husband\u2019s.', 'A fair price is all I ask.', 'It has been in the family for ages.'] },
+    con:       { label: 'Con Artist',   avatar: ['🕴️', '🤡', '🦹'], names: ['Slick Eddie', 'Honest Abe (no relation)', 'Fingers Finnegan', 'Duke Dupe'], ask: [1.1, 1.5], reserve: [0.35, 0.5], patience: 3, fake: 0.55, curse: 0.1, demeanor: ['Smiles a little too much.', 'Keeps polishing a very new-looking ring.', 'Winks. Twice.'], line: ['Friend! Have I got a deal for you.', 'Museum quality. Absolutely genuine. Cross my heart.', 'Between you and me, I shouldn\u2019t even be selling this.'] },
+    desperate: { label: 'Desperate',    avatar: ['😰', '🥺', '🧎'], names: ['Dale Pennywhistle', 'Poor Penny', 'Nervous Nate', 'Hollow-Eyed Hal'], ask: [0.5, 0.75], reserve: [0.6, 0.78], patience: 2, fake: 0.15, curse: 0.22, demeanor: ['Keeps glancing at the door.', 'Sweating, even though ghosts shouldn\u2019t.', 'Won\u2019t say where it came from.'], line: ['I need money. Tonight. Please.', 'Just take it. Take it away from me.', 'No questions, yeah?'] },
+    greedy:    { label: 'Greedy Noble', avatar: ['🤴', '👸', '🧛'], names: ['Baron Von Grasp', 'Lady Coffer', 'Count Cashmere', 'Duchess Dearly'], ask: [1.4, 2.0], reserve: [0.38, 0.5], patience: 3, fake: 0.1, curse: 0.08, demeanor: ['Looks down their nose at your shop.', 'Wears three monocles.', 'Sniffs at the smell of the place.'], line: ['This is worth a fortune, naturally.', 'I do not haggle. I merely\u2026 consider.', 'You should be honoured I came.'] },
+    mystic:    { label: 'Mystic',       avatar: ['🧙‍♀️', '🔮', '🧝'], names: ['Mystic Mabel', 'Madame Murk', 'Seer Solstice', 'Hex-Hannah'], ask: [0.7, 1.0], reserve: [0.5, 0.65], patience: 3, fake: 0.08, curse: 0.42, demeanor: ['Eyes rolled back, humming softly.', 'Wears a shawl of moths.', 'Speaks in riddles.'], line: ['The spirits say you will want this.', 'It has... opinions.', 'Do not look at the back of it.'] }
+  };
+
+  /* Buyers (ghosts who come to buy at midnight) */
+  P.BUYERS = {
+    collector: { label: 'Collector',  icon: '🧐', names: ['Prof. Pemberton', 'Dr. Vellum', 'Ms. Archibald', 'Curator Crowe'], desc: 'Wants one kind of thing. Pays well. Spots fakes.', patience: 2, mult: [1.3, 1.8] },
+    tourist:   { label: 'Tourist',    icon: '📸', names: ['Chad from Ohio', 'Brenda & Phil', 'Lost Tourist', 'Selfie Steve'], desc: 'Likes shiny things. Can\u2019t spot fakes.', patience: 2, mult: [1.0, 1.4] },
+    occultist: { label: 'Occultist',  icon: '🕯️', names: ['Brother Ash', 'Sister Sable', 'The Hooded One', 'Cultist Carl'], desc: 'Only buys cursed items. Pays a fortune.', patience: 3, mult: [1.7, 2.5] },
+    fence:     { label: 'Fence',      icon: '🕶️', names: ['Knuckles', 'Nod the Fence', 'Silent Sid', 'Mags'], desc: 'Takes anything, even fakes and curses. Pays low.', patience: 1, mult: [0.6, 0.85] },
+    noble:     { label: 'Noble Patron', icon: '🎩', names: ['Lord Aldous', 'Lady Veridian', 'Sir Reginald', 'Madame Orchid'], desc: 'Only Good or Mint real items in the category they want. Pays big.', patience: 2, mult: [1.5, 2.0] }
+  };
+
+  /* Run perks (found during a run) */
+  P.PERKS = {
+    loupe:    { name: 'Brass Loupe',       icon: '🔍', desc: 'Your first Appraisal each night is free.' },
+    candle:   { name: 'Séance Candle',     icon: '🕯️', desc: 'Your first Séance each night is free.' },
+    smooth:   { name: 'Silver Tongue',     icon: '👅', desc: 'Sellers are +1 patient.' },
+    charm:    { name: 'Lucky Cat',         icon: '🐈', desc: 'Buyers pay +8% more.' },
+    stool:    { name: 'Extra Stool',       icon: '🪑', desc: '+1 seller each night (more stock to pick from).' },
+    window:   { name: 'Bigger Window',     icon: '🪟', desc: '+1 buyer each night.' },
+    salt:     { name: 'Salt Circle',       icon: '🧂', desc: 'Cursed items can\u2019t act up while you hold them.' },
+    tea:      { name: 'Strong Tea',        icon: '🍵', desc: '+1 Focus each night.' },
+    cashbox:  { name: 'Hidden Cash Box',   icon: '🧰', desc: 'Rent is 10% lower.' },
+    shelf:    { name: 'Extra Shelf',       icon: '🗄️', desc: '+2 shelf space.' },
+    banner:   { name: 'Shop Banner',       icon: '🚩', desc: '+2 Reputation now.' },
+    cloth:    { name: 'Polishing Cloth',   icon: '🧽', desc: 'Everything you own is worth 10% more to buyers.' },
+    dog:      { name: 'Guard Dog',         icon: '🐕', desc: 'Burglars never succeed.', locked: 'fair' },
+    spectacles:{ name: 'Seer\u2019s Spectacles', icon: '👓', desc: 'Your first Read Them each night is free.', locked: 'fair' },
+    ledger:   { name: 'Ledger of Debts',   icon: '📒', desc: 'Pick an item for a buyer and see roughly what they\u2019d pay (±12%).', locked: 'fair' },
+    inkwell:  { name: 'Ghost Inkwell',     icon: '🖋️', desc: '+30% Soul Ink earned this run.', locked: 'fair' }
+  };
+
+  /* Shopkeepers */
+  P.CHARS = {
+    quill:  { name: 'Ms. Quill',        avatar: '🧑‍💼', blurb: 'A careful appraiser. Starts with the Brass Loupe.', perks: ['loupe'], gold: 120, focus: 4, rentMult: 1, cost: 0 },
+    gus:    { name: 'Gus the Gambler',  avatar: '🎲',   blurb: 'Starts with 170g and the Lucky Cat. Rent is +25%. Lives dangerously.', perks: ['charm'], gold: 170, focus: 4, rentMult: 1.25, cost: 30 },
+    odile:  { name: 'Sister Odile',     avatar: '🕯️',   blurb: 'Starts with the Séance Candle and Salt Circle. Only 90g, but Occultists pay +40%.', perks: ['candle', 'salt'], gold: 90, focus: 4, rentMult: 1, occ: 1.4, cost: 45 },
+    dottie: { name: 'Dottie Dealmaker', avatar: '🧵',   blurb: 'Silver Tongue from the start. Everyone haggles longer, but you get 1 less Focus.', perks: ['smooth'], gold: 120, focus: 3, rentMult: 1, patBuyer: 1, cost: 60 }
+  };
+
+  /* Back Room (meta) shop */
+  P.META = [
+    { id: 'gold1', name: 'Seed Money I',     icon: '💰', desc: 'Start every run with +25g.', cost: 15 },
+    { id: 'gold2', name: 'Seed Money II',    icon: '💰', desc: 'Another +25g at the start.', cost: 35, req: 'gold1' },
+    { id: 'focus', name: 'Night Owl',        icon: '🦉', desc: '+1 Focus every night, every run.', cost: 40 },
+    { id: 'rep',   name: 'Good Word',        icon: '🗣️', desc: 'Start every run with +1 Reputation.', cost: 20 },
+    { id: 'fair',  name: 'Antiques Fair',    icon: '🎪', desc: 'Adds 4 new perks to the pool: Guard Dog, Seer\u2019s Spectacles, Ledger of Debts, Ghost Inkwell.', cost: 30 },
+    { id: 'gift',  name: 'Parting Gift',     icon: '🎁', desc: 'Start each run with a random perk.', cost: 45 },
+    { id: 'rent',  name: 'Landlady\u2019s Soft Spot', icon: '🏚️', desc: 'Night 1 rent is waived.', cost: 25 }
+  ];
+
+  P.RENT = [20, 30, 45, 65, 90, 120, 165];
+  P.NIGHT_TITLES = ['Landlady Grimsby wants her rent', 'The rent ghost knocks', 'Rent night', 'The rent keeps climbing', 'Rent night, again', 'Almost there', 'The Collector comes for the Debt'];
+})();
