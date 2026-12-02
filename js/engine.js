@@ -32,7 +32,7 @@
   E.has = has;
   const hasMod = (s, m) => !!(s.mods && s.mods.includes(m));
   E.hasMod = hasMod;
-  E.shelfMax = (s) => 6 + (has(s, 'shelf') ? 2 : 0) + (s.ups && s.ups.shelf ? 2 : 0) - (hasMod(s, 'cramped') ? 2 : 0);
+  E.shelfMax = (s) => 6 + (s.extraShelf || 0) + (has(s, 'shelf') ? 2 : 0) + (s.ups && s.ups.shelf ? 2 : 0) - (hasMod(s, 'cramped') ? 2 : 0);
   E.worth = (it) => (it.real ? it.base : Math.max(5, Math.round(it.base * 0.15)));
   E.rentFor = function (s, night) {
     const hm = P.HAUNT_RENT ? P.HAUNT_RENT[Math.min(s.asc || 0, P.HAUNT_RENT.length - 1)] : 1 + 0.12 * s.asc;
@@ -43,6 +43,43 @@
   };
   E.maxNights = 7;
 
+  /* ---------- v1.7: districts, batches, omens, discovery ---------- */
+  E.district = (s) => P.DISTRICTS[(s && s.district) || 'oldtown'] || P.DISTRICTS.oldtown;
+  E.nmod = (s, night) => (s.nmods && s.nmods[night == null ? s.night : night]) || null;
+  const isN = (s, id) => E.nmod(s) === id;
+  E.isNmod = isN;
+  E.batchW = function (s) {
+    const prim = E.district(s).batch, ids = Object.keys(P.BATCHES), w = {};
+    for (const id of ids) w[id] = prim === 'oldtown' ? (id === 'oldtown' ? 0.7 : 0.3 / (ids.length - 1)) : (id === prim ? 0.6 : id === 'oldtown' ? 0.25 : 0.15 / Math.max(1, ids.length - 2));
+    return w;
+  };
+  E.runBatches = (s) => Array.from(new Set(['oldtown', E.district(s).batch]));
+  function pickBatch(s) { const w = E.batchW(s); return P.BATCHES[wpick(s, Object.keys(w).map((k) => [k, w[k]]))]; }
+  function see(s, kind, key) { if (!s.seen) s.seen = { items: {}, ghosts: {}, events: {}, omens: {} }; if (key) s.seen[kind][key] = 1; }
+  E.see = see;
+  E.contentTotals = function () {
+    const items = new Set(), ghosts = new Set();
+    for (const c of Object.values(P.CATS)) for (const n of c.items) items.add(n[0]);
+    for (const b of Object.values(P.BATCHES)) for (const arr of Object.values(b.items || {})) for (const n of arr) items.add(n[0]);
+    for (const d of Object.values(P.SELLERS)) d.names.forEach((n) => ghosts.add(n));
+    for (const d of Object.values(P.BUYERS)) d.names.forEach((n) => ghosts.add(n));
+    for (const b of Object.values(P.BATCHES)) { for (const arr of Object.values(b.sellers || {})) arr.forEach((x) => ghosts.add(x[0])); for (const arr of Object.values(b.buyers || {})) arr.forEach((n) => ghosts.add(n)); }
+    for (const R of Object.values(P.REGULARS)) ghosts.add(R.name);
+    const coded = [].concat(...Object.values(P.BATCHES).map((b) => b.coded || []));
+    return { items: items.size, ghosts: ghosts.size, events: coded.length + Object.keys(P.EVENTS).length, omens: Object.keys(P.NIGHT_MODS).length, districts: Object.keys(P.DISTRICTS).length };
+  };
+  /* run-state serialisation (save between nights now; the campaign will store several of these) */
+  E.migrate = function (s) {
+    if (!s || typeof s !== 'object') return null;
+    if (!s.v || s.v > (P.STATE_V || 2)) return null;
+    s.fireLog = s.fireLog || []; s.mods = s.mods || []; s.ups = s.ups || {}; s.quests = s.quests || []; s.used = s.used || {};
+    if (s.freeTell == null) s.freeTell = 0; if (s.hold === undefined) s.hold = null;
+    if (s.v < 2) { s.district = 'oldtown'; s.nmods = {}; s.seen = { items: {}, ghosts: {}, events: {}, omens: {} }; s.evLast = {}; s.extraShelf = 0; s.focusBonus = 0; s.v = 2; }
+    return s;
+  };
+  E.serialize = (s) => JSON.stringify(s);
+  E.deserialize = (str) => { try { return E.migrate(JSON.parse(str)); } catch (e) { return null; } };
+
   /* ---------- regulars & codex helpers ---------- */
   E.rel = (s, id) => (id && s.regs && s.regs[id] ? s.regs[id].rel : 0);
   function bumpReg(s, id, delta, mem) {
@@ -50,7 +87,8 @@
     s.regs = s.regs || {};
     const r = s.regs[id] || (s.regs[id] = { rel: 0, mem: '', met: 0 });
     r.rel = Math.max(-3, Math.min(3, r.rel + delta));
-    if (mem) r.mem = mem;
+    const V = P.REGULARS[id] && P.REGULARS[id].voice; // v1.7: each regular has their own voice
+    if (mem) r.mem = V && delta ? mem + ' ' + (delta > 0 ? V.up : V.down) : mem;
   }
   E.bumpReg = bumpReg;
   /* what a regular's standing actually does (shown on their card) */
@@ -86,7 +124,7 @@
     const char = P.CHARS[opts.char || 'quill'];
     const seedStr = opts.seedStr || String(Math.floor(Math.random() * 1e9));
     const s = {
-      v: 1, seedStr, daily: !!opts.daily, asc: opts.asc || 0, charId: opts.char || 'quill',
+      v: P.STATE_V || 2, district: P.DISTRICTS[opts.district] ? opts.district : 'oldtown', practice: !!opts.practice, seedStr, daily: !!opts.daily, asc: opts.asc || 0, charId: opts.char || 'quill',
       char: { rentMult: char.rentMult, occ: char.occ || 1, patBuyer: char.patBuyer || 0 },
       rng: E.hashSeed(seedStr), night: 0, phase: 'brief',
       gold: char.gold + (meta.gold1 ? 25 : 0) + (meta.gold2 ? 25 : 0),
@@ -101,7 +139,13 @@
     };
     s.startGold = s.gold;
     s.weekly = opts.weekly || null; s.setsDone = {}; s.setInk = 0;
-    { const os = P.OWNERS.slice(); s.estates = []; while (s.estates.length < 4) s.estates.push(os.splice(Math.floor(rnd(s) * os.length), 1)[0]); }
+    s.seen = { items: {}, ghosts: {}, events: {}, omens: {} }; s.evLast = {}; s.extraShelf = 0; s.focusBonus = 0;
+    { const B = P.BATCHES[E.district(s).batch] || {}; const own = (B.owners || []).slice(), os = P.OWNERS.slice(); s.estates = [];
+      while (s.estates.length < 2 && own.length) s.estates.push(own.splice(Math.floor(rnd(s) * own.length), 1)[0]);
+      while (s.estates.length < 4) s.estates.push(os.splice(Math.floor(rnd(s) * os.length), 1)[0]); }
+    // v1.7 night omens: about 1 night in 3, never night 1 or 7, never the same twice in a row
+    s.nmods = {};
+    if (!E.NO_NMODS) { const ids = Object.keys(P.NIGHT_MODS); let prev = null; for (let n = 2; n <= 6; n++) { if (rnd(s) < 0.36) { const id = pick(s, ids.filter((x) => x !== prev)); s.nmods[n] = id; prev = id; } else prev = null; } }
     // perk pool
     s.pool = Object.keys(P.PERKS).filter((id) => !P.PERKS[id].locked || meta[P.PERKS[id].locked]);
     if (meta.gift) {
@@ -117,17 +161,22 @@
   }
 
   /* ---------- item generation ---------- */
-  E.genItem = function (s, night, sellerType, forceCat) {
-    const catId = forceCat || pick(s, Object.keys(P.CATS));
+  E.genItem = function (s, night, sellerType, forceCat, o) {
+    o = o || {};
+    const D = E.district(s), cw = D.catW || {};
+    const catId = forceCat || wpick(s, Object.keys(P.CATS).map((c) => [c, cw[c] || 1]));
     const cat = P.CATS[catId];
-    const noun = pick(s, cat.items);
+    const B = pickBatch(s) || {};
+    const noun = pick(s, (B.items && B.items[catId]) || cat.items);
+    const adj = pick(s, B.adj && rnd(s) < 0.6 ? B.adj : P.ADJ);
     const cond = wpick(s, P.COND.map((c) => [c, c.w]));
     const scale = 1 + 0.09 * (night - 1);
     const base = r5(rr(s, cat.range[0], cat.range[1]) * cond.mult * scale);
     const sp = sellerType ? P.SELLERS[sellerType] : { fake: 0.1, curse: 0.12 };
     const fakeBoost = Math.min(0.1, (night - 1) * 0.015);
-    let cursed = rnd(s) < (sp.curse + (night - 1) * 0.01) * (hasMod(s, 'restless') ? 1.5 : 1);
-    let real = !(!cursed && rnd(s) < (sp.fake + fakeBoost) * (hasMod(s, 'fog') ? 1.5 : 1));
+    let cursed = rnd(s) < ((sp.curse + (night - 1) * 0.01) * (hasMod(s, 'restless') ? 1.5 : 1) * (E.nmod(s, night) === 'bloodmoon' ? 1.6 : 1) + (o.curseBoost || 0));
+    let real = !(!cursed && rnd(s) < (sp.fake + fakeBoost) * (hasMod(s, 'fog') ? 1.5 : 1) * (D.fakeMult || 1));
+    if (o.real != null) real = o.real; if (o.cursed != null) cursed = o.cursed;
     const tells = [];
     if (!real) { if (rnd(s) < 0.6) tells.push(pick(s, P.FAKE_TELLS)); }
     else if (!cursed && rnd(s) < 0.12) tells.push(pick(s, P.FAKE_TELLS)); // false alarm
@@ -136,36 +185,47 @@
     if (!tells.length && rnd(s) < 0.5) tells.push(pick(s, P.REAL_TELLS));
     const chill = sellerType === 'mystic' || tells.some((x) => P.CURSE_TELLS.includes(x));
     const centre = base * rr(s, 0.85, 1.15), half = centre * 0.3;
+    const wet = !!(o.wet || (D.wet && rnd(s) < D.wet)); // v1.7 Docks: waterlogged items look (and sell) 15% worse; sellers take 30% less
     return {
-      id: ++s.itemSeq, cat: catId, icon: noun[1], name: pick(s, P.ADJ) + ' ' + noun[0],
+      id: ++s.itemSeq, cat: catId, icon: noun[1], name: adj + ' ' + noun[0], noun: noun[0], batch: B.id || 'oldtown', wet,
       from: pick(s, s.estates || P.OWNERS), cond: cond.id, condLabel: cond.label, base, real, cursed,
-      tells, chill, est: [r5(centre - half), r5(centre + half)], appraised: false, seanced: false, paid: 0
+      tells, chill, est: [r5(centre - half), r5(centre + half)].map((x) => (wet ? Math.max(5, r5(x * 0.85)) : x)), appraised: !!o.appraised, seanced: !!o.appraised, paid: 0
     };
   };
 
   /* ---------- night setup ---------- */
   E.focusMax = (s) => s.focusBase + (has(s, 'tea') ? 1 : 0) - (s.asc >= 3 ? 1 : 0) + (s.night >= 4 && s.asc < 2 ? 1 : 0) + (s.ups && s.ups.lamp ? 1 : 0);
+  function buyerName(s, type) { const B = pickBatch(s); return B && B.buyers && B.buyers[type] ? pick(s, B.buyers[type]) : pick(s, P.BUYERS[type].names); }
+  function extraBuyer(s, type) {
+    const def = P.BUYERS[type], m0 = rr(s, def.mult[0], def.mult[1]), tier = (m0 - def.mult[0]) / (def.mult[1] - def.mult[0]);
+    const cats = s.sellers.map((x) => x.item.cat);
+    s.buyers.push({ id: s.buyers.length, type, regId: null, name: buyerName(s, type), want: type === 'collector' || type === 'noble' ? pick(s, cats) : type === 'tourist' && rnd(s) < 0.5 ? pick(s, cats) : null, mult: m0,
+      patience: def.patience + (s.char.patBuyer || 0) + (E.nmod(s) === 'fullmoon' ? 1 : 0), dress: tier < 0.33 ? 'shabby' : tier < 0.66 ? 'smart' : 'lavish' });
+  }
   E.startNight = function (s) {
     s.night += 1;
-    s.focus = Math.max(1, E.focusMax(s) - s.focusPenalty);
-    s.focusPenalty = 0;
+    s.focus = Math.max(1, E.focusMax(s) - s.focusPenalty + (s.focusBonus || 0) + (isN(s, 'still') ? 1 : 0));
+    s.focusPenalty = 0; s.focusBonus = 0;
+    const D = E.district(s), nm = E.nmod(s);
+    if (nm) see(s, 'omens', nm);
     s.used = {};
     s.nightStats = { bought: 0, sold: 0, spent: 0, earned: 0, profit: 0, goldStart: s.gold };
     s.mid = null; s.rentInfo = null; s.perkChoices = null; s.cur = null;
     const night = s.night;
-    const nS = 4 + (has(s, 'stool') ? 1 : 0) - (s.rep <= 2 ? 1 : 0) + (night >= 4 && !E.NO5TH ? 1 : 0); // v1.5: a 5th seller once late nights add Focus
+    const nS = (nm === 'market' ? 1 : 0) + 4 + (has(s, 'stool') ? 1 : 0) - (s.rep <= 2 ? 1 : 0) + (night >= 4 && !E.NO5TH ? 1 : 0); // v1.5: a 5th seller once late nights add Focus
     const nB = 3 + (has(s, 'window') ? 1 : 0) + (s.rep >= 8 ? 1 : 0);
     const dealIdx = s.asc >= 1 ? -1 : Math.floor(rnd(s) * nS); // one Desperate seller with a genuine item per night (Haunting 0 only)
     s.sellers = []; s.buyers = [];
-    const sw = [['honest', 3], ['con', 2], ['desperate', 2], ['greedy', 2], ['mystic', night >= 2 ? 2 : 0.8]];
+    const sw = [['honest', 3], ['con', 2], ['desperate', 2], ['greedy', 2], ['mystic', night >= 2 ? 2 : 0.8]].map(([k, w]) => [k, D.sellerW && D.sellerW[k] != null ? D.sellerW[k] : w]);
+    const regP = D.regChance || 0.33, inRun = (k) => E.runBatches(s).includes(P.REGULARS[k].batch || 'oldtown');
     const regMax = night >= 4 ? 2 : 1;
     let regS = 0;
     const usedReg = {};
     for (let i = 0; i < nS; i++) {
       let regId = null;
       const isDeal = i === dealIdx;
-      if (!isDeal && regS < regMax && rnd(s) < 0.33) {
-        const pool = Object.keys(P.REGULARS).filter((k) => P.REGULARS[k].kind === 'seller' && !usedReg[k]);
+      if (!isDeal && regS < regMax && rnd(s) < regP) {
+        const pool = Object.keys(P.REGULARS).filter((k) => P.REGULARS[k].kind === 'seller' && !usedReg[k] && inRun(k));
         if (pool.length) { regId = pick(s, pool); usedReg[regId] = 1; regS++; }
       }
       const R = regId ? P.REGULARS[regId] : null;
@@ -183,12 +243,14 @@
       } else if (R && fx.fakeChance && item.real && !item.cursed && rnd(s) < fx.fakeChance) {
         item.real = false;
       }
-      const ask = r5(item.base * rr(s, def.ask[0], def.ask[1]) * fx.askMult * (E.ASK_K || P.ASK_MULT || 1));
+      const wetK = item.wet ? 0.7 : 1, rainK = nm === 'downpour' ? 0.9 : 1;
+      const ask = r5(item.base * rr(s, def.ask[0], def.ask[1]) * fx.askMult * (E.ASK_K || P.ASK_MULT || 1) * wetK * rainK);
       let reserve = Math.max(5, Math.round(ask * rr(s, def.reserve[0], def.reserve[1]) * (1 + 0.05 * s.asc) * fx.resMult * (hasMod(s, 'stingy') ? 1.1 : 1)));
+      const SB = pickBatch(s), sn = !R && SB && SB.sellers && SB.sellers[type] ? pick(s, SB.sellers[type]) : null;
       if (isDeal) reserve = Math.min(reserve, Math.max(5, Math.round(item.base * 0.55)));
       s.sellers.push({
-        id: i, type, regId, favour, name: R ? R.name : pick(s, def.names), avatar: R ? R.avatar : pick(s, def.avatar), demeanor: pick(s, def.demeanor), line: pick(s, def.line),
-        item, ask, reserve, patience: Math.max(1, def.patience + (has(s, 'smooth') ? 1 : 0) + fx.pat), read: false,
+        id: i, type, regId, favour, name: R ? R.name : sn ? sn[0] : pick(s, def.names), avatar: R ? R.avatar : sn ? sn[1] : pick(s, def.avatar), demeanor: pick(s, def.demeanor), line: pick(s, def.line),
+        item, ask, reserve, patience: Math.max(1, def.patience + (has(s, 'smooth') ? 1 : 0) + fx.pat - (nm === 'downpour' ? 1 : 0)), read: false,
         readRange: [reserve, reserve]
       });
     }
@@ -204,12 +266,13 @@
       }
     }
     const cats = s.sellers.map((x) => x.item.cat);
-    const bw = [['collector', 3], ['tourist', 3], ['fence', 1.4], ['occultist', night >= 2 ? 1.6 : 0], ['noble', night >= 3 ? 1.2 : 0]];
+    const bw = [['collector', 3], ['tourist', 3], ['fence', 1.4], ['occultist', night >= 2 ? 1.6 : 0], ['noble', night >= (D.nobleFrom || 3) ? 1.2 : 0]]
+      .map(([k, w]) => [k, w > 0 && D.buyerW && D.buyerW[k] != null ? D.buyerW[k] : w]).map(([k, w]) => [k, nm === 'festival' && k === 'tourist' ? w * 3 : w]);
     let regB = 0;
     for (let i = 0; i < nB; i++) {
       let regId = null;
-      if (regB < regMax && rnd(s) < 0.33) {
-        const pool = Object.keys(P.REGULARS).filter((k) => P.REGULARS[k].kind === 'buyer' && !usedReg[k] && bw.find((w) => w[0] === P.REGULARS[k].type)[1] > 0);
+      if (regB < regMax && rnd(s) < regP) {
+        const pool = Object.keys(P.REGULARS).filter((k) => P.REGULARS[k].kind === 'buyer' && !usedReg[k] && inRun(k) && bw.find((w) => w[0] === P.REGULARS[k].type)[1] > 0);
         if (pool.length) { regId = pick(s, pool); usedReg[regId] = 1; regB++; }
       }
       const R = regId ? P.REGULARS[regId] : null;
@@ -224,7 +287,7 @@
       const bfx = E.relFx(rel, 'buyer');
       const mult = mult0 * bfx.payMult;
       s.buyers.push({
-        id: i, type, regId, name: R ? R.name : pick(s, def.names), want, mult, patience: Math.max(1, def.patience + (s.char.patBuyer || 0) + bfx.pat),
+        id: i, type, regId, name: R ? R.name : buyerName(s, type), want, mult, patience: Math.max(1, def.patience + (s.char.patBuyer || 0) + bfx.pat + (nm === 'fullmoon' ? 1 : 0)),
         dress: tier < 0.33 ? 'shabby' : tier < 0.66 ? 'smart' : 'lavish'
       });
     }
@@ -235,6 +298,11 @@
       jb.id = s.buyers.length; s.buyers.push(jb); // an extra buyer, not a replacement
     }
     if (s.ups && s.ups.bell) addBellBuyer(s);
+    if (nm === 'festival') extraBuyer(s, 'tourist');
+    if (nm === 'still') extraBuyer(s, wpick(s, [['tourist', 2], ['collector', 2], ['fence', 1]]));
+    if (nm === 'bloodmoon' && !s.buyers.some((b) => b.type === 'occultist')) extraBuyer(s, 'occultist');
+    for (const x of s.sellers) { see(s, 'ghosts', x.name); see(s, 'items', x.item.noun); }
+    for (const b of s.buyers) see(s, 'ghosts', b.name);
     // the Collector's collection, foreshadowed from night 6
     if (night >= 6 && !s.bossOwned) { const cs = Object.keys(P.CATS); const a = pick(s, cs); s.bossOwned = [a, pick(s, cs.filter((x) => x !== a))]; }
     questsForNight(s);
@@ -258,7 +326,7 @@
     const open = s.quests.filter((q) => q.state === 'open');
     if (s.night > 5 || open.length >= 2) return;
     if (rnd(s) > (s.night === 1 ? 0.7 : 0.5)) return;
-    const pool = Object.keys(P.QUESTS).filter((id) => !s.quests.some((q) => q.regId === id && q.state === 'open') && E.rel(s, id) > -2);
+    const pool = Object.keys(P.QUESTS).filter((id) => E.runBatches(s).includes((P.REGULARS[id] && P.REGULARS[id].batch) || 'oldtown') && !s.quests.some((q) => q.regId === id && q.state === 'open') && E.rel(s, id) > -2);
     if (!pool.length) return;
     const regId = pick(s, pool), Q = P.QUESTS[regId];
     const q = { id: (s.quests.length + 1), regId, cat: Q.cursed ? null : pick(s, Object.keys(P.CATS)), due: Math.min(7, s.night + (Q.cursed ? 3 : 2)), state: 'open', posted: s.night };
@@ -330,10 +398,12 @@
 
   /* ---------- v1.3: shop upgrades ---------- */
   E.upgradeCost = (s, id) => Math.round(P.UPGRADES[id].cost * (1 + 0.1 * s.asc));
-  E.canUpgrade = (s, id) => !(P.UPGRADES[id].once && s.ups[id]) && !(id === 'saltjar' && s.ups.saltjar);
+  E.upgradeFrom = (id) => (id === 'saltjar' ? 1 : 3); // v1.7 (round 7): early upgrades were a trap; they open on night 3
+  E.canUpgrade = (s, id) => s.night >= E.upgradeFrom(id) && !(P.UPGRADES[id].once && s.ups[id]) && !(id === 'saltjar' && s.ups.saltjar);
   E.buyUpgrade = function (s, id) {
     const U = P.UPGRADES[id];
     if (!U || !['brief', 'midnight'].includes(s.phase)) return { ok: false, msg: 'Upgrades are bought before opening or at the witching hour.' };
+    if (s.night < E.upgradeFrom(id)) return { ok: false, msg: 'Upgrades open on night ' + E.upgradeFrom(id) + '.' };
     if (!E.canUpgrade(s, id)) return { ok: false, msg: 'You already have that.' };
     const cost = E.upgradeCost(s, id);
     if (s.gold < cost) return { ok: false, msg: 'Not enough gold.' };
@@ -394,7 +464,9 @@
   }
 
   /* ---------- tools ---------- */
+  E.toolBlocked = (s, tool) => (tool === 'appraise' && isN(s, 'fog') ? 'Too foggy to appraise tonight.' : null);
   E.toolCost = function (s, tool) {
+    if (tool === 'read' && isN(s, 'fog') && !s.used.read) return 0;
     const freeKey = { appraise: 'loupe', seance: 'candle', read: 'spectacles' }[tool];
     if (has(s, freeKey) && !s.used[tool]) return 0;
     // v1.6: a second look at the same item (Appraise after Séance or vice versa) is free
@@ -405,6 +477,7 @@
   E.useTool = function (s, tool) {
     const c = s.cur;
     if (!c || c.kind !== 'seller' || c.done) return { ok: false, msg: 'Not now.' };
+    if (E.toolBlocked(s, tool)) return { ok: false, msg: E.toolBlocked(s, tool) };
     const cost = E.toolCost(s, tool);
     if (s.focus < cost) return { ok: false, msg: 'Out of Focus.' };
     const it = c.sel.item;
@@ -473,11 +546,26 @@
     return { outcome: 'deal', msg, price };
   }
   function sellerLeaves(s, msg) {
+    notePass(s);
     s.cur.done = true; s.cur.outcome = 'left'; s.cur.msg = msg;
     return { outcome: 'leave', msg };
   }
+  /* v1.7 (round 7): a flip you passed on (dismissed or let walk) counts as a missed chance if it was within reach */
+  function notePass(s) {
+    const c = s.cur; if (!c || c.kind !== 'seller' || !s.nightStats) return;
+    const it = c.sel.item, cost = c.sel.reserve;
+    if (cost > s.gold * 1.25 + 5 || s.inv.length >= E.shelfMax(s)) return;
+    let best = 0, who = null;
+    for (const b of s.buyers) { const m = E.maxPay(s, b, it); if (m > best) { best = m; who = b; } }
+    const q = E.questFor(s, Object.assign({}, it, { paid: cost })); if (q && q.pay > best) { best = q.pay; who = { name: q.name }; }
+    const diff = best - cost;
+    if (who && diff >= 30) { const miss = { kind: 'pass', name: it.name, who: who.name, diff: r5(diff), cost, pay: r5(best), short: cost > s.gold ? cost - s.gold : 0, cursed: !!it.cursed, real: it.real };
+      if (!s.nightStats.missed || (s.nightStats.missed.kind !== 'quest' && miss.diff > s.nightStats.missed.diff)) s.nightStats.missed = miss; }
+  }
+  E.notePass = notePass;
   E.dismissSeller = function (s) {
     if (!s.cur || s.cur.done) return;
+    notePass(s);
     s.cur.done = true; s.cur.outcome = 'dismissed'; s.cur.msg = 'You wave them off.';
   };
   E.acceptAsk = function (s) { return E.offerBuy(s, s.cur.ask); };
@@ -520,11 +608,11 @@
       case 'tourist': {
         const f = it.real ? 1 : 0.75;
         const m = (b.want && it.cat === b.want) ? 1 : (b.want ? 0.7 : 0.85);
-        v = it.base * f * b.mult * m; break;
+        v = it.base * f * b.mult * m * (E.district(s).touristPay || 1); break;
       }
       case 'occultist':
         if (!it.cursed) return 0;
-        v = it.base * b.mult * (s.char.occ || 1); break;
+        v = it.base * b.mult * (s.char.occ || 1) * (isN(s, 'bloodmoon') ? 1.3 : 1); break;
       case 'fence':
         v = E.worth(it) * b.mult * (it.cursed ? 0.75 : 1); break;
       case 'junk':
@@ -533,7 +621,7 @@
         if (it.cat !== b.want || !it.real || (it.cond !== 'good' && it.cond !== 'mint')) return 0;
         v = it.base * b.mult; break;
     }
-    return Math.max(0, Math.round(v * bonus));
+    return Math.max(0, Math.round(v * bonus * (it.wet ? 0.85 : 1)));
   };
   /* v1.3: reasons a buyer certainly won't take an item, using only what the player already knows */
   E.sellBlock = function (s, b, it) {
@@ -635,12 +723,12 @@
     return finishSell(s, it, c.counter);
   };
   /* v1.6 buyer tells: Size Up costs 1 Focus (free with a ❤️ regular) and shows patience + top prices */
-  E.sizeUpCost = (s) => (s.cur && s.cur.b && s.cur.b.regId && E.rel(s, s.cur.b.regId) >= 1 ? 0 : 1);
+  E.sizeUpCost = (s) => (!(s.used && s.used.sizeup) || (s.cur && s.cur.b && s.cur.b.regId && E.rel(s, s.cur.b.regId) >= 1) ? 0 : 1); // v1.7: first Size up each night is free
   E.sizeUp = function (s) {
     const c = s.cur; if (!c || c.kind !== 'buyer' || c.done) return { ok: false, msg: 'Not now.' };
     if (c.sized) return { ok: false, msg: 'Already sized up.' };
     const cost = E.sizeUpCost(s); if (s.focus < cost) return { ok: false, msg: 'Out of Focus.' };
-    s.focus -= cost; c.sized = true;
+    s.focus -= cost; c.sized = true; s.used.sizeup = true;
     return { ok: true, msg: cost ? 'You size them up (1⚡).' : 'An old friend: they tell you straight.' };
   };
   E.sizeUpPrice = (s, it) => { const m = E.maxPay(s, s.cur.b, it); return m > 0 ? Math.max(5, Math.round(m / 5) * 5) : 0; };
@@ -690,14 +778,75 @@
       lines.push({ t: 'good', txt: '🧂 Your salt circle holds. The cursed items stay quiet.' });
     }
     s.mid = { lines, event: null, resolved: false, outcome: null };
-    const evChance = hasMod(s, 'restless') ? 1 : s.night === 1 ? 0.35 : 0.6;
+    const evChance = isN(s, 'still') ? 0 : hasMod(s, 'restless') ? 1 : s.night === 1 ? 0.35 : 0.6;
     if (rnd(s) < evChance) {
-      const id = pick(s, ['burglar', 'tax', 'lucky', 'estate', 'critic', 'whisper']);
-      s.mid.event = buildEvent(s, id);
+      // v1.7: events come from the district's batches; none repeats within 3 nights (round 7: the tax man came 4 nights of 5)
+      const w = E.batchW(s), pool = [];
+      s.evLast = s.evLast || {};
+      const fresh = (id) => !(s.evLast[id] && s.night - s.evLast[id] < 3);
+      for (const b of Object.values(P.BATCHES)) { for (const id of b.coded || []) if (fresh(id)) pool.push([id, w[b.id]]); for (const ev of b.events || []) if (fresh(ev.id)) pool.push([ev.id, w[b.id]]); }
+      if (pool.length) { const id = wpick(s, pool); s.evLast[id] = s.night; see(s, 'events', id); s.mid.event = P.EVENTS[id] ? buildDecl(s, id) : buildEvent(s, id); }
     }
     if (!s.mid.event) s.mid.resolved = true;
   };
 
+  /* v1.7 declarative events (content batches). Effects: see applyFx. */
+  function interp(str, v) { return String(str || '').replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m)); }
+  function buildDecl(s, id) {
+    const S = P.EVENTS[id], k = 1 + 0.2 * (s.night - 1), v = {};
+    for (const [n, r] of Object.entries(S.vars || {})) v[n] = r5(rr(s, r[0], r[1]) * k);
+    if (v.g != null) v.gg = v.g * 2;
+    const ev = { id, decl: true, title: S.title, icon: S.icon, text: interp(S.text, v), vars: v, choices: (S.choices || []).map((c) => ({ id: c.id, label: interp(c.label, v) })) };
+    if (S.auto) { const ctx = applyFx(s, S.auto_fx || [], v); ev.auto = true; s.mid.resolved = true; ev.outcome = s.mid.outcome = interp(S.autoText, Object.assign({}, v, ctx, { out: ctx.outIdx != null && S.outs ? interp(S.outs[ctx.outIdx], v) : ctx.out })); }
+    return ev;
+  }
+  function applyFx(s, list, v, ctx) {
+    ctx = ctx || {};
+    const val = (x) => (typeof x === 'number' ? x : x[0] === '-' ? -(v[x.slice(1)] || 0) : (v[x] || 0));
+    for (const f of list) {
+      const op = f[0];
+      if (op === 'gold') { const g = val(f[1]); s.gold = Math.max(0, s.gold + g); }
+      else if (op === 'goldPct') { const g = Math.round(s.gold * f[1]); s.gold = Math.max(0, s.gold + g); ctx.out = ctx.out || (g < 0 ? '(−' + (-g) + 'g)' : '(+' + g + 'g)'); }
+      else if (op === 'rep') s.rep = Math.max(0, Math.min(10, s.rep + f[1]));
+      else if (op === 'focusTomorrow') { if (f[1] < 0) s.focusPenalty = Math.min(2, s.focusPenalty - f[1]); else s.focusBonus = (s.focusBonus || 0) + f[1]; }
+      else if (op === 'shelf') s.extraShelf = (s.extraShelf || 0) + f[1];
+      else if (op === 'chance') { const hit = rnd(s) < f[1]; ctx.outIdx = hit ? 0 : 1; applyFx(s, hit ? f[2] : f[3], v, ctx); }
+      else if (op === 'revealCurses') { for (const it of s.inv) it.seanced = true; }
+      else if (op === 'gainItem') {
+        if (s.inv.length >= E.shelfMax(s)) { ctx.item = 'nothing you can keep (your shelves are full)'; continue; }
+        const o = Object.assign({}, f[1] || {}); const it = E.genItem(s, s.night, null, o.cat, o);
+        if (o.maxBase && it.base > o.maxBase) { const r = o.maxBase / it.base; it.base = r5(it.base * r); it.est = it.est.map((x) => Math.max(5, r5(x * r))); }
+        it.paid = 0; s.inv.push(it); E.checkSets(s); see(s, 'items', it.noun); ctx.item = it.icon + ' ' + it.name + (it.wet ? ' (💧 waterlogged)' : '');
+      } else if (op === 'loseItem') {
+        let pool = s.inv.slice();
+        if (f[1] === 'fake') pool = pool.filter((i) => !i.real);
+        if (!pool.length) continue;
+        const it = f[1] === 'best' ? pool.sort((a, b) => E.worth(b) - E.worth(a))[0] : f[1] === 'cheap' || f[1] === 'fake' ? pool.sort((a, b) => E.worth(a) - E.worth(b))[0] : pick(s, pool);
+        s.inv = s.inv.filter((x) => x !== it); ctx.lost = it.name;
+      } else if (op === 'dryAll') { const w = s.inv.filter((i) => i.wet); w.forEach((i) => { i.wet = false; }); ctx.out = w.length ? 'You dry out ' + w.length + ' waterlogged item' + (w.length > 1 ? 's' : '') + '. They sell at full price now.' : 'Nothing of yours is waterlogged. A pleasant night, anyway.'; }
+      else if (op === 'mirrorItem') {
+        const pool = s.inv.filter((i) => i.real && !i.cursed);
+        if (!pool.length) { ctx.out = 'The mirror finds nothing worth doubling.'; continue; }
+        const it = pick(s, pool); it.base = r5(it.base * 1.4); it.est = it.est.map((x) => r5(x * 1.4)); it.real = false; it.appraised = true; it.tells.push('It looks… a little too good.');
+        ctx.out = 'Your ' + it.name + ' gleams. It looks 40% better, and it is now a fake (marked as appraised).';
+      }
+    }
+    return ctx;
+  }
+  function resolveDecl(s, ev, choice) {
+    const S = P.EVENTS[ev.id], C = (S.choices || []).find((c) => c.id === choice) || (S.choices || [])[0];
+    const v = ev.vars || {};
+    const needG = (C.fx || []).filter((f) => f[0] === 'gold' && typeof f[1] === 'string' && f[1][0] === '-').reduce((a, f) => a + (v[f[1].slice(1)] || 0), 0);
+    let out;
+    if (needG > s.gold) out = 'You can’t afford it. Nothing happens.';
+    else {
+      const ctx = applyFx(s, C.fx || [], v);
+      out = interp(C.text, Object.assign({}, v, ctx, { out: ctx.outIdx != null && C.outs ? interp(C.outs[ctx.outIdx], v) : ctx.out || '', item: ctx.item || 'nothing', lost: ctx.lost || 'nothing' }));
+      if (ctx.lost && ev.id === 'vi_peeler') out = 'He confiscates your ' + ctx.lost + ' (a fake!) as evidence, but thanks you for your honesty. (+1 Reputation)';
+    }
+    ev.outcome = out; s.mid.resolved = true; s.mid.outcome = out;
+  }
+  E.applyFx = applyFx;
   function buildEvent(s, id) {
     const k = 1 + 0.2 * (s.night - 1);
     const ev = { id, choices: [] };
@@ -793,6 +942,7 @@
   E.resolveEvent = function (s, choice) {
     const ev = s.mid && s.mid.event;
     if (!ev || s.mid.resolved) return;
+    if (ev.decl) return resolveDecl(s, ev, choice);
     resolveEvent(s, ev, choice);
   };
   // lucky event auto-resolved at build time needs s.mid to exist: handled since buildEvent runs after s.mid set.
@@ -804,12 +954,15 @@
   E.loanRepay = (amt) => Math.ceil(amt * (1 + P.LOAN.fee));
   E.canLoan = (s) => !s.loan && s.night <= 5 && ['brief', 'midnight', 'firesale'].includes(s.phase) && E.loanLimit(s) >= 10;
   E.markerAmt = (s) => 20 + 5 * s.night; // v1.6: a once-per-run unsecured marker
+  // v1.7 (round 7): 15% interest from night 4 (30% before), repaid in two halves over the next two dawns (one if the second would be night 7)
+  E.markerRepay = (s, amt) => Math.ceil(amt * (1 + (s.night >= 4 ? 0.15 : P.LOAN.fee)));
+  E.markerParts = (s, total) => (s.night + 2 <= 6 ? [[s.night + 1, Math.ceil(total / 2)], [s.night + 2, total - Math.ceil(total / 2)]] : [[s.night + 1, total]]);
   E.canMarker = (s) => !s.loan && !s.markerUsed && s.night <= 5 && ['brief', 'midnight', 'firesale', 'buy', 'sell'].includes(s.phase);
   E.takeMarker = function (s) {
     if (!E.canMarker(s)) return { ok: false, msg: s.markerUsed ? 'The pawnbroker\u2019s pawnbroker only trusts you once.' : s.loan ? 'Repay your advance first.' : 'Not now.' };
-    const amt = E.markerAmt(s);
-    s.gold += amt; s.markerUsed = true; s.rep = Math.max(0, s.rep - 1); s.loan = { amt, repay: E.loanRepay(amt), dueNight: s.night + 1, marker: true };
-    const out = { ok: true, msg: '✍️ You sign a marker for ' + amt + 'g (−1 Reputation). Repay ' + s.loan.repay + 'g with tomorrow\u2019s rent.' };
+    const amt = E.markerAmt(s), total = E.markerRepay(s, amt), parts = E.markerParts(s, total);
+    s.gold += amt; s.markerUsed = true; s.rep = Math.max(0, s.rep - 1); s.loan = { amt, repay: total, dueNight: parts[0][0], marker: true, parts };
+    const out = { ok: true, msg: '✍️ You sign a marker for ' + amt + 'g (−1 Reputation). Repay ' + parts.map((p) => p[1] + 'g on night ' + p[0]).join(' and ') + '.' };
     if (s.phase === 'firesale' && s.gold >= s.fire.due) settleRent(s, s.fire.due);
     return out;
   };
@@ -820,7 +973,9 @@
     if (s.phase === 'firesale' && s.gold >= s.fire.due) settleRent(s, s.fire.due);
     return { ok: true, msg: '🏦 Advance of ' + amt + 'g against your shelves. Repay ' + s.loan.repay + 'g with tomorrow\u2019s rent.' };
   };
-  E.dueFor = (s, night) => E.rentFor(s, night) + (s.loan && s.loan.dueNight === night ? s.loan.repay : 0);
+  E.taxFor = (s, night) => (E.nmod(s, night) === 'tax' && night === s.night && s.nightStats ? Math.round(0.1 * (s.nightStats.earned || 0)) : 0);
+  E.loanDue = (s, night) => (!s.loan ? 0 : s.loan.parts ? s.loan.parts.filter((p) => p[0] === night).reduce((a, p) => a + p[1], 0) : s.loan.dueNight === night ? s.loan.repay : 0);
+  E.dueFor = (s, night) => E.rentFor(s, night) + E.loanDue(s, night) + E.taxFor(s, night);
   E.payRent = function (s) {
     if (s.hold) E.forfeitHold(s);
     if (s.night >= E.maxNights && !(s.boss && s.boss.done)) return E.beginBoss(s);
@@ -852,7 +1007,9 @@
   function settleRent(s, due) {
     const fire = s.fireLog.slice(); s.fireLog = [];
     const info = { due, fire, fireTotal: fire.reduce((a, f) => a + f.v, 0), paid: 0, ok: true, lostHold: s.lostHold || null }; s.lostHold = null;
-    if (s.loan && s.loan.dueNight === s.night) { info.loan = s.loan.repay; s.loan = null; }
+    info.tax = E.taxFor(s, s.night) || 0;
+    if (s.loan && s.loan.parts) { const d = E.loanDue(s, s.night); if (d) { info.loan = d; info.marker = !!s.loan.marker; s.loan.parts = s.loan.parts.filter((p) => p[0] !== s.night); s.loan.repay = s.loan.parts.reduce((a, p) => a + p[1], 0); if (s.loan.parts.length) s.loan.dueNight = s.loan.parts[0][0]; else s.loan = null; } }
+    else if (s.loan && s.loan.dueNight === s.night) { info.loan = s.loan.repay; s.loan = null; }
     if (s.gold >= due) { s.gold -= due; info.paid = due; } else { info.ok = false; }
     s.rentInfo = info; s.phase = 'rent'; s.fire = null;
     if (info.ok) {
@@ -1068,6 +1225,7 @@
     score = Math.round((score + saved) * (1 + 0.1 * nMods));
     let ink = s.nightsDone * 3 + Math.floor(Math.max(0, s.totalProfit) / 50) + (win ? 20 : 0) + s.asc * 5 + (s.bossBonus ? 5 : 0) + (s.questInk || 0) + (s.setInk || 0) + (s.boss && s.boss.claimed ? Math.round(15 * saved / s.boss.claimed) : 0);
     ink = Math.round(ink * (1 + E.modInk(s)));
+    if (s.practice) ink = 0;
     if (has(s, 'inkwell')) ink = Math.round(ink * 1.3);
     const fscore = s.soulSold ? Math.round(score / 2) : score;
     let epitaph = null;
@@ -1083,7 +1241,7 @@
       else if (s.night <= 2) epitaph = 'Spent it all on the first ghost they met';
       else epitaph = 'The rent ghost always collects';
     }
-    s.result = { win, diedNight: win ? null : s.night, epitaph, bestFlip: s.bestFlip || null, friends: Object.values(s.regs || {}).filter((r) => r.rel >= 2).length, bossPaid: s.boss && s.boss.paid != null ? s.boss.paid : (s.boss && s.boss.walked && s.rentInfo ? s.rentInfo.paid : null), score: fscore, ink, nights: s.nightsDone, profit: s.totalProfit, gold: s.gold, rep: s.rep, soul: !!s.soulSold, bossBonus: !!s.bossBonus, walked: !!(s.boss && s.boss.walked), mods: (s.mods || []).slice(), quests: s.questsDone || 0, saved, weekly: s.weekly || null, coin: !!(s.boss && (s.boss.coinWon || s.boss.coinLost)) };
+    s.result = { practice: !!s.practice, district: s.district || 'oldtown', win, diedNight: win ? null : s.night, epitaph, bestFlip: s.bestFlip || null, friends: Object.values(s.regs || {}).filter((r) => r.rel >= 2).length, bossPaid: s.boss && s.boss.paid != null ? s.boss.paid : (s.boss && s.boss.walked && s.rentInfo ? s.rentInfo.paid : null), score: fscore, ink, nights: s.nightsDone, profit: s.totalProfit, gold: s.gold, rep: s.rep, soul: !!s.soulSold, bossBonus: !!s.bossBonus, walked: !!(s.boss && s.boss.walked), mods: (s.mods || []).slice(), quests: s.questsDone || 0, saved, weekly: s.weekly || null, coin: !!(s.boss && (s.boss.coinWon || s.boss.coinLost)) };
   }
   /* v1.4: weekly seeded challenge (same character, modifiers and ghosts for everyone, all ISO week) */
   E.isoWeek = function (date) {
@@ -1096,7 +1254,28 @@
     let h = 2166136261; for (const ch of 'weekly-' + week) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
     const chars = ['quill', 'gus', 'odile', 'dottie'], pool = ['fog', 'cramped', 'stingy', 'restless'];
     const a = h % 4, b = (a + 1 + ((h >>> 3) % 3)) % 4;
-    return { week, seed: 'weekly-' + week, char: chars[(h >>> 7) % 4], mods: [pool[a], pool[b]] };
+    const ds = Object.keys(P.DISTRICTS);
+    return { week, seed: 'weekly-' + week, char: chars[(h >>> 7) % 4], mods: [pool[a], pool[b]], district: ds[(h >>> 11) % ds.length] };
+  };
+
+  /* v1.7 (round 7): rehearse the Collector. Starts at night-7 dawn with typical stock and gold (sim medians for
+     a run that reaches night 7 at that Haunting level). Gives no Ink and doesn't count in stats. */
+  E.PRACTICE = { gold: [165, 140, 130, 120, 110, 110], items: 4 }; // sim medians when the Collector arrives (H0 163g, H1 119g…), plus a human-sized shelf
+  E.newPractice = function (opts) {
+    const s = E.newRun(Object.assign({}, opts, { practice: true }));
+    const asc = s.asc || 0;
+    s.night = 6; s.nightsDone = 6; E.startNight(s);
+    s.gold = r5(E.PRACTICE.gold[Math.min(asc, 5)] * rr(s, 0.9, 1.1));
+    s.inv = [];
+    for (let i = 0; i < E.PRACTICE.items; i++) {
+      const it = E.genItem(s, ri(s, 4, 7), pick(s, ['honest', 'honest', 'desperate', 'greedy', 'mystic', 'con']));
+      it.paid = r5(it.base * rr(s, 0.5, 0.8)); if (rnd(s) < 0.6) { it.appraised = true; it.seanced = true; }
+      s.inv.push(it);
+    }
+    s.history = [1, 2, 3, 4, 5, 6].map((n) => ({ night: n, gold: 0 }));
+    s.phase = 'midnight'; s.mid = { lines: [], event: null, resolved: true, outcome: null }; s.quests = [];
+    E.payRent(s); // night 7 dawn: the Collector arrives
+    return s;
   };
 
   /* v1.3 achievements: L = lifetime counters from the save */

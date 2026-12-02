@@ -140,7 +140,7 @@ with sync_playwright() as p:
                 if [q for q in G['quests'] if q['state']=='open']: shot(pg, 'brief-quest')
                 if pg.query_selector('[data-act=deliver]'):
                     click(pg, '[data-act=deliver] >> nth=0'); notes.append('delivered request night %d' % G['night']); shot(pg, 'quest-delivered'); continue
-                if not did['upg'] and G['night'] >= 2 and G['gold'] > 160:
+                if not did['upg'] and G['night'] >= 3 and G['gold'] > 160:
                     pg.evaluate("document.querySelector('details.upgrades').open = true")
                     shot(pg, 'upgrades')
                     click(pg, '[data-act=upgrade][data-id=lamp]'); did['upg'] = True

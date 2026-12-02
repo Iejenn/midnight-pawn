@@ -125,8 +125,9 @@ function questsAndUpgrades(s, strat) {
     for (const id of (process.env.UPGS ? process.env.UPGS.split(',') : ['lamp', 'bell'])) if (E.canUpgrade(s, id) && s.gold - E.upgradeCost(s, id) > E.rentFor(s, s.night) * 2.5 + 80) E.buyUpgrade(s, id);
   }
 }
-function run(strat, seed, char, asc, meta) {
-  const s = E.newRun({ seedStr: 's' + seed, char, asc, meta, mods: process.env.MODS ? process.env.MODS.split(',') : [] });
+if (process.env.NO_NMODS) E.NO_NMODS = true;
+function run(strat, seed, char, asc, meta, district) {
+  const s = E.newRun({ seedStr: 's' + seed, char, asc, meta, mods: process.env.MODS ? process.env.MODS.split(',') : [], district: district || process.env.DISTRICT || 'oldtown' });
   let guard = 0;
   while (s.phase !== 'win' && s.phase !== 'over' && guard++ < 20) playNight(s, strat);
   return s;

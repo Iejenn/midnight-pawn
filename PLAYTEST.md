@@ -298,3 +298,54 @@ Ablations at H0 smart (2000 runs): without advance + marker 40% (deaths shift ea
 
 Screens: `docs-shots/v16-request-warning.png`, `v16-card.png`, `v16-recap.png`, `v16-m-sizeup.png`, `v16-m-fire-marker.png`.
 
+## v1.7 (variety + Soccie round 7)
+
+**Variety.** Content went from 36 items / 43 named ghosts / 6 events to 110 / 131 / 25, plus 8 night omens and 4 districts. Before tuning, two districts fell below the band: Docks 32% and Carnival 33% (H0 smart first run). Ablations found two causes:
+- **Waterlogged items looked as valuable as dry ones**, so buyers (and the bot) overvalued them. They now look 15% cheaper, matching their sale price.
+- **The new batches' events were stingier than Old Town's**, whose lucky purse carries a lot. Gaslight Row and the Docks each got one kindly automatic event.
+
+After that: 41–42% everywhere.
+
+| district | bot | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|---|
+| Old Town | smart | 42% | 27% | 18% | 8% | 4% | 2% |
+| Old Town | careless | 11% | 4% | 3% | 1% | 1% | 0% |
+| Gaslight Row | smart | 41% | 26% | 17% | 8% | 5% | 2% |
+| Gaslight Row | careless | 10% | 3% | 2% | 1% | 0% | 0% |
+| The Docks | smart | 42% | 26% | 17% | 8% | 6% | 2% |
+| The Docks | careless | 15% | 5% | 4% | 2% | 1% | 0% |
+| The Carnival | smart | 41% | 24% | 14% | 6% | 2% | 1% |
+| The Carnival | careless | 8% | 2% | 1% | 1% | 0% | 0% |
+
+**Round 7.** Soccie (Gus, H0) lost on night 6 by 116g; 59g of that was the marker repayment. That's her third round in a row without reaching the Collector, hence the **rehearsal mode** (`?boss=1`). Her other notes:
+- Missed chances now cover passed flips.
+- The marker is cheaper late and split in two.
+- Upgrades wait until night 3.
+- The first Size up each night is free.
+- Events don't repeat within 3 nights.
+- The hold deposit is offered whenever you're short.
+
+Gus's rent is +20% rather than +15% because the sim already rates him the easiest shopkeeper; the card now says to spend his extra 50g on stock.
+
+| Quill (Old Town) | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| smart, first run: v1.6 → **v1.7** | 42 → **43** | 29 → **24** | 20 → **17** | 10 → **10** | 7 → **4** | 3 → **2** |
+| careless, first run | 11 → **13** | 5 → **4** | 3 → **3** | 2 → **1** | 1 → **0** | 0 → **0** |
+| smart, full meta | 76 → **79** | 57 → **66** | 47 → **55** | 34 → **40** | 22 → **24** | 15 → **15** |
+| careless, full meta | 27 → **26** | 16 → **13** | 11 → **10** | 6 → **5** | 4 → **3** | 2 → **2** |
+
+(% wins, 1500 runs per cell, `node tools/sim_levels.js 1500`.) Gus first run smart H0: 55% (v1.6, +25% rent) → 64% (v1.7, +20%); careless 16% → 15%.
+
+Night of death (Old Town):
+
+| setup (Old Town, 2000 runs) | win | n1 | n2 | n3 | n4 | n5 | n6 | lost to Collector |
+|---|---|---|---|---|---|---|---|---|
+| H0 smart | 42% | 0 | 0 | 0 | 5 | 14 | 25 | 13 |
+| H0 careless | 13% | 1 | 10 | 21 | 21 | 17 | 10 | 7 |
+| H1 smart | 26% | 0 | 0 | 0 | 7 | 22 | 28 | 17 |
+| H1 careless | 4% | 3 | 13 | 25 | 26 | 16 | 9 | 4 |
+
+**Watch:** H1 smart first run dipped to 24% (v1.6: 29%). Upgrades are locked on nights 1–2, and omens add variance. It's still inside the v1.5–v1.6 range (25–29%) give or take noise, but Soccie's H1 runs should confirm.
+
+Screens: `docs-shots/v17-district-select.png`, `v17-omen-bloodmoon.png`, `v17-m-omen-brief.png`, `v17-rehearsal.png`, `v17-recap-pass.png`.
+

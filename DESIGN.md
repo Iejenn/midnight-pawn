@@ -116,3 +116,19 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
 - **Buyer tells:** patience shown as a mood unless sized up or a ❤️ regular. `E.sizeUp` costs 1⚡ (0 for a regular at ❤️+) and reveals pips and `sizeUpPrice` (max pay rounded to 5g). The Tourist's favourite kind is hidden in the brief unless a ❤️ regular.
 - **Result:** `diedNight`, `epitaph` (soul > night 7 > a curse at the last midnight > short ≤10g > loan due > night ≤2 > default), `bestFlip`, `friends` (rel ≥2), `bossPaid`.
 
+## v1.7 systems (variety, ready for relics and the campaign)
+- **Batches** (`js/content/*.js`, `P.addBatch`): `items[cat]`, `adj`, `owners`, `sellers[type] = [name, avatar]`, `buyers[type] = names`, `regulars` (with `voice.up/down` and an optional `quest`), `events` (declarative), `coded` (the original engine-coded events). In Node, `data.js` requires the batches; in the browser they're `<script>` tags.
+- **Districts** (`P.DISTRICTS`): `batch`, `sellerW`, `buyerW`, `catW`, `nobleFrom`, `regChance`, `wet`, `fakeMult`, `touristPay`, `unlock {ink, win}`. `E.batchW` gives 60% primary / 25% Old Town / the rest shared (Old Town district: 70/10/10/10). Regulars and requests only come from Old Town plus the district's batch.
+- **Night omens** (`P.NIGHT_MODS`, `s.nmods[night]`): rolled at `newRun` for nights 2–6 (36% each, never repeated back to back). Read with `E.nmod(s, night)`, so the UI can tell you a night ahead.
+- **Event effects** (`E.applyFx`): `gold`, `goldPct`, `rep`, `focusTomorrow`, `shelf`, `chance p [hit] [miss]`, `gainItem {cat, wet, real, cursed, appraised, maxBase, curseBoost}`, `loseItem cheap|best|random|fake`, `revealCurses`, `dryAll`, `mirrorItem`. Vars `{g}` scale with the night; `{gg}` = 2×g. A relic in v1.8 can be "an effect list on a trigger".
+- **Event cooldown:** `s.evLast[id]`; an event can't come back within 3 nights.
+- **Discovery:** `s.seen.{items, ghosts, events, omens}`, merged into `save.seen`; `E.contentTotals()` gives the denominators.
+- **Run state:** `P.STATE_V = 2`, `E.serialize`, `E.deserialize`, `E.migrate` (v1 → v2). The campaign can store one of these per week/night.
+- **Rehearsal:** `E.newPractice({asc})` builds night 7 with `E.PRACTICE` gold/items and calls `payRent` to reach the Collector. `s.practice` means no Ink, no stats, not persisted.
+- **Round 7:**
+  - `E.notePass` (passed flip ≥30g within ~125% of gold)
+  - `E.upgradeFrom` (3; Salt Jar 1)
+  - the first `sizeUp` each night is free
+  - marker: `E.markerRepay` (15% from night 4), `E.markerParts` (two halves); `s.loan.parts` and `E.loanDue`
+  - Gus `rentMult` 1.2
+

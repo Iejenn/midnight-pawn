@@ -84,7 +84,7 @@ with sync_playwright() as p:
             if pg.evaluate("!!(__pawn.G.nightStats.missed&&__pawn.G.nightStats.missed.kind==='quest')"): need(pg, 'under Prof. Pemberton', 'recap missed')
             shot(pg, 'recap'); notes.append('recap: ' + pg.inner_text('.recap').replace('\n', ' | '))
     # ---- 3. empty shelf fire sale -> marker ----
-    pg.evaluate("""()=>{const G=__pawn.G; G.inv=[]; G.hold=null; G.loan=null; G.markerUsed=false; G.gold=Math.max(0, PAWN.E.rentFor(G,G.night)-15); G.phase='midnight';}""")
+    pg.evaluate("""()=>{const G=__pawn.G; G.inv=[]; G.hold=null; G.loan=null; G.markerUsed=false; G.gold=Math.max(0, PAWN.E.rentFor(G,G.night)-15); G.phase='midnight'; if (G.mid) { G.mid.event=null; G.mid.resolved=true; }}""")
     rerender(pg)
     btn = pg.query_selector('[data-act=dawn]')
     if not btn: errs.append('no pay-rent button at midnight'); 

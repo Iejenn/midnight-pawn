@@ -71,7 +71,7 @@ const firstSeller = (seed, opts) => { const s = E.newRun(Object.assign({ seedStr
   const r2 = E.deliverQuest(s, 2, fk.id); A(!r2.ok && r2.caught && s.regs.pemberton.rel === -1, 'fake caught');
   s.quests.push({ id: 3, regId: 'chad', cat: 'toys', due: 1, state: 'open' }); s.night = 1; s.phase = 'perk'; E.startNight(s); A(s.quests.find((q) => q.id === 3).state === 'failed' && s.regs.chad.rel === -1, 'missed deadline fails'); }
 // B: upgrades
-{ const s = E.newRun({ seedStr: 'u', meta: {} }); s.gold = 500; const f = s.focus;
+{ const s = E.newRun({ seedStr: 'u', meta: {} }); s.gold = 500; s.night = 3; const f = s.focus; // v1.7: upgrades open on night 3
   A(E.buyUpgrade(s, 'lamp').ok && s.focus === f + 1, 'lamp'); A(!E.buyUpgrade(s, 'lamp').ok, 'lamp once');
   A(E.buyUpgrade(s, 'shelf').ok && E.shelfMax(s) === 8, 'shelf'); const nb = s.buyers.length; A(E.buyUpgrade(s, 'bell').ok && s.buyers.length === nb + 1, 'bell adds buyer');
   A(E.buyUpgrade(s, 'saltjar').ok, 'salt'); const it = E.genItem(s, 1, 'honest'); it.cursed = true; s.inv.push(it); s.perks = []; E.beginMidnight(s);

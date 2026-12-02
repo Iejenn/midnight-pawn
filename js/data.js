@@ -1,7 +1,7 @@
 /* Midnight Pawn — static data */
 (function () {
   const P = (globalThis.PAWN = globalThis.PAWN || {});
-  P.VERSION = '1.6';
+  P.VERSION = '1.7';
 
   P.CATS = {
     jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },
@@ -77,7 +77,7 @@
   /* Shopkeepers */
   P.CHARS = {
     quill:  { name: 'Ms. Quill',        avatar: '🧑‍💼', blurb: 'A careful appraiser. Starts with the Brass Loupe.', perks: ['loupe'], gold: 120, focus: 4, rentMult: 1, cost: 0 },
-    gus:    { name: 'Gus the Gambler',  avatar: '🎲',   blurb: 'Starts with 170g and the Lucky Cat. Rent is +25%. Lives dangerously.', perks: ['charm'], gold: 170, focus: 4, rentMult: 1.25, cost: 30 },
+    gus:    { name: 'Gus the Gambler',  avatar: '🎲',   blurb: 'Starts with 170g and the Lucky Cat. Rent is +20%. Spend that extra 50g on stock early: it has to grow faster than his rent.', perks: ['charm'], gold: 170, focus: 4, rentMult: 1.2, cost: 30 },
     odile:  { name: 'Sister Odile',     avatar: '🕯️',   blurb: 'Séance Candle + Salt Circle, only 90g. Occultists pay +40%. Once a night she can cleanse a known curse: the item turns clean, gains 15% value, and the freed spirit tips 10g.', perks: ['candle', 'salt'], gold: 90, focus: 4, rentMult: 1, occ: 1.4, cost: 45 },
     dottie: { name: 'Dottie Dealmaker', avatar: '🧵',   blurb: 'Silver Tongue from the start. Everyone haggles longer, but you get 1 less Focus.', perks: ['smooth'], gold: 120, focus: 3, rentMult: 1, patBuyer: 1, cost: 60 }
   };
@@ -161,5 +161,48 @@
     knuckles:  { pay: 1.3, basis: 'base',  real: false, text: 'needs {cat}, no questions asked', note: 'takes fakes and curses' },
     ash:       { pay: 1.8, basis: 'base',  real: false, cursed: true, text: 'craves a cursed item', note: 'must be a known 👻 cursed item' }
   };
+
+  /* ===== v1.7 content registry =====
+     Content lives in themed batches (js/content/*.js). Each batch adds items per category, seller/buyer ghosts,
+     regulars (with their own voice lines and request), and witching-hour events written in a small effect language
+     (see E.applyFx in engine.js). Districts pick a primary batch, a buyer/seller mix, item weights and one rule quirk.
+     Night omens change one night's rules. Everything is plain data so relics (v1.8) and the campaign (v2.0) can reuse it. */
+  P.BATCHES = {};
+  P.EVENTS = {};
+  P.addBatch = function (b) {
+    P.BATCHES[b.id] = b;
+    for (const [id, R] of Object.entries(b.regulars || {})) { P.REGULARS[id] = Object.assign({ batch: b.id }, R); if (R.quest) P.QUESTS[id] = R.quest; }
+    for (const ev of b.events || []) P.EVENTS[ev.id] = Object.assign({ batch: b.id }, ev);
+  };
+
+  /* Districts: one per run (the Weekly fixes it). w = weights merged over the base mix. */
+  P.DISTRICTS = {
+    oldtown:   { name: 'Old Town', icon: '🏚️', batch: 'oldtown', blurb: 'Crooked lanes and familiar faces. The shop you know.',
+                 quirk: 'Familiar faces: regulars drop by more often.', regChance: 0.45, unlock: null },
+    victorian: { name: 'Gaslight Row', icon: '🎩', batch: 'victorian', blurb: 'Fog, gas lamps and old money. Mourning jewellery and carriage clocks.',
+                 quirk: 'Old money: Noble Patrons visit from night 2, but Greedy sellers are more common.',
+                 sellerW: { greedy: 2.2 }, buyerW: { collector: 4, fence: 1.3 }, nobleFrom: 2, catW: { jewelry: 1.4, clocks: 1.5, books: 1.4 }, unlock: null },
+    docks:     { name: 'The Docks', icon: '⚓', batch: 'sunken', blurb: 'A drowned ship ran aground. Everything smells of brine.',
+                 quirk: 'Waterlogged: about 3 in 10 items are 💧 waterlogged. Sellers take 30% less for them, buyers pay 15% less. Fences are common.',
+                 buyerW: { fence: 2.1 }, wet: 0.3, catW: { weapons: 1.5, relics: 1.3, clocks: 1.3 }, unlock: { ink: 25, label: 'Unlock for 25 ✒️ Ink' } },
+    carnival:  { name: 'The Carnival', icon: '🎪', batch: 'carnival', blurb: 'The dead carnival rolls into town. Bright lights, loose morals.',
+                 quirk: 'Roll up! Tourists come twice as often and pay 5% more, but fakes are 25% more common.',
+                 buyerW: { tourist: 6 }, fakeMult: 1.25, touristPay: 1.05, catW: { toys: 1.8, music: 1.4 }, unlock: { ink: 40, win: true, label: 'Win any run, or unlock for 40 ✒️ Ink' } }
+  };
+
+  /* Night omens: about 1 night in 3 (never night 1 or 7), announced the midnight before and in the brief. */
+  P.NIGHT_MODS = {
+    bloodmoon: { name: 'Blood Moon', icon: '🩸', desc: 'Curses are 60% more common tonight, an Occultist always visits, and Occultists pay 1.3×.' },
+    fog:       { name: 'Pea-Souper Fog', icon: '🌫️', desc: 'Too foggy to Appraise tonight. Your first Read Them is free.' },
+    festival:  { name: 'Festival of Lanterns', icon: '🏮', desc: 'Tourists everywhere: an extra Tourist visits, and most other buyers are Tourists too.' },
+    market:    { name: 'Market Day', icon: '🧺', desc: 'An extra seller brings stock tonight.' },
+    tax:       { name: 'Tax Night', icon: '🧾', desc: 'At dawn the Ghost Tax Office takes 10% of tonight\u2019s sales, added to the rent.' },
+    fullmoon:  { name: 'Full Moon', icon: '🌕', desc: 'Buyers are calm: +1 patience for every buyer tonight.' },
+    still:     { name: 'Still Night', icon: '🤫', desc: 'Nothing stirs at the witching hour (no event). You get +1 ⚡ Focus, and a night-walker drops by as an extra buyer.' },
+    downpour:  { name: 'Downpour', icon: '🌧️', desc: 'Soaked sellers want to get home: asks 10% lower, but sellers have 1 less patience.' }
+  };
+  P.STATE_V = 2; // run-state version (see E.migrate)
   P.NIGHT_TITLES = ['Landlady Grimsby wants her rent', 'The rent ghost knocks', 'Rent night', 'The rent keeps climbing', 'Rent night, again', 'Almost there', 'The Collector comes for the Debt'];
+  // Node (tests, sim): load the content batches. The browser loads them with <script> tags.
+  if (typeof module !== 'undefined' && typeof require === 'function') for (const f of ['oldtown', 'victorian', 'sunken', 'carnival']) require('./content/' + f + '.js');
 })();

@@ -33,7 +33,7 @@ const run = (seed, o) => E.newRun(Object.assign({ seedStr: seed, meta: {}, asc: 
 { const s = run('f'); s.night = 4; s.phase = 'midnight'; s.inv = []; s.gold = E.rentFor(s, 4) - 20; s.hold = null;
   const p = E.payRent(s); A(p && p.firesale && s.phase === 'firesale', 'empty shelf + unused marker opens the fire sale');
   E.takeMarker(s); A(s.phase !== 'firesale' && s.rentInfo && s.rentInfo.ok !== false && s.phase !== 'over', 'marker settles the fire sale (phase ' + s.phase + ')');
-  A(s.loan && s.loan.dueNight === 5 && E.dueFor(s, 5) === E.rentFor(s, 5) + s.loan.repay, 'marker repaid with next rent'); }
+  A(s.loan && s.loan.dueNight === 5 && E.dueFor(s, 5) === E.rentFor(s, 5) + s.loan.parts[0][1], 'marker repaid from the next rent (v1.7: in halves)'); }
 { const s = run('g'); s.night = 4; s.phase = 'midnight'; s.inv = []; s.markerUsed = true; s.gold = 5; s.hold = null;
   E.payRent(s); A(s.phase === 'over' && s.result.diedNight === 4, 'no stock, no credit: evicted on night 4 (diedNight ' + (s.result && s.result.diedNight) + ')'); }
 { const s = run('gg'); s.night = 4; s.phase = 'midnight'; s.inv = []; s.gold = E.rentFor(s, 4) - 60; s.hold = null;
@@ -45,7 +45,7 @@ const run = (seed, o) => E.newRun(Object.assign({ seedStr: seed, meta: {}, asc: 
   A(/measly/.test(r.epitaph), 'short by 5g epitaph: ' + r.epitaph); }
 // size up
 { const s = run('s'); s.phase = 'sell'; s.focus = 2; s.cur = { kind: 'buyer', b: { type: 'tourist', name: 'T', mult: 1, patience: 3 }, patience: 3 };
-  A(E.sizeUpCost(s) === 1 && E.sizeUp(s).ok && s.focus === 1 && s.cur.sized, 'Size up costs 1⚡');
+  s.used = { sizeup: true }; A(E.sizeUpCost(s) === 1 && E.sizeUp(s).ok && s.focus === 1 && s.cur.sized, 'Size up costs 1⚡ after the free one (v1.7)');
   A(!E.sizeUp(s).ok, 'Size up once per buyer');
   const it = E.genItem(s, 2, 'honest'); A(E.sizeUpPrice(s, it) % 5 === 0 && E.sizeUpPrice(s, it) > 0, 'size-up price rounded to 5g: ' + E.sizeUpPrice(s, it));
   const regId = Object.keys(P.REGULARS)[0]; s.regs = s.regs || {}; s.regs[regId] = Object.assign({}, s.regs[regId] || {}, { rel: 1 });

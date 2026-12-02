@@ -1,5 +1,95 @@
 # Changelog
 
+## v1.7 — 2 December 2026: variety
+
+Ian's concern (via Soccie): after 2–3 runs you've seen it all. v1.7 is the variety pass on the agreed roadmap (v1.8 relics + legendary items + collection book, v2.0 "The Long Lease" campaign).
+
+### Content ×3, in themed batches
+Content now lives in `js/content/*.js` batches, registered with `P.addBatch()`: 🏚️ **Old Town** (the original set), 🎩 **Gaslight Row** (Victorian), ⚓ **The Sunken Ship** and 🎪 **The Dead Carnival**. Each new batch has items in all 7 categories, its own sellers and buyers, 4 regulars with their own voice lines (2 post requests), estates, adjectives and 5–6 events.
+
+| content | v1.6 | v1.7 |
+|---|---|---|
+| item types | 36 | **110** |
+| named ghosts (sellers, buyers, regulars) | 43 | **131** |
+| regulars (with their own voice lines) | 8 | **20** |
+| requests | 4 | **10** |
+| witching-hour events | 6 | **25** |
+| night omens | 0 | **8** |
+| districts | 1 | **4** |
+| adjectives / estates | 16 / 10 | 40 / 22 |
+
+New events use a small declarative effect language (`E.applyFx`: gold, % gold, Reputation, Focus tomorrow, gain/lose/curse/reveal items, extra shelf, chance branches), so v1.8 relics can reuse it.
+
+### Districts
+Pick one per run on the New Run screen (the Weekly fixes one for everyone). About 60% of a district's ghosts, items and events come from its own batch. Each district has its own buyer/seller mix, category weights and one rule quirk:
+- 🏚️ **Old Town:** regulars drop by more often. *Open.*
+- 🎩 **Gaslight Row:** Noble Patrons from night 2; Greedy sellers more common; jewellery, clocks and books. *Open.*
+- ⚓ **The Docks:** about 3 in 10 items are 💧 waterlogged (sellers take 30% less, buyers pay 15% less, and they look 15% less valuable); more Fences. *25 Ink.*
+- 🎪 **The Carnival:** tourists twice as common and pay 5% more; fakes 25% more common. *Win any run, or 40 Ink.*
+
+### Night omens
+On about 1 night in 3 (nights 2–6, never twice in a row), an omen changes that night's rules. It's teased at the previous witching hour (🔭), then shown as a banner in the brief and a HUD chip:
+- 🩸 Blood Moon: curses +60%, an Occultist always visits, Occultists pay 1.3×.
+- 🌫️ Pea-Souper Fog: no Appraise; first Read Them free.
+- 🏮 Festival of Lanterns: an extra Tourist, and tourists 3× as common.
+- 🧺 Market Day: +1 seller.
+- 🧾 Tax Night: 10% of tonight's sales is added to the rent.
+- 🌕 Full Moon: buyers +1 patience.
+- 🤫 Still Night: no event, +1 Focus, and an extra buyer.
+- 🌧️ Downpour: asks −10%, sellers −1 patience.
+
+One omen every night 2–6 (Old Town, H0 smart; base 39% in that test) would give: Blood Moon 60%, Festival 51%, Market 42%, Downpour 42%, Full Moon 41%, Still 30%, Fog 28%, Tax 27%. These were measured before the final tuning; Blood Moon has since gone from 1.5× to 1.3× and Still Night gained an extra buyer. Mixed at the real rate they roughly cancel out (Old Town 39% with or without them).
+
+### Discovery and serialisation
+The title and Stats screens show "📚 Discovered: Items x/110 · Ghosts x/131 · Events x/25 · Omens x/8 · Districts x/4" (`save.seen`, groundwork for the v1.8 collection book). Run state is versioned (`P.STATE_V = 2`, `E.serialize` / `E.deserialize` / `E.migrate`): v1 saves migrate to Old Town without omens, and unknown or garbled saves are rejected.
+
+### Soccie round 7 (Gus, H0, lost night 6: 66g vs 182g = 123 rent + 59 marker)
+1. **🎭 Rehearse the Collector:** a Back Room entry, or **`?boss=1`** (`&h=N` for a Haunting level). It starts at night-7 dawn with typical gold (sim medians when the Collector arrives: H0 ~165g, H1 ~140g…) and 4 items. No Ink, no stats, and it doesn't overwrite a saved run. "Rehearse again" is on its end screen.
+2. **Missed chances fire for passed flips.** Dismissing a seller, or letting them walk, records the flip if tonight's best buyer (or an open request) would have paid ≥30g over their lowest price and it was roughly affordable (≤125% of your gold). The recap says "You passed on the X (lowest price 82g). The Fence would have paid ~150g…", and adds a hold-deposit hint if you were short.
+3. **Gus:** rent +25% → **+20%**, and his card says to spend the extra 50g on stock. The sim finds Gus the *easiest* shopkeeper (smart H0 55% at +25%, 68% at +15%), so I didn't go all the way to +15%.
+4. **Upgrades open on night 3** (the Salt Jar any time); the panel says why. Sim: full-meta smart win rates went up (H1 57 → 66), so early gold is better spent on stock.
+5. **Focus:** the first Size up each night is free.
+6. **Marker:** 15% interest from night 4 (30% before), repaid in two halves over the next two dawns (one payment if the second would fall on night 7). Her 45g night-5 marker would now cost 52g on night 6, not 59g.
+7. **No event repeats within 3 nights** (the tax man came on 4 of 5 nights).
+8. **Short of a clear flip?** A "Hold it till midnight" hint with the deposit appears whenever you can't afford the ask.
+
+### Balance
+H0 smart first run per district (target 35–45%):
+
+| district | bot | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|---|
+| Old Town | smart | 42% | 27% | 18% | 8% | 4% | 2% |
+| Old Town | careless | 11% | 4% | 3% | 1% | 1% | 0% |
+| Gaslight Row | smart | 41% | 26% | 17% | 8% | 5% | 2% |
+| Gaslight Row | careless | 10% | 3% | 2% | 1% | 0% | 0% |
+| The Docks | smart | 42% | 26% | 17% | 8% | 6% | 2% |
+| The Docks | careless | 15% | 5% | 4% | 2% | 1% | 0% |
+| The Carnival | smart | 41% | 24% | 14% | 6% | 2% | 1% |
+| The Carnival | careless | 8% | 2% | 1% | 1% | 0% | 0% |
+
+(2000 runs per cell, `node tools/sim_districts.js 2000`.)
+
+| Quill (Old Town) | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| smart, first run: v1.6 → **v1.7** | 42 → **43** | 29 → **24** | 20 → **17** | 10 → **10** | 7 → **4** | 3 → **2** |
+| careless, first run | 11 → **13** | 5 → **4** | 3 → **3** | 2 → **1** | 1 → **0** | 0 → **0** |
+| smart, full meta | 76 → **79** | 57 → **66** | 47 → **55** | 34 → **40** | 22 → **24** | 15 → **15** |
+| careless, full meta | 27 → **26** | 16 → **13** | 11 → **10** | 6 → **5** | 4 → **3** | 2 → **2** |
+
+(% wins, 1500 runs per cell, `node tools/sim_levels.js 1500`.) Gus first run smart H0: 55% (v1.6, +25% rent) → 64% (v1.7, +20%); careless 16% → 15%.
+
+Night of death (Old Town):
+
+| setup (Old Town, 2000 runs) | win | n1 | n2 | n3 | n4 | n5 | n6 | lost to Collector |
+|---|---|---|---|---|---|---|---|---|
+| H0 smart | 42% | 0 | 0 | 0 | 5 | 14 | 25 | 13 |
+| H0 careless | 13% | 1 | 10 | 21 | 21 | 17 | 10 | 7 |
+| H1 smart | 26% | 0 | 0 | 0 | 7 | 22 | 28 | 17 |
+| H1 careless | 4% | 3 | 13 | 25 | 26 | 16 | 9 | 4 |
+
+### Tests
+`tools/test_v17.js` (39 checks: content volume, district mixes, omen schedule and every omen's effect, every content event builds and resolves with clean text, the event cooldown, discovery, serialisation/migration, rehearsal, passed flips, Gus, upgrades, Size up, the marker). v11–v16 engine tests pass; three old assertions were updated for intended v1.7 changes (upgrades open on night 3, Market Day adds a seller, the marker is split into two payments). `tools/playtest_v17.py`: 0 errors at 1100px and 390px; the v1.5 and v1.6 playtests also pass on both.
+
 ## v1.6 — 2 December 2026
 
 Soccie round 6 (Quill, H0, no modifiers: lost on night 6 by 5g, 99g vs 104g).
