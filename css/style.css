@@ -426,3 +426,4 @@ button.dcard{cursor:pointer}button.dcard:not([disabled]):hover{transform:transla
 .timeline .tl{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border:1px solid var(--line);border-radius:12px;text-align:center;font-size:.8rem}
 .timeline .tl .ico{font-size:1.6rem}.timeline .tl.ok{border-color:var(--green)}.timeline .tl.lost{border-color:var(--red)}.timeline .tl.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 @media(max-width:520px){.dcard{width:calc(33% - 6px);min-height:104px}.dcard b{font-size:1.6rem}.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.lord-cards{grid-template-columns:1fr}}
+.slot:has(.qflag){padding-top:24px}

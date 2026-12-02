@@ -790,7 +790,7 @@
   E.reqFor = (s, b, it) => (b && b.regId && it ? (s.quests || []).find((q) => q.state === 'open' && q.regId === b.regId && E.questFits(s, q, it)) || null : null); // v2.1: the requester always wants what they asked for
   E.sellBlock = function (s, b, it) {
     if (E.reqFor(s, b, it) && !(it.appraised && !it.real)) return null;
-    if ((b.type === 'collector' || b.type === 'noble') && it.cat !== b.want) return 'Only buys ' + P.CATS[b.want].label;
+    if ((b.type === 'collector' || b.type === 'noble') && b.want && it.cat !== b.want) return 'Only buys ' + P.CATS[b.want].label;
     if (b.type === 'noble' && it.cond !== 'good' && it.cond !== 'mint') return 'Only Good or Mint';
     if ((b.type === 'collector' || b.type === 'noble') && it.appraised && !it.real) return 'Known fake: they\u2019d spot it';
     if (b.type === 'occultist' && (it.seanced || it.whispered) && !it.cursed) return 'Known clean: only buys cursed';
@@ -884,7 +884,7 @@
       else bumpReg(s, b.regId, 1, 'Loved the ' + it.name + ' you sold ' + P.REGULARS[b.regId].pron + '.');
     }
     if (!it.real && b.type === 'tourist' && rnd(s) < 0.35) s.reviews.push(it.name);
-    if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type) && rnd(s) < 0.4) s.troubles.push(it.name);
+    if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type) && rnd(s) < 0.4) (s.troubles = s.troubles || []).push(it.name);
     s.catSold = s.catSold || {}; s.catSold[it.cat] = (s.catSold[it.cat] || 0) + 1;
     let sin = false;
     if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type)) { s.cursedSales = (s.cursedSales || 0) + 1; sin = true; if (s.campaign) { s.sinNames = (s.sinNames || []).concat(it.name); } } // v2.0: Death keeps a ledger of every curse you pass on

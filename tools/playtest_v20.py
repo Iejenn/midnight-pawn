@@ -80,6 +80,9 @@ try:
                 if has(pg, '[data-act=nextweek]'): errs.append('next week enabled before picks')
                 act(pg, '[data-act=wpick][data-kind=relic]'); act(pg, '[data-act=wpick][data-kind=district]'); act(pg, '[data-act=wpick][data-kind=clause]')
                 shot(pg, 'week-end-clause', full=True)
+                if pg.evaluate("document.querySelectorAll('[data-act=wpick][data-kind=clause]').length") != 3: errs.append('interlude: not 3 clauses')
+                rt = pg.evaluate("[...document.querySelectorAll('[data-act=wpick][data-kind=relic] .relic-boss')].map(e=>e.textContent).join(' | ')"); notes.append('interlude relic tags: ' + rt)
+                if 'Collector' in rt: errs.append('Collector relic offered after week 1')
                 notes.append('week-end: ' + pg.evaluate("(()=>{const W=__pawn.G.weekEnd; return 'sale '+W.sale+'g, before '+W.before+', kept '+W.kept+', deposit '+W.deposit+', picks '+JSON.stringify(W.pick)})()"))
             act(pg, '[data-act=nextweek]'); continue
         if ph == 'over': errs.append('lost week 1 in the UI run'); break

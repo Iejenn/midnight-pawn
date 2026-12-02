@@ -433,7 +433,7 @@
     else if (s.phase === 'rival') body = rivalPanel();
     else if (s.phase === 'finale') body = finalePanel();
     else if (s.phase === 'over' || s.phase === 'win') return `<div class="end-wrap">${s.result && s.result.campaign ? (s.result.campaign.over ? leaseEndPanel() : weekEndPanel()) : endPanel()}</div>`;
-    return hud() + `<div class="layout ${['sell', 'firesale', 'boss', 'inspector', 'finale'].includes(s.phase) ? 'sellmode' : ''}"><div class="stage">${body}</div>${shelf()}</div>`;
+    return hud() + `<div class="layout ${['sell', 'firesale', 'boss', 'inspector'].includes(s.phase) ? 'sellmode' : ''}"><div class="stage">${body}</div>${shelf()}</div>`;
   }
 
   function briefPanel() {
@@ -1621,7 +1621,7 @@
   }
   window.addEventListener('resize', padForBar);
   // debugging/test hook
-  window.__pawn = { get G() { return G; }, ui, save: () => save, drawCard, act };
+  window.__pawn = { get G() { return G; }, ui, save: () => save, drawCard, act, render };
   // v1.7: ?boss=1 jumps straight into a Collector rehearsal (&h=N for a Haunting level)
   try { const q = new URLSearchParams(location.search), bk = q.get('boss'); // v2.0: ?boss=inspector|rival|landlord|death jumps to that campaign boss (no stats)
     if (bk && E.CAMP_DEBUG[bk]) { G = E.newCampaignAt(bk, { char: 'quill', asc: Math.max(0, Math.min(5, +q.get('h') || 0)), regs: save.regulars, codex: save.codex, relics: equipped(), ownedRelics: Object.keys(save.relics || {}) }); enterWeek(); afterMoney(); }
