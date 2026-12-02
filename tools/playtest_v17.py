@@ -39,7 +39,7 @@ with sync_playwright() as p:
     click(pg, '[data-act=setup]')
     n = pg.evaluate("document.querySelectorAll('.district').length"); locked = pg.evaluate("document.querySelectorAll('.district.locked').length")
     if n != 4 or locked != 2: errs.append(f'districts {n}, locked {locked} (want 4, 2)')
-    click(pg, '.district[data-id=docks]')
+    click(pg, '.district[data-id=docks]'); click(pg, '.district[data-id=docks]')  # v2.1: two taps instead of confirm()
     if not pg.evaluate("__pawn.save().districts.docks"): errs.append('Docks unlock with 25 Ink failed')
     if pg.evaluate("__pawn.save().ink") != 5: errs.append('ink after unlock: %s' % pg.evaluate("__pawn.save().ink"))
     need(pg, 'The Docks', 'start button', '[data-act=start]')
