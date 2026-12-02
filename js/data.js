@@ -1,7 +1,7 @@
 /* Midnight Pawn — static data */
 (function () {
   const P = (globalThis.PAWN = globalThis.PAWN || {});
-  P.VERSION = '1.4';
+  P.VERSION = '1.5';
 
   P.CATS = {
     jewelry: { label: 'Jewelry', icon: '💍', range: [60, 170], items: [['Locket', '📿'], ['Signet Ring', '💍'], ['Cameo Brooch', '🧿'], ['Pearl Strand', '📿'], ['Tiara', '👑'], ['Gem Pendant', '💎']] },
@@ -49,6 +49,7 @@
     collector: { label: 'Collector',  icon: '🧐', names: ['Dr. Vellum', 'Ms. Archibald', 'Curator Crowe'], desc: 'Wants one kind of thing. Pays well. Spots fakes.', patience: 2, mult: [1.3, 1.8] },
     tourist:   { label: 'Tourist',    icon: '📸', names: ['Brenda & Phil', 'Lost Tourist', 'Selfie Steve'], desc: 'Likes shiny things. Can\u2019t spot fakes.', patience: 2, mult: [1.0, 1.4] },
     occultist: { label: 'Occultist',  icon: '🕯️', names: ['Sister Sable', 'The Hooded One', 'Cultist Carl'], desc: 'Only buys cursed items. Pays a fortune.', patience: 3, mult: [1.7, 2.5] },
+    junk:      { label: 'Junk Ghost', icon: '🧺', names: ['Rattlebag Rosie', 'Old Tin Tom', 'Magpie Meg'], desc: 'Takes anything at all, fakes and curses included. Pays by the look of it, and not much.', patience: 2, mult: [0.45, 0.6] },
     fence:     { label: 'Fence',      icon: '🕶️', names: ['Nod the Fence', 'Silent Sid', 'Mags'], desc: 'Takes anything, even fakes and curses. Pays low.', patience: 2, mult: [0.6, 0.85] },
     noble:     { label: 'Noble Patron', icon: '🎩', names: ['Lord Aldous', 'Lady Veridian', 'Sir Reginald', 'Madame Orchid'], desc: 'Only Good or Mint real items in the category they want. Pays big.', patience: 2, mult: [1.5, 2.0] }
   };
@@ -113,8 +114,10 @@
     { id: 'auditor',   name: 'The Auditor',             icon: '📜', patience: 3, creep: 0.06, goldOnly: true, rules: 'Haunting 4+: gold only, and only 3 patience.' }
   ];
 
+  P.HAUNT_RENT = [1, 1.06, 1.14, 1.2, 1.3, 1.42, 1.55]; // v1.5: gentler first steps (was +12% per level)
+  P.LOAN = { share: 0.35, fee: 0.3 }; // pawn advance: up to 35% of your shelves' look-value, repay +30% at the next dawn
   P.ASK_MULT = 1.1; // v1.4: sellers open 10% higher, so paying the first ask hurts more
-  P.RENT = [20, 31, 46, 64, 88, 116, 155]; // v1.3: late nights a bit softer; +1 Focus from night 4 and a daily bargain seller do the rest
+  P.RENT = [18, 28, 41, 58, 79, 104, 140]; // v1.5: −10% (v1.4: 20,31,46,64,88,116,155) // v1.3: late nights a bit softer; +1 Focus from night 4 and a daily bargain seller do the rest
 
   /* v1.3: in-run shop upgrades (bought in the evening brief or at the witching hour) */
   P.UPGRADES = {
@@ -153,9 +156,9 @@
 
   /* v1.3: regular buyers post requests */
   P.QUESTS = {
-    pemberton: { pay: 1.5, basis: 'worth', real: true,  text: 'wants genuine {cat}', note: 'genuine only — he spots fakes' },
-    chad:      { pay: 1.3, basis: 'base',  real: false, text: 'wants a souvenir: {cat}', note: 'any {catl}, he can\u2019t tell fakes' },
-    knuckles:  { pay: 1.1, basis: 'base',  real: false, text: 'needs {cat}, no questions asked', note: 'takes fakes and curses' },
+    pemberton: { pay: 1.6, basis: 'worth', real: true,  text: 'wants genuine {cat}', note: 'genuine only — he spots fakes' },
+    chad:      { pay: 1.4, basis: 'base',  real: false, text: 'wants a souvenir: {cat}', note: 'any {catl}, he can\u2019t tell fakes' },
+    knuckles:  { pay: 1.3, basis: 'base',  real: false, text: 'needs {cat}, no questions asked', note: 'takes fakes and curses' },
     ash:       { pay: 1.8, basis: 'base',  real: false, cursed: true, text: 'craves a cursed item', note: 'must be a known 👻 cursed item' }
   };
   P.NIGHT_TITLES = ['Landlady Grimsby wants her rent', 'The rent ghost knocks', 'Rent night', 'The rent keeps climbing', 'Rent night, again', 'Almost there', 'The Collector comes for the Debt'];

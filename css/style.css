@@ -265,3 +265,15 @@ details.upgrades[open] summary::before{content:'▾'}
 .btn.gold.coin{background:linear-gradient(#3a2e0a,#22190a);color:var(--gold);border-color:#8a6d1f}
 .haunt-txt{flex:1 1 260px}
 .ach-night{border-color:#8a6d1f}
+
+/* ---------- v1.5 ---------- */
+.start-btn{display:flex;flex-direction:column;align-items:center;gap:2px}.start-btn .start-sub{font-size:.8rem;font-weight:700;opacity:.8}
+.tag.pay{border-color:#2f6f8a;color:#8fd8ff;background:#0f2a3a55}
+.panel.loan{border-color:#8a6d1f}.panel.loan summary{cursor:pointer}
+.panel.estates{border-color:#8a6d1f}
+.estate-hot{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 12px #f7c94888}}
+.toast.estate{border-color:var(--gold);background:#3a2e0aee;font-weight:700}
+.wk-brief{display:flex;flex-direction:column;gap:12px;margin:8px 0 14px}.wk-row{display:flex;gap:12px;align-items:center}.wk-ico{font-size:2.6rem}
+.wk-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.card-canvas{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin:8px 0 12px;display:block}

@@ -205,3 +205,61 @@ Re-tested with `tools/test_v11.js` (200 seeded Read Them deals at exact reserve;
 - Achievement toasts queued at dawn could still be on screen when a fast player reached the next haggle. They're now skipped or cleared once a haggle is on screen.
 - The twist line was duplicated in the Collector's speech bubble; it now lives only in its own "Twist!" card.
 - The WON'T BUY stamp covered item names in the two-column mobile shelf; it's now a centred rubber-stamp over the faded card.
+
+## v1.5 (Soccie round 5, Haunting 1)
+
+**First, a correction.** The v1.4 report's headline "smart first run 27%" was **Haunting 0**: Quill, no meta, no modifiers, from `node tools/sim.js`'s FIRST RUN row. I hadn't reported per-level first-run numbers. Rerun on v1.4 (`tools/sim_levels.js`, new in v1.5, 800 runs per cell):
+
+| v1.4 (d22119d) | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| Quill first run smart | 27% | **12%** | 6% | 2% | 2% | 0% |
+| Quill first run careless | 10% | 3% | 1% | 0% | 0% | 0% |
+| Quill full meta smart | 61% | 37% | 25% | 13% | 6% | 3% |
+| Quill full meta careless | 22% | 9% | 6% | 2% | 1% | 0% |
+
+Soccie's "H1 feels like ~10%" matches: the bot won 12% at H1. Her exact setups on v1.4 were Quill H1 + Cramped 12% and Odile H1 5% (smart, first run).
+
+**v1.5 per level** (`node tools/sim_levels.js 1500`; cells show win% and average nights survived):
+
+| bot | H0 | H1 | H2 | H3 | H4 | H5 |
+|---|---|---|---|---|---|---|
+| quill first run smart | 37% (5.5n) | 26% (5.1n) | 18% (4.8n) | 9% (4.4n) | 5% (4.1n) | 2% (3.7n) |
+| quill first run careless | 10% (3.6n) | 5% (3.0n) | 3% (2.8n) | 2% (2.7n) | 1% (2.6n) | 0% (2.3n) |
+| quill full meta smart | 73% (6.5n) | 53% (6.1n) | 44% (5.9n) | 29% (5.7n) | 20% (5.4n) | 13% (5.1n) |
+| quill full meta careless | 26% (4.7n) | 14% (4.2n) | 10% (4.0n) | 6% (3.8n) | 4% (3.6n) | 2% (3.4n) |
+
+| Soccie's setups (smart / careless, first run, 1500 runs) | v1.4 | v1.5 |
+|---|---|---|
+| Quill, H1, Cramped Shop | 12% / 2% | 26% / 5% |
+| Odile, H1 | 5% / 2% | 13% / 5% |
+
+`node tools/sim.js 1500` FIRST RUN rows (different seeds from the per-level table): careless 13%, smart 39%, oracle 57%. Without the pawn advance (`NOLOAN=1`) smart is 37%.
+
+**How the targets were hit:**
+- **Ablation on v1.5 changes, before the rent cut** (smart first run, H0): with everything 25%; no 5th seller 24%; no Junk Ghost 31% (the replacing version lost a better payer); no night-1 affordability 25%; no advance 23%. Making the Junk Ghost an *extra* buyer took it to 29%.
+- **Rent and ask sweep:** ask ×1.1 with rent ×0.9 gave H0 38% / careless 9–13%. Ask ×1.05 pushed careless to 14–17%, so the ask multiplier stays at 1.1.
+- **Haunting curve:** +6/+14/+24/+36/+50% gave H3 8%; flattening H3+ to +20/+30/+42% gives 9/5/2%. The steep part beyond H2 is the Collector variants and the −1 Focus at H3, not rent.
+- **Careless at H0 is 10–13%**, depending on the seed set: slightly above v1.4's <10% target. The rent cut helps everyone.
+
+**How I tested:**
+- `tools/test_v15.js` has 17 checks:
+  - the rent tables
+  - a Fence or Junk Ghost on 2700/2700 nights
+  - 5 sellers from night 4
+  - ≥2 affordable night-1 sellers over 1,600 runs × 4 shopkeepers, plus W49 specifically
+  - the pawn advance: limit, repay +30%, one at a time, repaid with the next rent only, none after night 5
+  - requests at 1.3–1.8×
+- The v1.1–v1.4 engine tests still pass.
+- `tools/playtest_v15.py` ran at 1100×820 and at 390×985 with 0 errors. The v1.3 UI playtest also still passes.
+  - **Run 0 is Soccie's setup** (Quill, H1, Cramped Shop). It checks:
+    - the start button lists "Haunting 1 · Cramped Shop", and the H1 text explains the *guaranteed* seller
+    - Fence/Junk pay lines in the brief ("takes up to ~85% of true worth · cursed −25%")
+    - a forced rent shortfall at midnight, then a pawn advance (+14g, repay 19g on night 4)
+    - an estate set: two pieces seeded, then the third bought, which triggers the pulsing tag, the toast and the coin shower
+    - the dawn achievement toast appears ("🏆 Friend of the Dead")
+    - the Bestiary shows "rough" rates at n=3
+    - the result card renders and Download saves `midnight-pawn-run-185.png`
+  - **Run 1:** the weekly briefing shows all fields; W49 night 1 has 2 affordable sellers.
+  - **Run 2** is the H2 Demanding Collector regression.
+  - Before each run, the setup screen is checked for no carried-over modifier.
+- **Found and fixed during testing:** the "can't pay" panel didn't say the total included the pawn-advance repayment.

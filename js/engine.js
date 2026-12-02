@@ -35,7 +35,8 @@
   E.shelfMax = (s) => 6 + (has(s, 'shelf') ? 2 : 0) + (s.ups && s.ups.shelf ? 2 : 0) - (hasMod(s, 'cramped') ? 2 : 0);
   E.worth = (it) => (it.real ? it.base : Math.max(5, Math.round(it.base * 0.15)));
   E.rentFor = function (s, night) {
-    let r = P.RENT[night - 1] * (1 + 0.12 * s.asc) * (s.char.rentMult || 1);
+    const hm = P.HAUNT_RENT ? P.HAUNT_RENT[Math.min(s.asc || 0, P.HAUNT_RENT.length - 1)] : 1 + 0.12 * s.asc;
+    let r = P.RENT[night - 1] * hm * (s.char.rentMult || 1);
     if (has(s, 'cashbox')) r *= 0.9;
     if (night === 1 && s.metaRent) r = 0;
     return Math.round(r);
@@ -152,7 +153,7 @@
     s.nightStats = { bought: 0, sold: 0, spent: 0, earned: 0, profit: 0, goldStart: s.gold };
     s.mid = null; s.rentInfo = null; s.perkChoices = null; s.cur = null;
     const night = s.night;
-    const nS = 4 + (has(s, 'stool') ? 1 : 0) - (s.rep <= 2 ? 1 : 0);
+    const nS = 4 + (has(s, 'stool') ? 1 : 0) - (s.rep <= 2 ? 1 : 0) + (night >= 4 && !E.NO5TH ? 1 : 0); // v1.5: a 5th seller once late nights add Focus
     const nB = 3 + (has(s, 'window') ? 1 : 0) + (s.rep >= 8 ? 1 : 0);
     const dealIdx = s.asc >= 1 ? -1 : Math.floor(rnd(s) * nS); // one Desperate seller with a genuine item per night (Haunting 0 only)
     s.sellers = []; s.buyers = [];
@@ -191,6 +192,17 @@
         readRange: [reserve, reserve]
       });
     }
+    if (night === 1 && !E.NOAFF) { // v1.5: at least two sellers you can afford on night 1
+      const cap = Math.max(10, Math.round(s.gold * 0.6));
+      const okN = () => s.sellers.filter((x) => x.reserve <= cap).length;
+      for (const x of s.sellers.slice().sort((a, b) => a.reserve - b.reserve)) {
+        if (okN() >= 2) break;
+        if (x.reserve <= cap || x.regId) continue;
+        const f = cap * rr(s, 0.75, 0.95) / x.reserve, it = x.item;
+        it.base = Math.max(5, r5(it.base * f)); it.est = it.est.map((v) => Math.max(5, r5(v * f)));
+        x.reserve = Math.max(5, Math.round(x.reserve * f)); x.ask = Math.max(x.reserve + 2, r5(x.ask * f)); x.affordable = true;
+      }
+    }
     const cats = s.sellers.map((x) => x.item.cat);
     const bw = [['collector', 3], ['tourist', 3], ['fence', 1.4], ['occultist', night >= 2 ? 1.6 : 0], ['noble', night >= 3 ? 1.2 : 0]];
     let regB = 0;
@@ -215,6 +227,12 @@
         id: i, type, regId, name: R ? R.name : pick(s, def.names), want, mult, patience: Math.max(1, def.patience + (s.char.patBuyer || 0) + bfx.pat),
         dress: tier < 0.33 ? 'shabby' : tier < 0.66 ? 'smart' : 'lavish'
       });
+    }
+    // v1.5: every night someone takes anything (a Fence or a Junk Ghost)
+    if (!E.NOJUNK && !s.buyers.some((b) => b.type === 'fence' || b.type === 'junk')) {
+      const def = P.BUYERS.junk, m0 = rr(s, def.mult[0], def.mult[1]), tier = (m0 - def.mult[0]) / (def.mult[1] - def.mult[0]);
+      const jb = { id: 0, type: 'junk', regId: null, name: pick(s, def.names), want: null, mult: m0, patience: def.patience + (s.char.patBuyer || 0), dress: tier < 0.33 ? 'shabby' : tier < 0.66 ? 'smart' : 'lavish' };
+      jb.id = s.buyers.length; s.buyers.push(jb); // an extra buyer, not a replacement
     }
     if (s.ups && s.ups.bell) addBellBuyer(s);
     // the Collector's collection, foreshadowed from night 6
@@ -479,6 +497,7 @@
       case 'tourist': return w ? '“Ooh, do you have any ' + w + '? I pay extra for that — but I\u2019ll look at other souvenirs too.”' : '“Got any souvenirs? Anything spooky!”';
       case 'occultist': return '“Do you have\u2026 something with a past?”';
       case 'fence': return '“Whatcha got? Make it quick.”';
+      case 'junk': return '“Bits and bobs? Broken, haunted, dodgy, I don\u2019t mind. I don\u2019t pay much, mind.”';
       case 'noble': return '“I seek ' + w + ' of fine quality. Nothing common.”';
     }
   }
@@ -500,6 +519,8 @@
         v = it.base * b.mult * (s.char.occ || 1); break;
       case 'fence':
         v = E.worth(it) * b.mult * (it.cursed ? 0.75 : 1); break;
+      case 'junk':
+        v = it.base * b.mult * (it.real ? 1 : 0.85); break;
       case 'noble':
         if (it.cat !== b.want || !it.real || (it.cond !== 'good' && it.cond !== 'mint')) return 0;
         v = it.base * b.mult; break;
@@ -590,7 +611,7 @@
       else bumpReg(s, b.regId, 1, 'Loved the ' + it.name + ' you sold ' + P.REGULARS[b.regId].pron + '.');
     }
     if (!it.real && b.type === 'tourist' && rnd(s) < 0.35) s.reviews.push(it.name);
-    if (it.cursed && b.type !== 'occultist' && b.type !== 'fence' && rnd(s) < 0.4) s.troubles.push(it.name);
+    if (it.cursed && !['occultist', 'fence', 'junk'].includes(b.type) && rnd(s) < 0.4) s.troubles.push(it.name);
     return { outcome: 'sold', msg: c.msg, price, profit: c.profit };
   }
   E.acceptCounterFor = function (s, itemId) {
@@ -750,10 +771,21 @@
 
   /* ---------- rent ---------- */
   E.fireValue = (it) => Math.max(5, Math.round(E.worth(it) * 0.4));
+  /* ---------- v1.5: pawn advance (a loan against your shelves) ---------- */
+  E.loanLimit = (s) => Math.max(0, r5(P.LOAN.share * s.inv.reduce((a, it) => a + (it.est[0] + it.est[1]) / 2, 0)));
+  E.loanRepay = (amt) => Math.ceil(amt * (1 + P.LOAN.fee));
+  E.canLoan = (s) => !s.loan && s.night <= 5 && ['brief', 'midnight'].includes(s.phase) && E.loanLimit(s) >= 10;
+  E.takeLoan = function (s, amt) {
+    if (!E.canLoan(s)) return { ok: false, msg: s.loan ? 'You already owe the pawn advance.' : s.night > 5 ? 'No advances this close to the Collector.' : 'Not enough stock to borrow against.' };
+    amt = Math.max(10, Math.min(E.loanLimit(s), Math.round(amt || E.loanLimit(s))));
+    s.gold += amt; s.loan = { amt, repay: E.loanRepay(amt), dueNight: s.night + 1 }; s.loansTaken = (s.loansTaken || 0) + 1;
+    return { ok: true, msg: '🏦 Advance of ' + amt + 'g against your shelves. Repay ' + s.loan.repay + 'g with tomorrow\u2019s rent.' };
+  };
+  E.dueFor = (s, night) => E.rentFor(s, night) + (s.loan && s.loan.dueNight === night ? s.loan.repay : 0);
   E.payRent = function (s) {
     if (s.hold) E.forfeitHold(s);
     if (s.night >= E.maxNights && !(s.boss && s.boss.done)) return E.beginBoss(s);
-    const due = E.rentFor(s, s.night);
+    const due = E.dueFor(s, s.night);
     if (s.gold < due && s.inv.length) {
       const pot = s.inv.reduce((a, it) => a + E.fireValue(it), 0);
       if (s.gold + pot >= due) { s.phase = 'firesale'; s.fire = { due }; return { firesale: true }; }
@@ -779,6 +811,7 @@
   function settleRent(s, due) {
     const fire = s.fireLog.slice(); s.fireLog = [];
     const info = { due, fire, fireTotal: fire.reduce((a, f) => a + f.v, 0), paid: 0, ok: true, lostHold: s.lostHold || null }; s.lostHold = null;
+    if (s.loan && s.loan.dueNight === s.night) { info.loan = s.loan.repay; s.loan = null; }
     if (s.gold >= due) { s.gold -= due; info.paid = due; } else { info.ok = false; }
     s.rentInfo = info; s.phase = 'rent'; s.fire = null;
     if (info.ok) {

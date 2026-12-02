@@ -1,5 +1,41 @@
 # Changelog
 
+## v1.5 — 2 December 2026
+
+From Soccie's round-5 playtest of v1.4 at Haunting 1: two early deaths (Quill + Cramped Shop on night 3; Odile on night 4) and no Collector.
+
+**Honest correction.** v1.4's "27% smart first-run win rate" was **Haunting 0** (Quill, no meta, no modifiers). The same bot won only **12% at H1** in v1.4, so Soccie's "~10%" was right. The H1 rent step was already +12% (22/35/52/72). The pain came from that stacking with stingier sellers, no guaranteed cheap seller, only 4 sellers and no safe outlet for bad buys.
+
+### A) Haunting 1–2 balance
+- **Rent −10%** (18/28/41/58/79/104/140). Haunting rent is now a table: +6% H1, +14% H2, +20% H3, +30% H4, +42% H5 (was +12% per level). H1 nights 1–4: 19/30/43/61 (was 22/35/52/72).
+- **Someone always buys.** Every night includes a Fence or a new 🧺 **Junk Ghost** (an extra buyer) who takes anything, fakes and curses included, at ~45–60% of look-value.
+- **🏦 Pawn advance.** In the brief or at the witching hour on nights 1–5, borrow up to 35% of your shelves' look-value. It's repaid +30% with the next dawn's rent, one at a time. It's shown in the HUD due, the brief, the midnight summary and the dawn report.
+- **A 5th seller from night 4**, so the late-night Focus has somewhere to go. H1 keeps the night-4 Focus bonus; it's lost from H2.
+- **Night 1 always has at least 2 sellers you can afford** (lowest price ≤ 60% of your gold).
+- Sim, smart first run: **H0 37%, H1 26%, H2 18%**, then 9/5/2%. Full meta: 73/53/44/29/20/13%.
+
+### B) Fixes
+- **Desperate sellers at H1.** The code was right and the text was wrong: H1 removes only the *guaranteed* cheap Desperate seller, and random Desperate ghosts still visit. The setup, How to play and What's new now say so.
+- **Run modifiers** are no longer pre-selected between runs. The start button now lists shopkeeper, Haunting and modifiers ("Ms. Quill · Haunting 1 · 📦 Cramped Shop").
+- **Requests** pay 1.3–1.8× (Knuckles 1.3, Chad 1.4, Pemberton 1.6, Ash 1.8), still capped at max(2× paid, paid + 30g).
+- **Fence and Junk Ghost cards** show their threshold: "takes up to ~70% of true worth · cursed −25%" / "takes anything at ~55% of its look-value".
+- **Bestiary** rates from 2–4 samples now show as rough (~67%, rough, n=3); under 2 is "not enough data".
+- **Estate sets are visible.**
+  - The brief and witching hour list estate progress ("a drowned sailor 2/3 · one more!").
+  - The buy screen flags a set-completing item with a pulsing "📜 completes X's set!" tag.
+  - Completion gets a gold toast and a coin shower.
+- **Dawn achievement toasts** are verified in the playtest: they appear about 0.25–0.9s after the dawn panel opens.
+
+### C) Weekly Challenge
+- A **briefing card** before it starts: shopkeeper, modifiers, starting gold, night-1 rent and the full rent schedule, week number, seed and your best.
+- Night-1 affordability (above) covers the weekly too. W49 night 1 now has 2 sellers within reach on 90g (it was 111/… reserves).
+
+### D) Shareable result image
+- **🖼️ Result card** on the end screen of any run: a canvas-drawn 1200×630 PNG with result, score, shopkeeper, Haunting, nights, modifiers, Collector savings, weekly week and the game URL. It has **Download PNG** and **Copy image** buttons; Copy falls back to a toast where the browser blocks image clipboard. "Copy text" remains.
+
+### Not done
+- **E) Buyer tells.** Not built. The evening brief already shows every buyer's type and wants before you shop, so a tell system first needs a design call on what to *hide*. See PLAYTEST.md.
+
 ## v1.4 — 2 December 2026
 
 From Soccie's round-4 playtest of v1.3: one full win (Quill + Cramped Shop, score 510, profit 725g, 3 requests delivered). The verdict was "complete, polished", but the final two minutes lacked a climax and the economy was too generous.

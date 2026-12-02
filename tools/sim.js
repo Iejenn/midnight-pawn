@@ -5,6 +5,9 @@ if (process.env.RENT) P.RENT = JSON.parse(process.env.RENT);
 if (process.env.NOSETS) E.checkSets = () => {};
 if (process.env.SETK) E.SET_N = +process.env.SETK;
 if (process.env.ASKK) E.ASK_K = +process.env.ASKK;
+for (const k of ['NO5TH','NOJUNK','NOAFF']) if (process.env[k]) E[k] = true;
+if (process.env.RS) P.RENT = P.RENT.map((r) => Math.round(r * +process.env.RS));
+if (process.env.HR) P.HAUNT_RENT = JSON.parse(process.env.HR);
 if (process.env.WK) E.WEALTH_K = +process.env.WK;
 const mid = (it) => (it.est[0] + it.est[1]) / 2;
 
@@ -23,7 +26,7 @@ function playNight(s, strat) {
       E.offerBuy(s, sel.ask * 0.8); if (!c.done) E.offerBuy(s, c.ask);
     } else {
       const qWant = (s.quests || []).some((q) => q.state === 'open' && q.cat === it.cat && q.due >= s.night);
-      const wanted = qWant || wants.some((b) => b.want === it.cat || b.type === 'fence' || !b.want);
+      const wanted = qWant || wants.some((b) => b.want === it.cat || b.type === 'fence' || b.type === 'junk' || !b.want);
       // use tools with focus: appraise when wanted
       if (strat === 'smart' || strat === 'oracle') {
         if (wanted && s.focus > 0 && !it.appraised) E.useTool(s, 'appraise');
@@ -35,7 +38,7 @@ function playNight(s, strat) {
       const ok = (strat==='oracle' ? true : real) && (!cursed || occ || strat==='oracle');
       let exp;
       if (strat === 'oracle') exp = Math.max(...wants.map((b) => (!it.real && (b.type==='collector'||b.type==='noble')) ? 0 : E.maxPay(s, b, it)));
-      else exp = Math.max(...wants.map((b) => { if (b.type==='collector'||b.type==='noble') return b.want===it.cat ? val*1.3 : 0; if (b.type==='tourist') return val*1.0*(b.want===it.cat?1:0.75); if (b.type==='occultist') return cursed? val*1.8:0; return val*0.6; }));
+      else exp = Math.max(...wants.map((b) => { if (b.type==='collector'||b.type==='noble') return b.want===it.cat ? val*1.3 : 0; if (b.type==='tourist') return val*1.0*(b.want===it.cat?1:0.75); if (b.type==='occultist') return cursed? val*1.8:0; if (b.type==='junk') return val*0.5; return val*0.6; }));
       if (qWant && (strat === 'smart' || strat === 'oracle')) exp = Math.max(exp, Math.min(val * 1.3, s.gold * 2));
       const target = exp * 0.8;
       if (ok && s.inv.length < E.shelfMax(s) && target < s.gold) {
@@ -52,8 +55,11 @@ function playNight(s, strat) {
     const c = s.cur, b = c.b;
     // choose best item
     let best = null, bv = 0;
+    const later = s.buyers.slice(s.bIdx + 1);
     for (const it of s.inv) {
       if (!it.real && (b.type === 'collector' || b.type === 'noble')) continue;
+      // low payers (fence / junk ghost): smart bots only dump stock no later buyer wants
+      if (strat !== 'careless' && (b.type === 'junk' || b.type === 'fence') && later.some((L) => E.maxPay(s, L, it) > E.maxPay(s, b, it) * 1.2)) continue;
       const m = E.maxPay(s, b, it);
       // bot doesn't know m exactly unless oracle; estimate
       const est = strat === 'oracle' ? m : (m ? mid(it) * (b.type === 'occultist' ? 1.8 : 1.1) : 0);
@@ -71,6 +77,7 @@ function playNight(s, strat) {
   // midnight
   questsAndUpgrades(s, strat);
   if (s.mid.event && !s.mid.resolved) E.resolveEvent(s, s.mid.event.choices[Math.floor(E.rnd(s) * s.mid.event.choices.length)].id);
+  if ((strat === 'smart' || strat === 'oracle') && !process.env.NOLOAN && s.gold < E.dueFor(s, s.night) && E.canLoan(s)) E.takeLoan(s, Math.min(E.loanLimit(s), E.dueFor(s, s.night) - s.gold + 5));
   E.payRent(s);
   if (s.phase === 'firesale') E.autoFire(s);
   if (s.phase === 'boss') bossBot(s, strat);
@@ -117,7 +124,7 @@ function questsAndUpgrades(s, strat) {
   }
 }
 function run(strat, seed, char, asc, meta) {
-  const s = E.newRun({ seedStr: 's' + seed, char, asc, meta });
+  const s = E.newRun({ seedStr: 's' + seed, char, asc, meta, mods: process.env.MODS ? process.env.MODS.split(',') : [] });
   let guard = 0;
   while (s.phase !== 'win' && s.phase !== 'over' && guard++ < 20) playNight(s, strat);
   return s;

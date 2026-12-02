@@ -92,8 +92,15 @@ UI test drivers: `tools/playtest.py` (Playwright, plays full runs by clicking re
 - **Weekly:** `E.isoWeek` + `E.weeklySpec`, an FNV hash of the week picking the character and 2 of fog/cramped/stingy/restless. The seed is `weekly-YYYY-Www`, with no meta, at H0.
 - **Odile:** `E.cleanse` (once a night, a known curse only).
 
+## v1.5 systems
+- **Rent:** `P.RENT` = 18/28/41/58/79/104/140; ×`P.HAUNT_RENT[asc]` = 1/1.06/1.14/1.2/1.3/1.42/1.55.
+- **Buyers:** if a night has no Fence, a Junk Ghost is *added* (pays base × 0.45–0.6, fakes ×0.85). Replacing a buyer instead cut the smart bot's win rate, because it removed a better payer.
+- **Sellers:** +1 from night 4. On night 1, sellers are rescaled until at least 2 have reserve ≤ 60% of gold.
+- **Pawn advance:** `E.loanLimit` = 35% of Σ look-mid; `E.takeLoan` adds `repay` = ceil(1.3·amt) to `E.dueFor(next night)`. Nights 1–5, one at a time.
+- **Weekly briefing** builds a preview run from `E.weeklySpec` (pure, nothing saved). The result card is drawn on a `<canvas>` (1200×630) and exported with `toDataURL`/`toBlob`.
+
 ## What I'd improve next
-- **Tension in selling**: show reaction "tells" for buyers (eyebrow/sweat) to turn max-price guessing into a real read instead of numbers only.
+- **Buyer tells** (asked for in v1.5, not built): hide part of the brief's buyer preview and reveal it through tells. Show reaction "tells" for buyers (eyebrow/sweat) to turn max-price guessing into a real read instead of numbers only.
 - **More events with consequences across nights** (a rival pawn shop, a recurring ghost who remembers how you treated them).
 - **A rival pawn shop** (v1.5): outbids you on sellers, poaches buyers, and can be sabotaged at midnight.
 - A **night-4 mini-boss** (the Inspector) so the midgame has a spike too.
